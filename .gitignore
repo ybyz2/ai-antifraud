@@ -1,0 +1,21 @@
+# Third-party reference repo (keep local only)
+modern-web-guidance/
+
+# Dependencies & build output
+node_modules/
+dist/
+build/
+.vite/
+
+# Environment & local secrets
+.env
+.env.local
+.env.*.local
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.log
+.vscode/*
+!.vscode/extensions.json
+.idea/
