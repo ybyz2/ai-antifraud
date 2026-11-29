@@ -1,0 +1,150 @@
+.hostDesktop {
+  flex: 1;
+  width: 100%;
+  height: calc(100dvh - var(--hud-height));
+  display: grid;
+  place-items: center;
+  padding: 14px;
+  overflow: hidden;
+}
+
+.scaleWrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.bezel {
+  transform-origin: top left;
+  border-radius: 48px;
+  padding: 11px;
+  background: linear-gradient(145deg, #2b2f3c 0%, #151822 45%, #232735 100%);
+  box-shadow:
+    0 28px 70px rgba(0, 0, 0, 0.7),
+    0 0 0 1px rgba(255, 255, 255, 0.14),
+    inset 0 0 0 2px rgba(0, 0, 0, 0.65);
+}
+
+.screen {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 38px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.hostMobile {
+  flex: 1;
+  width: 100%;
+  height: calc(100dvh - var(--hud-height));
+  display: flex;
+  flex-direction: column;
+}
+
+.screenMobile {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.themeLight {
+  color-scheme: light;
+  background: #ededed;
+  color: #191919;
+}
+
+.themeDark {
+  color-scheme: dark;
+  background: #0d1017;
+  color: #f3f5f8;
+}
+
+.statusBar {
+  height: 40px;
+  flex-shrink: 0;
+  padding: 0 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  position: relative;
+  z-index: 20;
+  user-select: none;
+}
+
+.statusLight {
+  background: #ededed;
+  color: #111;
+}
+
+.statusDark {
+  background: transparent;
+  color: #f4f6fa;
+}
+
+.time {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+}
+
+.island {
+  position: absolute;
+  left: 50%;
+  top: 8px;
+  transform: translateX(-50%);
+  width: 96px;
+  height: 24px;
+  border-radius: 999px;
+  background: #090a0e;
+}
+
+.statusIcons {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.carrier {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.content {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.homeBarWrap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 5px;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 40;
+}
+
+.homeBar {
+  width: 118px;
+  height: 4px;
+  border-radius: 999px;
+}
+
+.homeBarLight {
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.homeBarDark {
+  background: rgba(255, 255, 255, 0.42);
+}
