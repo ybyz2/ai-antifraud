@@ -78,8 +78,8 @@ export function ParticleWordmark() {
             next.push({
               tx: x,
               ty: y,
-              x: reduceMotion ? x : x + (Math.random() - 0.5) * 120,
-              y: reduceMotion ? y : y + (Math.random() - 0.5) * 80,
+              x: reduceMotion ? x : x + (Math.random() - 0.5) * 64,
+              y: reduceMotion ? y : y + (Math.random() - 0.5) * 44,
               vx: 0,
               vy: 0,
               color: `rgba(${r},${g},${b},${(alpha / 255).toFixed(2)})`,
@@ -112,10 +112,10 @@ export function ParticleWordmark() {
             p.vy += (dy / dist) * force;
           }
 
-          p.vx += (p.tx - p.x) * 0.08;
-          p.vy += (p.ty - p.y) * 0.08;
-          p.vx *= 0.82;
-          p.vy *= 0.82;
+          p.vx += (p.tx - p.x) * 0.14;
+          p.vy += (p.ty - p.y) * 0.14;
+          p.vx *= 0.78;
+          p.vy *= 0.78;
           p.x += p.vx;
           p.y += p.vy;
         }

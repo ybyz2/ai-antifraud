@@ -1,5 +1,5 @@
 .hostDesktop {
-  flex: 1;
+  flex: 1 1 auto;
   width: 100%;
   height: calc(100dvh - var(--hud-height));
   max-height: calc(100dvh - var(--hud-height));
@@ -36,9 +36,10 @@
 }
 
 .hostMobile {
-  flex: 1;
+  flex: 1 1 auto;
   width: 100%;
   height: calc(100dvh - var(--hud-height));
+  min-height: calc(100dvh - var(--hud-height));
   display: flex;
   flex-direction: column;
 }
