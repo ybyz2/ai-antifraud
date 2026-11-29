@@ -3,7 +3,8 @@
   top: calc(var(--hud-height) + 12px);
   right: 16px;
   z-index: 820;
-  max-width: min(360px, calc(100vw - 32px));
+  pointer-events: none;
+  max-width: min(340px, calc(100vw - 32px));
   display: flex;
   align-items: flex-start;
   gap: 10px;

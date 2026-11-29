@@ -216,7 +216,7 @@ export default function Level1ClassGroup({ api }: LevelProps) {
           onSelectMember={(c) => openProfile(c.id, 'members')}
           renderMemberCard={(member, defaultCard) => {
             if (member.id === 'teacher-fake' || member.id === 'teacher-real') {
-              return <Clue id="dup-name">{defaultCard}</Clue>;
+              return <Clue id="dup-name" passive>{defaultCard}</Clue>;
             }
             return defaultCard;
           }}

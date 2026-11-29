@@ -40,8 +40,9 @@ export function PhoneFrame({
         return;
       }
       const rect = el.getBoundingClientRect();
+      const maxH = Math.min(rect.height || window.innerHeight - 52, window.innerHeight - 54);
       const availW = Math.max(200, rect.width - BEZEL_PADDING_X);
-      const availH = Math.max(300, rect.height - BEZEL_PADDING_Y);
+      const availH = Math.max(300, maxH - BEZEL_PADDING_Y);
       const scale = Math.min(1, availW / DESIGN_WIDTH, availH / DESIGN_HEIGHT);
       setLayout({ mobile: false, scale });
     };
