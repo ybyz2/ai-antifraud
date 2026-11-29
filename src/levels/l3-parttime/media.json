@@ -1,0 +1,25 @@
+{
+  "speech": [],
+  "image": [
+    {
+      "id": "l3-avatar-xiaoya",
+      "prompt": "flat illustration avatar portrait of a smiling young Chinese female recruiter in smart casual blazer, pastel coral background, clean vector style, no text",
+      "aspectRatio": "1:1",
+      "resize": 256,
+      "out": "media/l3-parttime/avatar-xiaoya.webp"
+    },
+    {
+      "id": "l3-post-cover",
+      "prompt": "bright aesthetic lifestyle flat illustration of a college student working with laptop and video editing timeline icons at cozy desk, warm tones, no text",
+      "aspectRatio": "16:9",
+      "out": "media/l3-parttime/post-cover.webp"
+    },
+    {
+      "id": "l3-backdrop",
+      "prompt": "atmospheric photograph of a cozy sunlit campus cafe table with coffee cup and smartphone slightly out of focus, cinematic warm bokeh, moody dark edges, no text",
+      "aspectRatio": "16:9",
+      "out": "media/l3-parttime/backdrop.webp"
+    }
+  ],
+  "video": []
+}

@@ -1,0 +1,1253 @@
+/* Search Page */
+.searchPage {
+  min-height: 100%;
+  background: #ffffff;
+  color: #1e293b;
+  font-size: 13.5px;
+}
+
+.searchHeader {
+  border-bottom: 1px solid #e2e8f0;
+  background: #f8fafc;
+  padding: 12px 20px 0;
+}
+
+.searchHeaderInner {
+  max-width: 820px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.searchBrand {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 800;
+  color: #1d4ed8;
+}
+
+.searchLogoMark {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  background: #2563eb;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+}
+
+.searchBrandName {
+  font-size: 15px;
+}
+
+.searchBox {
+  flex: 1;
+  min-width: 240px;
+  height: 36px;
+  padding: 0 4px 0 12px;
+  border-radius: 999px;
+  background: #fff;
+  border: 1.5px solid #2563eb;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.searchIcon {
+  color: #64748b;
+  flex-shrink: 0;
+}
+
+.searchQueryText {
+  flex: 1;
+  font-size: 13.5px;
+  color: #0f172a;
+}
+
+.searchBtnMock {
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: #2563eb;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.searchNav {
+  max-width: 820px;
+  display: flex;
+  gap: 22px;
+  margin-top: 10px;
+}
+
+.searchNavItem {
+  padding: 6px 0 8px;
+  font-size: 12.5px;
+  color: #64748b;
+  border-bottom: 2px solid transparent;
+}
+
+.searchNavActive {
+  color: #2563eb;
+  font-weight: 600;
+  border-bottom-color: #2563eb;
+}
+
+.searchBody {
+  max-width: 820px;
+  padding: 14px 20px 32px;
+}
+
+.searchStats {
+  font-size: 12px;
+  color: #64748b;
+  margin-bottom: 14px;
+}
+
+.resultList {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.resultCard {
+  padding: 14px 16px;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+}
+
+.resultCardOfficial {
+  border-color: #bfdbfe;
+  background: #f8fbff;
+}
+
+.resultMetaRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 5px;
+  font-size: 12px;
+}
+
+.adTag {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 3px;
+  border: 1px solid #cbd5e1;
+  color: #64748b;
+  font-size: 11px;
+  background: #f8fafc;
+}
+
+.officialBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 7px;
+  border-radius: 4px;
+  background: #2563eb;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.newsTag {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #fef2f2;
+  color: #dc2626;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.resultUrlSuspicious {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: #64748b;
+}
+
+.resultUrlSafe {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: #047857;
+  font-weight: 600;
+}
+
+.resultHeading {
+  margin: 0 0 6px;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.resultTitleBtn {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  color: #1d4ed8;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.resultTitleBtn:hover {
+  text-decoration: underline;
+}
+
+.resultBaitBtn {
+  border: 0;
+  border-radius: 4px;
+  padding: 2px 7px;
+  background: #fef3c7;
+  color: #b45309;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.resultSnippet {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #475569;
+}
+
+.inlineClueText {
+  color: #b45309;
+  font-weight: 600;
+  padding: 0 2px;
+}
+
+/* Fake Landing Sites */
+.fakeSiteOne,
+.fakeSiteTwo {
+  min-height: 100%;
+  background: #0b1120;
+  color: #f8fafc;
+}
+
+.fakeSiteTwo {
+  background: #131126;
+}
+
+.fakeNav {
+  padding: 12px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.fakeBrand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.fakeBrandDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #38bdf8;
+}
+
+.fakeNavRight {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.fakeCertPill {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(239, 68, 68, 0.2);
+  color: #fca5a5;
+  font-size: 11.5px;
+}
+
+.fakeBackLink,
+.officialBackBtn {
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  padding: 5px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.officialBackBtn {
+  border-color: #cbd5e1;
+  color: #334155;
+}
+
+.fakeHero {
+  position: relative;
+  min-height: 280px;
+  padding: 34px 24px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+
+.fakeHeroBg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.35;
+}
+
+.fakeHeroOverlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(11, 17, 32, 0.92) 0%, rgba(11, 17, 32, 0.55) 100%);
+}
+
+.fakeHeroContent {
+  position: relative;
+  z-index: 2;
+  max-width: 560px;
+}
+
+.fakeBaitPill {
+  display: inline-block;
+  margin-bottom: 10px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(250, 204, 21, 0.16);
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  color: #fde047;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.fakeHeroTitle {
+  margin: 0 0 10px;
+  font-size: 26px;
+  line-height: 1.25;
+}
+
+.fakeHeroSub {
+  margin: 0 0 18px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: #cbd5e1;
+}
+
+.fakeCtaRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.fakeDownloadBtn {
+  height: 42px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 8px;
+  background: #22c55e;
+  color: #052e16;
+  font-size: 14px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.fakeCtaMeta {
+  font-size: 12px;
+  color: #94a3b8;
+  font-family: var(--font-mono);
+}
+
+.fakePerks {
+  padding: 18px 24px 24px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+}
+
+.fakePerkCard {
+  padding: 13px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 12.5px;
+}
+
+.fakePerkIcon {
+  color: #38bdf8;
+  margin-bottom: 6px;
+}
+
+.fakeFooter {
+  padding: 14px 24px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 11.5px;
+  color: #94a3b8;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.fakeFooterDomain {
+  font-family: var(--font-mono);
+  color: #fca5a5;
+}
+
+/* Official Site */
+.officialSite {
+  min-height: 100%;
+  background: #ffffff;
+  color: #0f172a;
+}
+
+.officialNav {
+  padding: 12px 22px;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.officialBrand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.officialLogo {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  background: #0f172a;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 13px;
+}
+
+.officialBrandTitle {
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.officialVersionTag {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: #64748b;
+}
+
+.officialMain {
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 24px 22px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.officialHero {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.officialHeroText {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.officialSecurityPill {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #ecfdf5;
+  color: #047857;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.officialTitle {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.25;
+}
+
+.officialLead {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: #475569;
+}
+
+.officialActionRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.officialDownloadBtn {
+  height: 42px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 8px;
+  background: #2563eb;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.officialDomainNote {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: #047857;
+}
+
+.officialSpecCard {
+  padding: 16px;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.specHead {
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+.specList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12.5px;
+}
+
+.specRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.verifiedPublisher {
+  color: #047857;
+  font-weight: 600;
+}
+
+.shaBox {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+}
+
+.shaLabel {
+  font-size: 11px;
+  color: #64748b;
+}
+
+.shaValue {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  word-break: break-all;
+  color: #334155;
+}
+
+.officialNotice {
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 12.5px;
+  color: #1e40af;
+}
+
+.officialNoticeIcon {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.officialFooter {
+  padding: 14px 22px;
+  border-top: 1px solid #e2e8f0;
+  font-size: 12px;
+  color: #64748b;
+  text-align: center;
+}
+
+/* News Alert Page */
+.newsPage {
+  min-height: 100%;
+  background: #fff;
+  color: #1e293b;
+}
+
+.newsTopBar {
+  padding: 12px 20px;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.newsOrg {
+  font-weight: 700;
+  color: #dc2626;
+}
+
+.newsArticle {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 22px 20px 32px;
+}
+
+.newsAlertBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 4px;
+  background: #fef2f2;
+  color: #dc2626;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+.newsHeadline {
+  margin: 0 0 12px;
+  font-size: 21px;
+  line-height: 1.35;
+}
+
+.newsParagraph {
+  margin: 0 0 12px;
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: #334155;
+}
+
+.newsCheckHead {
+  font-weight: 700;
+  font-size: 13.5px;
+  margin: 14px 0 8px;
+}
+
+.newsChecklist {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: #334155;
+}
+
+/* Explorer Extras & Download Card */
+.explorerWrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.explorerWarnBar,
+.explorerDetailBar {
+  padding: 8px 14px;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.explorerWarnBar {
+  background: #fffbeb;
+  color: #92400e;
+}
+
+.explorerDetailBar {
+  background: #f8fafc;
+  color: #475569;
+}
+
+.detailClueChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-weight: 600;
+}
+
+.detailWarnIcon,
+.inlineWarnIcon {
+  color: #dc2626;
+  flex-shrink: 0;
+}
+
+.detailSep {
+  color: #cbd5e1;
+}
+
+.detailUnsigned {
+  color: #b45309;
+  font-weight: 600;
+}
+
+.explorerFooterBar {
+  padding: 10px 14px;
+  border-top: 1px solid #e2e8f0;
+  background: #f8fafc;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: #475569;
+}
+
+.explorerFooterBtns {
+  display: flex;
+  gap: 8px;
+}
+
+.footerGhostBtn,
+.footerPrimaryBtn {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.footerGhostBtn {
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  color: #334155;
+}
+
+.footerPrimaryBtn {
+  border: 0;
+  background: #2563eb;
+  color: #fff;
+}
+
+.dlCard {
+  width: 320px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #0f172a;
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+}
+
+.dlTop {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dlIcon {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: rgba(56, 189, 248, 0.16);
+  color: #38bdf8;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.dlMeta {
+  flex: 1;
+  min-width: 0;
+}
+
+.dlName {
+  font-size: 13px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dlSub {
+  font-size: 11.5px;
+  color: #94a3b8;
+  font-family: var(--font-mono);
+}
+
+.dlClose {
+  border: 0;
+  background: transparent;
+  color: #94a3b8;
+  cursor: pointer;
+}
+
+.dlProgressTrack {
+  height: 4px;
+  margin: 10px 0 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.dlProgressFill {
+  height: 100%;
+  background: #38bdf8;
+  transition: width 0.2s linear;
+}
+
+.dlActions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.dlOpenBtn {
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: #f0ece3;
+  color: #0c0c0b;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.monoStrong {
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+
+.monoText {
+  font-family: var(--font-mono);
+}
+
+.metaMuted {
+  color: #64748b;
+}
+
+.metaDot {
+  color: #cbd5e1;
+}
+
+/* Overlays: Official Install / Stopped / Silver Fox Hijack */
+.modalBackdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 85;
+  background: rgba(7, 10, 18, 0.72);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.installCard,
+.stoppedCard {
+  width: min(440px, 100%);
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fff;
+  color: #0f172a;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+.installHead {
+  padding: 16px 20px;
+  background: #0f172a;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.installHeadBrand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.installShield {
+  color: #4bb587;
+}
+
+.installBody {
+  padding: 18px 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.installStatusRow {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.installTrack {
+  height: 7px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+
+.installBar {
+  height: 100%;
+  background: #2563eb;
+  transition: width 0.25s ease;
+}
+
+.installChecks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12.5px;
+  color: #475569;
+}
+
+.stoppedCard {
+  padding: 24px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.stoppedIcon {
+  color: #d97706;
+}
+
+.stoppedTitle {
+  margin: 0;
+  font-size: 18px;
+}
+
+.stoppedBody {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: #475569;
+}
+
+.stoppedActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.stoppedSecondaryBtn,
+.stoppedPrimaryBtn {
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.stoppedSecondaryBtn {
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  color: #334155;
+}
+
+.stoppedPrimaryBtn {
+  border: 0;
+  background: #2563eb;
+  color: #fff;
+}
+
+/* Silver Fox Trojan Hijack Theater */
+.hijackBackdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 95;
+  background: rgba(12, 8, 10, 0.9);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  overflow: hidden;
+}
+
+.hijackScanlines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(220, 59, 42, 0.08) 0px,
+    rgba(220, 59, 42, 0.08) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+}
+
+.hijackBanner {
+  position: relative;
+  z-index: 3;
+  margin-bottom: 14px;
+  padding: 8px 16px;
+  border-radius: 4px;
+  background: #dc3b2a;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hijackPulseIcon {
+  flex-shrink: 0;
+}
+
+.hijackChatWin {
+  position: relative;
+  z-index: 3;
+  width: min(460px, 100%);
+  border-radius: 8px;
+  overflow: hidden;
+  background: #ededed;
+  color: #18181b;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+}
+
+.hijackChatHead {
+  padding: 10px 14px;
+  background: #1e293b;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.hijackChatTitle {
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.hijackTag {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: #fca5a5;
+}
+
+.hijackChatBody {
+  padding: 14px;
+  min-height: 170px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hijackMsgOther {
+  align-self: flex-start;
+  max-width: 82%;
+}
+
+.hijackMsgSelf {
+  align-self: flex-end;
+  max-width: 85%;
+  text-align: right;
+}
+
+.hijackMsgSender,
+.hijackMsgSenderSelf {
+  font-size: 11px;
+  color: #64748b;
+  margin-bottom: 3px;
+}
+
+.hijackBubbleOther {
+  padding: 8px 11px;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 13px;
+}
+
+.hijackBubbleSelf {
+  padding: 8px 11px;
+  border-radius: 6px;
+  background: #95ec69;
+  font-size: 13px;
+  text-align: left;
+}
+
+.hijackFileCard {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: #fff;
+  border: 1.5px solid #dc3b2a;
+  text-align: left;
+}
+
+.hijackFileIcon {
+  color: #dc3b2a;
+}
+
+.hijackFileName {
+  font-size: 13px;
+  font-weight: 700;
+  color: #b91c1c;
+}
+
+.hijackFileSub {
+  font-size: 11px;
+  color: #64748b;
+}
+
+.hijackChatComposer {
+  padding: 8px 12px;
+  background: #f8fafc;
+  border-top: 1px solid #cbd5e1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hijackComposerInput {
+  flex: 1;
+  font-size: 12.5px;
+  color: #334155;
+  min-height: 22px;
+}
+
+.hijackTyping {
+  color: #b91c1c;
+  font-weight: 600;
+}
+
+.hijackIdleHint {
+  color: #94a3b8;
+}
+
+.hijackSentHint {
+  color: #dc2626;
+  font-weight: 700;
+}
+
+.hijackSendBtn {
+  padding: 5px 12px;
+  border-radius: 5px;
+  background: #cbd5e1;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.hijackSendBtnActive {
+  background: #dc3b2a;
+  color: #fff;
+}
+
+.hijackStatusStrip {
+  position: relative;
+  z-index: 3;
+  margin-top: 12px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: #fca5a5;
+}
+
+.hijackCursor,
+.fakeCursor {
+  position: absolute;
+  z-index: 6;
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #ff4d5e;
+  transition: left 0.55s ease, top 0.55s ease;
+}
+
+.fakeCursorRing {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid #ff4d5e;
+  background: rgba(255, 77, 94, 0.3);
+}
+
+.fakeCursorTag {
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: #dc3b2a;
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+}
+
+.cursorPos1 {
+  left: 24%;
+  top: 26%;
+}
+
+.cursorPos2 {
+  left: 48%;
+  top: 52%;
+}
+
+.cursorPos3 {
+  left: 66%;
+  top: 64%;
+}
+
+.cursorPos4 {
+  left: 72%;
+  top: 66%;
+}
+
+@media (max-width: 720px) {
+  .officialHero {
+    grid-template-columns: 1fr;
+  }
+}

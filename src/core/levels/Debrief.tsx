@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Check, RotateCcw, ArrowRight, X, Newspaper, Sparkles } from 'lucide-react';
+import { ArrowRight, Check, Minus } from 'lucide-react';
 import type { LevelDefinition, OutcomeDef } from './types';
 import { preloadMediaUrls } from '../audio/audioManager';
 import { Button } from '../../ui/Button';
@@ -34,62 +34,53 @@ export function Debrief({
     <section className={styles.debriefWrap}>
       <div className={styles.debriefContainer}>
         <header className={styles.debriefHeader}>
-          <div>
-            <span className={styles.debriefKicker}>第 {level.order} 关复盘 · {level.title}</span>
+          <div className={styles.debriefTitleGroup}>
+            <span className={styles.debriefOrder}>{String(level.order).padStart(2, '0')}</span>
             <h1 className={styles.debriefHeading}>{outcome.title}</h1>
           </div>
-          <div className={styles.debriefStat}>
-            找到破绽 <strong>{foundSet.size}</strong> / {level.clues.length}
+          <div className={styles.debriefFraction} aria-label={`找到 ${foundSet.size} 个破绽，共 ${level.clues.length} 个`}>
+            <strong>{foundSet.size}</strong>
+            <span>/ {level.clues.length}</span>
           </div>
         </header>
 
-        <div className={styles.clueGrid}>
-          {level.clues.map((clue) => {
-            const hit = foundSet.has(clue.id);
-            return (
-              <div
-                key={clue.id}
-                className={styles.clueRow}
-                data-hit={hit ? 'true' : 'false'}
-              >
-                <span className={styles.clueBadge} aria-label={hit ? '已发现' : '未发现'}>
-                  {hit ? <Check size={14} aria-hidden="true" /> : <X size={14} aria-hidden="true" />}
-                </span>
-                <div>
-                  <div className={styles.clueRowTitle}>{clue.title}</div>
-                  <div className={styles.clueRowDetail}>{clue.detail}</div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+        <div className={styles.debriefGrid}>
+          <ol className={styles.clueList}>
+            {level.clues.map((clue) => {
+              const hit = foundSet.has(clue.id);
+              return (
+                <li
+                  key={clue.id}
+                  className={styles.clueRow}
+                  data-hit={hit ? 'true' : 'false'}
+                >
+                  <span className={styles.clueMark} aria-label={hit ? '已发现' : '未发现'}>
+                    {hit ? <Check size={15} aria-hidden="true" /> : <Minus size={15} aria-hidden="true" />}
+                  </span>
+                  <div className={styles.clueBody}>
+                    <div className={styles.clueRowTitle}>{clue.title}</div>
+                    <div className={styles.clueRowDetail}>{clue.detail}</div>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
 
-        <div className={styles.insightGrid}>
-          <article className={styles.insightBox}>
-            <div className={styles.insightLabel}>
-              <Newspaper size={15} aria-hidden="true" />
-              <span>真实案例映射</span>
+          <aside className={styles.debriefAside}>
+            <p className={styles.takeawayQuote}>{level.takeaway}</p>
+            <div className={styles.realCaseBlock}>
+              <p className={styles.realCaseText}>{level.realCase.text}</p>
+              <div className={styles.realCaseSource}>{level.realCase.source}</div>
             </div>
-            <p className={styles.insightText}>{level.realCase.text}</p>
-            <div className={styles.insightSource}>来源：{level.realCase.source}</div>
-          </article>
-
-          <article className={styles.insightBox}>
-            <div className={styles.insightLabel}>
-              <Sparkles size={15} aria-hidden="true" />
-              <span>防骗核心直觉</span>
-            </div>
-            <p className={styles.insightText}>{level.takeaway}</p>
-          </article>
+          </aside>
         </div>
 
         <footer className={styles.debriefActions}>
-          <Button variant="secondary" onClick={onReplay}>
-            <RotateCcw size={15} aria-hidden="true" />
+          <Button variant="ghost" onClick={onReplay}>
             重玩本关
           </Button>
           <Button size="lg" onClick={onContinue} autoFocus>
-            {nextLevel ? '继续下一关' : '查看能力结算'}
+            <span>{nextLevel ? '下一关' : '看结果'}</span>
             <ArrowRight size={16} aria-hidden="true" />
           </Button>
         </footer>

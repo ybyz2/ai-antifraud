@@ -8,26 +8,26 @@
 }
 
 .clue:hover {
-  outline-color: rgba(255, 181, 71, 0.55);
-  background-color: rgba(255, 181, 71, 0.06);
+  outline-color: rgba(217, 155, 56, 0.55);
+  background-color: rgba(217, 155, 56, 0.06);
 }
 
 .found {
-  outline: 1.5px dashed #ffb547;
+  outline: 1.5px dashed #d99b38;
   outline-offset: 2px;
-  background-color: rgba(255, 181, 71, 0.09);
+  background-color: rgba(217, 155, 56, 0.08);
 }
 
 .hintDot {
   position: absolute;
   top: -3px;
   right: -3px;
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
-  background: #ffb547;
+  background: #d99b38;
   pointer-events: none;
-  box-shadow: 0 0 0 2px rgba(255, 181, 71, 0.28);
+  box-shadow: 0 0 0 2px rgba(217, 155, 56, 0.28);
 }
 
 @media (prefers-reduced-motion: no-preference) {

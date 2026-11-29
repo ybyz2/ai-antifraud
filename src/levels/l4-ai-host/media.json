@@ -1,0 +1,30 @@
+{
+  "speech": [],
+  "image": [
+    {
+      "id": "l4-host-portrait",
+      "prompt": "direct front camera medium shot of an enthusiastic Chinese male tech salesman in casual shirt standing in a bright broadcast studio desk pointing at a sleek black RGB mini computer box on the table, full bleed vertical portrait photography, no smartphone bezel, no hands holding phone, no text",
+      "aspectRatio": "9:16",
+      "out": "media/l4-ai-host/host-portrait.webp"
+    },
+    {
+      "id": "l4-product-box",
+      "prompt": "commercial e-commerce studio product photography of a sleek matte black RGB mini PC box on a dark stone pedestal with glowing blue LED strip, dramatic studio lighting, no text",
+      "aspectRatio": "1:1",
+      "out": "media/l4-ai-host/product-box.webp"
+    },
+    {
+      "id": "l4-old-motherboard",
+      "prompt": "realistic close-up photograph of an opened dusty old 2014 desktop computer case interior showing an outdated green circuit motherboard, small cheap aluminum CPU fan and messy cables, natural lighting, no text",
+      "aspectRatio": "1:1",
+      "out": "media/l4-ai-host/old-motherboard.webp"
+    },
+    {
+      "id": "l4-backdrop",
+      "prompt": "moody photograph of a quiet bedroom desk at night with soft warm lamp glow and blurred window lights, dark warm charcoal atmosphere, no text",
+      "aspectRatio": "16:9",
+      "out": "media/l4-ai-host/backdrop.webp"
+    }
+  ],
+  "video": []
+}

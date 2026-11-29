@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import { BookOpen, Lock, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
+import { ArrowRight, Lock } from 'lucide-react';
 import { getAllLevels } from '../../core/levels/registry';
 import {
   areAllLevelsCompleted,
@@ -25,6 +25,9 @@ export function LandingPage() {
   const resetAll = useProgressStore((s) => s.resetAll);
 
   const [demoOpen, setDemoOpen] = useState(() => searchParams.get('demo') === '1');
+  const [splitPct, setSplitPct] = useState(54);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+
   const isDemoOpen = demoOpen || searchParams.get('demo') === '1';
 
   useEffect(() => {
@@ -38,13 +41,14 @@ export function LandingPage() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  const hasProgress = Object.keys(results).length > 0;
+  const completedCount = levels.filter((l) => Boolean(results[l.id])).length;
+  const hasProgress = completedCount > 0;
   const allCompleted = areAllLevelsCompleted(levels, results, casesUnlockedOverride);
   const nextId = getNextPlayableLevelId(levels, results) ?? levels[0]?.id;
 
   const handlePrimary = () => {
     unlockAudio();
-    if (allCompleted && Object.keys(results).length >= levels.length && levels.length > 0) {
+    if (allCompleted && completedCount >= levels.length && levels.length > 0) {
       navigate('/result');
       return;
     }
@@ -75,68 +79,121 @@ export function LandingPage() {
     }
   };
 
-  return (
-    <div className={styles.page}>
-      <div className={styles.heroCanvas} aria-hidden="true">
-        <ParticleWordmark />
-      </div>
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const rect = stageRef.current?.getBoundingClientRect();
+    if (!rect || rect.width <= 0) return;
+    const raw = ((e.clientX - rect.left) / rect.width) * 100;
+    setSplitPct(Math.max(18, Math.min(82, raw)));
+  };
 
+  return (
+    <div
+      ref={stageRef}
+      className={styles.page}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={() => setSplitPct(54)}
+    >
       <header className={styles.topBar}>
         <span className={styles.enMark}>AI ILLUSION</span>
         <button
           type="button"
-          className={styles.soundBtn}
-          aria-label={muted ? '开启声音' : '静音'}
+          className={styles.textToggle}
           aria-pressed={muted}
           onClick={handleToggleMute}
         >
-          {muted ? <VolumeX size={18} aria-hidden="true" /> : <Volume2 size={18} aria-hidden="true" />}
+          {muted ? '声音关' : '声音开'}
         </button>
       </header>
 
-      <main className={styles.centerContent} id="main-content" tabIndex={-1}>
-        <h1 className="visually-hidden">AI 幻局 · AI 时代新型诈骗与网络攻击情景交互体验站</h1>
+      <main className={styles.main} id="main-content" tabIndex={-1}>
+        <div
+          className={styles.opticalAxis}
+          style={{ left: `${splitPct}%` }}
+          aria-hidden="true"
+        />
 
-        <div className={styles.controls}>
-          <Button size="lg" onClick={handlePrimary}>
-            <Play size={17} aria-hidden="true" />
-            {allCompleted && Object.keys(results).length >= levels.length
-              ? '查看结算'
-              : hasProgress
-                ? '继续体验'
-                : '开始体验'}
-          </Button>
+        <section className={styles.heroCol}>
+          <div className={styles.titleBlock}>
+            <h1 className="visually-hidden">AI 幻局</h1>
+            <ParticleWordmark />
+          </div>
 
-          {hasProgress && (
-            <Button variant="secondary" size="lg" onClick={handleRestart}>
-              <RotateCcw size={16} aria-hidden="true" />
-              重新开始
+          <div className={styles.controls}>
+            <Button size="lg" onClick={handlePrimary}>
+              <span>
+                {allCompleted && completedCount >= levels.length
+                  ? '看结果'
+                  : hasProgress
+                    ? '继续'
+                    : '开始'}
+              </span>
+              <ArrowRight size={16} aria-hidden="true" />
             </Button>
-          )}
 
-          <Button
-            variant="secondary"
-            size="lg"
-            disabled={!allCompleted}
-            aria-disabled={!allCompleted}
-            onClick={() => {
-              unlockAudio();
-              if (allCompleted) navigate('/cases');
-            }}
-            title={allCompleted ? '进入案例库' : '完成全部 7 关后解锁'}
-          >
-            {allCompleted ? (
-              <BookOpen size={16} aria-hidden="true" />
-            ) : (
-              <Lock size={16} aria-hidden="true" />
+            {hasProgress && (
+              <Button variant="secondary" size="lg" onClick={handleRestart}>
+                重头再来
+              </Button>
             )}
-            案例库
-          </Button>
-        </div>
+
+            <Button
+              variant="secondary"
+              size="lg"
+              disabled={!allCompleted}
+              aria-disabled={!allCompleted}
+              onClick={() => {
+                unlockAudio();
+                if (allCompleted) navigate('/cases');
+              }}
+              title={allCompleted ? '案例库' : '通关后解锁'}
+            >
+              {!allCompleted && <Lock size={14} aria-hidden="true" />}
+              <span>案例库</span>
+            </Button>
+          </div>
+        </section>
+
+        <aside className={styles.indexCol} aria-label="关卡目录">
+          <ol className={styles.chapterList}>
+            {levels.map((level) => {
+              const done = Boolean(results[level.id]);
+              const isNext = level.id === nextId && !done;
+              const unlocked = done || isNext || casesUnlockedOverride;
+
+              return (
+                <li
+                  key={level.id}
+                  className={styles.chapterItem}
+                  data-state={done ? 'done' : isNext ? 'next' : 'locked'}
+                >
+                  <button
+                    type="button"
+                    className={styles.chapterBtn}
+                    disabled={!unlocked}
+                    onClick={() => {
+                      unlockAudio();
+                      navigate(`/play/${level.id}`);
+                    }}
+                  >
+                    <span className={styles.chapterNum}>
+                      {String(level.order).padStart(2, '0')}
+                    </span>
+                    <span className={styles.chapterTitle}>{level.title}</span>
+                    <span className={styles.chapterDot} aria-hidden="true" />
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </aside>
       </main>
 
       <footer className={styles.footer}>
-        湖北大学第三届“创艺杯”网页设计大赛参赛作品
+        <span>湖北大学第三届“创艺杯”网页设计大赛</span>
+        <span className={styles.progressCount}>
+          {String(completedCount).padStart(2, '0')} / {String(levels.length || 7).padStart(2, '0')}
+        </span>
       </footer>
 
       <DemoPanel open={isDemoOpen} onClose={closeDemo} />

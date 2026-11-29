@@ -17,7 +17,10 @@ describe('level registry integrity', () => {
     expect(orders).toEqual(sorted);
   });
 
-  it.todo('registers all 7 levels with orders 1..7 once M6 is complete');
+  it('registers all 7 levels with orders 1..7', () => {
+    expect(levels).toHaveLength(7);
+    expect(levels.map((l) => l.order)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+  });
 
   it('gives every level 5 unique clues and valid outcomes', () => {
     for (const level of levels) {

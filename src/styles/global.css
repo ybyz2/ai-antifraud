@@ -12,7 +12,7 @@ body {
   background-color: var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
-  line-height: 1.5;
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -23,24 +23,17 @@ body {
   flex-direction: column;
 }
 
-/* Subtle cinema grain + scanline overlay on dark shell */
+/* Subtle matte film paper grain (no digital scanlines) */
 .cinema-overlay {
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: 900;
-  background-image:
-    repeating-linear-gradient(
-      0deg,
-      rgba(255, 255, 255, 0.014) 0px,
-      rgba(255, 255, 255, 0.014) 1px,
-      transparent 1px,
-      transparent 3px
-    );
-  opacity: 0.5;
+  background-image: radial-gradient(rgba(240, 236, 227, 0.025) 1px, transparent 0);
+  background-size: 4px 4px;
+  opacity: 0.7;
 }
 
-/* Focus indicators per accessibility guidelines */
 :where(a:any-link, button, input, textarea, select, [tabindex]):focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
@@ -70,7 +63,6 @@ svg {
   white-space: nowrap !important;
 }
 
-/* Native dialog scroll containment & top-layer entry/exit animation */
 dialog:modal {
   overscroll-behavior: contain;
 }
@@ -78,24 +70,24 @@ dialog:modal {
 dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
-  background-color: rgba(4, 5, 10, 0);
+  background-color: rgba(6, 6, 5, 0);
   transition-property: background-color, display, overlay;
-  transition-duration: 0.24s;
+  transition-duration: 0.22s;
   transition-timing-function: ease-out;
   transition-behavior: allow-discrete;
 }
 
 dialog[open]::backdrop {
-  background-color: rgba(4, 5, 10, 0.72);
-  backdrop-filter: blur(6px);
+  background-color: rgba(6, 6, 5, 0.78);
+  backdrop-filter: blur(4px);
   @starting-style {
-    background-color: rgba(4, 5, 10, 0);
+    background-color: rgba(6, 6, 5, 0);
   }
 }
 
 dialog.ui-dialog {
   border: 1px solid var(--line-strong);
-  border-radius: var(--radius-lg);
+  border-radius: 2px;
   background: var(--surface);
   color: var(--text);
   padding: 0;
@@ -104,12 +96,12 @@ dialog.ui-dialog {
   box-shadow: var(--shadow-card);
   opacity: 0;
   transition-property: opacity, transform, display, overlay;
-  transition-duration: 0.24s;
+  transition-duration: 0.22s;
   transition-timing-function: ease-out;
   transition-behavior: allow-discrete;
 
   @media (prefers-reduced-motion: no-preference) {
-    transform: scale(0.95);
+    transform: translateY(6px);
   }
 }
 
@@ -119,9 +111,9 @@ dialog.ui-dialog[open] {
     opacity: 0;
   }
   @media (prefers-reduced-motion: no-preference) {
-    transform: scale(1);
+    transform: translateY(0);
     @starting-style {
-      transform: scale(0.95);
+      transform: translateY(6px);
     }
   }
 }

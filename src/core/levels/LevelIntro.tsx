@@ -15,18 +15,22 @@ export function LevelIntro({ level, onStart }: LevelIntroProps) {
   return (
     <motion.section
       className={styles.stageCenter}
-      initial={{ opacity: 0, y: 12 }}
+      initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3 }}
+      transition={{ duration: 0.25 }}
     >
-      <div className={styles.introCard}>
+      <div className={styles.introFrame}>
         <div className={styles.levelNumber}>{num}</div>
-        <h1 className={styles.introTitle}>{level.title}</h1>
-        <p className={styles.introSentence}>{level.intro}</p>
-        <Button size="lg" onClick={onStart} autoFocus>
-          开始应对
-          <ArrowRight size={17} aria-hidden="true" />
-        </Button>
+        <div className={styles.introBody}>
+          <h1 className={styles.introTitle}>{level.title}</h1>
+          <p className={styles.introSentence}>{level.intro}</p>
+          <div className={styles.introAction}>
+            <Button size="lg" onClick={onStart} autoFocus>
+              <span>开始</span>
+              <ArrowRight size={16} aria-hidden="true" />
+            </Button>
+          </div>
+        </div>
       </div>
     </motion.section>
   );

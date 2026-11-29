@@ -10,7 +10,7 @@ interface TransitionProps {
 
 export function Transition({ text, onDone }: TransitionProps) {
   useEffect(() => {
-    const timer = window.setTimeout(onDone, Math.max(2600, text.length * 65 + 900));
+    const timer = window.setTimeout(onDone, Math.max(2500, text.length * 60 + 850));
     return () => window.clearTimeout(timer);
   }, [text, onDone]);
 
@@ -19,7 +19,7 @@ export function Transition({ text, onDone }: TransitionProps) {
       className={styles.transitionScreen}
       role="button"
       tabIndex={0}
-      aria-label="点击跳过转场"
+      aria-label="继续"
       onClick={onDone}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') {
@@ -30,9 +30,8 @@ export function Transition({ text, onDone }: TransitionProps) {
     >
       <div className={styles.transitionInner}>
         <p className={styles.transitionLine}>
-          <Typewriter text={text} speedMs={42} onTick={() => sfx.typing()} />
+          <Typewriter text={text} speedMs={40} onTick={() => sfx.typing()} />
         </p>
-        <span className={styles.skipHint}>点击任意处跳过</span>
       </div>
     </div>
   );

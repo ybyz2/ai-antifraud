@@ -27,11 +27,10 @@ export function NoticeDocument({ compact = false, onOpenFull }: NoticeDocumentPr
             <span />
           </div>
           <div className={styles.noticeThumbMeta}>
-            <span>标准：¥268.00 / 人</span>
-            <span className={styles.noticeThumbWarn}>今晚 22:00 前截止</span>
+            <span>¥268.00 / 人</span>
+            <span className={styles.noticeThumbWarn}>今晚 22:00 截止</span>
           </div>
         </div>
-        <div className={styles.noticeThumbHint}>点击查看原图 / 识别二维码</div>
       </button>
     );
   }

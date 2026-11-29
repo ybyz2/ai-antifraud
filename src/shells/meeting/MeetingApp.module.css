@@ -88,6 +88,21 @@
   object-fit: cover;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  img.hostMedia {
+    animation: webcam-breathe 9s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes webcam-breathe {
+  from {
+    transform: scale(1) translate(0, 0);
+  }
+  to {
+    transform: scale(1.035) translate(0, -0.8%);
+  }
+}
+
 .inspectBadge {
   position: absolute;
   top: 10px;
