@@ -1,0 +1,69 @@
+{
+  "speech": [
+    {
+      "id": "l1-teacher-call",
+      "text": "喂？……没有啊，我从来没在群里收过钱，这肯定是骗子！你赶紧在群里提醒一下大家，千万别扫码，我马上联系辅导员。",
+      "voice": "Chinese (Mandarin)_Wise_Women",
+      "speed": 1.05,
+      "out": "media/l1-class-group/l1-teacher-call.mp3"
+    }
+  ],
+  "image": [
+    {
+      "id": "l1-avatar-teacher",
+      "prompt": "flat illustration avatar portrait of a kind Chinese female university computer science professor in her late 30s wearing glasses and neat blouse, soft teal background, minimal clean vector style, no text",
+      "aspectRatio": "1:1",
+      "resize": 256,
+      "out": "media/l1-class-group/avatar-teacher.webp"
+    },
+    {
+      "id": "l1-avatar-monitor",
+      "prompt": "flat illustration avatar portrait of a reliable Chinese male college class monitor student wearing hoodie, warm blue background, minimal clean vector style, no text",
+      "aspectRatio": "1:1",
+      "resize": 256,
+      "out": "media/l1-class-group/avatar-monitor.webp"
+    },
+    {
+      "id": "l1-avatar-study-rep",
+      "prompt": "flat illustration avatar portrait of a studious Chinese female college student with ponytail and round glasses, soft lavender background, minimal clean vector style, no text",
+      "aspectRatio": "1:1",
+      "resize": 256,
+      "out": "media/l1-class-group/avatar-study-rep.webp"
+    },
+    {
+      "id": "l1-avatar-shill-liu",
+      "prompt": "flat illustration avatar portrait of a young Chinese woman with short hair and neutral expression, pale gray background, minimal clean vector style, no text",
+      "aspectRatio": "1:1",
+      "resize": 256,
+      "out": "media/l1-class-group/avatar-shill-liu.webp"
+    },
+    {
+      "id": "l1-avatar-shill-chen",
+      "prompt": "flat illustration avatar portrait of a young Chinese man wearing black cap, muted slate background, minimal clean vector style, no text",
+      "aspectRatio": "1:1",
+      "resize": 256,
+      "out": "media/l1-class-group/avatar-shill-chen.webp"
+    },
+    {
+      "id": "l1-avatar-shill-zhao",
+      "prompt": "flat illustration avatar portrait of a young Chinese male student in dark jacket, soft mint gray background, minimal clean vector style, no text",
+      "aspectRatio": "1:1",
+      "resize": 256,
+      "out": "media/l1-class-group/avatar-shill-zhao.webp"
+    },
+    {
+      "id": "l1-avatar-lin-xiao",
+      "prompt": "flat illustration avatar portrait of a cheerful Chinese female university student wearing casual sweater, warm peach background, minimal clean vector style, no text",
+      "aspectRatio": "1:1",
+      "resize": 256,
+      "out": "media/l1-class-group/avatar-lin-xiao.webp"
+    },
+    {
+      "id": "l1-backdrop",
+      "prompt": "atmospheric photograph of a Chinese university dorm desk at night, warm desk lamp glow, textbooks and laptop slightly out of focus with cinematic bokeh lights, moody dark blue tones, no text",
+      "aspectRatio": "16:9",
+      "out": "media/l1-class-group/backdrop.webp"
+    }
+  ],
+  "video": []
+}
