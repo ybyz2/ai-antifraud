@@ -1,0 +1,79 @@
+.page {
+  position: relative;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: radial-gradient(circle at 50% 42%, #131829 0%, #07080c 72%);
+  overflow: hidden;
+}
+
+.heroCanvas {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+}
+
+.topBar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 24px;
+  pointer-events: none;
+}
+
+.enMark {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.24em;
+  color: var(--text-dim);
+}
+
+.soundBtn {
+  pointer-events: auto;
+  display: inline-grid;
+  place-items: center;
+  min-width: 38px;
+  min-height: 38px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: rgba(15, 17, 24, 0.72);
+  color: var(--text-dim);
+  cursor: pointer;
+}
+
+.soundBtn:hover {
+  border-color: var(--line-strong);
+  color: var(--text);
+}
+
+.centerContent {
+  position: relative;
+  z-index: 2;
+  margin-top: auto;
+  margin-bottom: 11vh;
+  display: flex;
+  justify-content: center;
+  padding: 0 16px;
+  pointer-events: none;
+}
+
+.controls {
+  pointer-events: auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.footer {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  padding: 14px 16px 20px;
+  font-size: 12px;
+  color: var(--text-muted);
+  pointer-events: none;
+}

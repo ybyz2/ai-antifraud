@@ -1,0 +1,49 @@
+.clue {
+  position: relative;
+  border-radius: 6px;
+  cursor: zoom-in;
+  transition: outline-color 0.18s ease, background-color 0.18s ease;
+  outline: 1.5px dashed transparent;
+  outline-offset: 2px;
+}
+
+.clue:hover {
+  outline-color: rgba(255, 181, 71, 0.55);
+  background-color: rgba(255, 181, 71, 0.06);
+}
+
+.found {
+  outline: 1.5px dashed #ffb547;
+  outline-offset: 2px;
+  background-color: rgba(255, 181, 71, 0.09);
+}
+
+.hintDot {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ffb547;
+  pointer-events: none;
+  box-shadow: 0 0 0 2px rgba(255, 181, 71, 0.28);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hintDot {
+    animation: clue-breathe 2.2s ease-in-out infinite;
+  }
+}
+
+@keyframes clue-breathe {
+  0%,
+  100% {
+    transform: scale(0.85);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.25);
+    opacity: 1;
+  }
+}

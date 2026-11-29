@@ -1,0 +1,126 @@
+.glitch {
+  position: relative;
+  display: inline-block;
+  font-weight: 700;
+}
+
+.scam {
+  color: var(--scam);
+  text-shadow: 0 0 18px rgba(255, 77, 94, 0.35);
+}
+
+.truth {
+  color: var(--truth);
+  text-shadow: 0 0 18px rgba(61, 245, 200, 0.3);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .glitch::before,
+  .glitch::after {
+    content: attr(data-text);
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.72;
+  }
+
+  .glitch::before {
+    color: #3df5c8;
+    transform: translate(-1.5px, 0);
+    clip-path: inset(12% 0 58% 0);
+    animation: glitch-shift-a 2.4s infinite steps(2, end);
+  }
+
+  .glitch::after {
+    color: #ff4d5e;
+    transform: translate(1.5px, 0);
+    clip-path: inset(62% 0 10% 0);
+    animation: glitch-shift-b 2.1s infinite steps(2, end);
+  }
+}
+
+@keyframes glitch-shift-a {
+  0%,
+  84%,
+  100% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  86% {
+    transform: translate(-2px, -1px);
+    opacity: 0.75;
+  }
+  92% {
+    transform: translate(2px, 1px);
+    opacity: 0.55;
+  }
+}
+
+@keyframes glitch-shift-b {
+  0%,
+  76%,
+  100% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  79% {
+    transform: translate(2px, 1px);
+    opacity: 0.75;
+  }
+  88% {
+    transform: translate(-2px, 0);
+    opacity: 0.5;
+  }
+}
+
+.typewriter {
+  display: inline;
+}
+
+.caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  margin-left: 4px;
+  vertical-align: -2px;
+  background: var(--truth);
+  animation: blink-caret 0.9s step-end infinite;
+}
+
+@keyframes blink-caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+.dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dot {
+  width: 18px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  transition: background-color 0.2s ease, width 0.2s ease;
+}
+
+.dotDone {
+  background: var(--truth);
+}
+
+.dotActive {
+  width: 28px;
+  background: linear-gradient(90deg, var(--truth), var(--accent-indigo));
+}
+
+@media (max-width: 540px) {
+  .dot {
+    width: 10px;
+  }
+  .dotActive {
+    width: 16px;
+  }
+}
