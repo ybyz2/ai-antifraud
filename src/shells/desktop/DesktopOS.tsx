@@ -1,25 +1,26 @@
-import { useState, type ReactNode } from 'react';
-import { Minus, X, Monitor } from 'lucide-react';
-import clsx from 'clsx';
+import type { ReactNode } from 'react';
+import { BatteryFull, Minus, Shield, ShieldAlert, Square, Volume2, Wifi, X } from 'lucide-react';
 import styles from './DesktopOS.module.css';
-
-export interface DesktopWindowConfig {
-  id: string;
-  title: string;
-  icon?: ReactNode;
-  open: boolean;
-  defaultPos?: { x: number; y: number };
-  widthPct?: number;
-  heightPct?: number;
-  content: ReactNode;
-  onClose?: () => void;
-}
 
 export interface DesktopShortcut {
   id: string;
   label: string;
   icon: ReactNode;
+  badge?: number;
   onOpen: () => void;
+}
+
+export interface DesktopWindowConfig {
+  id: string;
+  title: string;
+  icon: ReactNode;
+  open: boolean;
+  widthPct?: number;
+  heightPct?: number;
+  offsetX?: number;
+  offsetY?: number;
+  onClose: () => void;
+  content: ReactNode;
 }
 
 export interface DesktopNotification {
@@ -27,7 +28,7 @@ export interface DesktopNotification {
   appName: string;
   title: string;
   body: string;
-  tone?: 'default' | 'warn' | 'danger';
+  tone?: 'normal' | 'warn' | 'danger';
   actionLabel?: string;
   onAction?: () => void;
   onDismiss?: () => void;
@@ -36,212 +37,219 @@ export interface DesktopNotification {
 interface DesktopOSProps {
   wallpaper?: string;
   clock?: string;
-  shortcuts?: DesktopShortcut[];
+  defenderProtected?: boolean;
+  onClickDefender?: () => void;
+  shortcuts: DesktopShortcut[];
   windows: DesktopWindowConfig[];
   activeWindowId: string | null;
   onFocusWindow: (id: string) => void;
   notifications?: DesktopNotification[];
-  downloadPrompt?: ReactNode;
-  overlay?: ReactNode;
   screenShareBorder?: boolean;
   screenShareBar?: ReactNode;
+  bottomRightSlot?: ReactNode;
+  overlay?: ReactNode;
 }
 
 export function DesktopOS({
   wallpaper,
-  clock = '21:14',
-  shortcuts = [],
+  clock = '21:28',
+  defenderProtected = true,
+  onClickDefender,
+  shortcuts,
   windows,
   activeWindowId,
   onFocusWindow,
   notifications = [],
-  downloadPrompt,
-  overlay,
   screenShareBorder = false,
   screenShareBar,
+  bottomRightSlot,
+  overlay,
 }: DesktopOSProps) {
-  const [offsets, setOffsets] = useState<Record<string, { x: number; y: number }>>({});
-
-  const startDrag = (id: string, e: React.PointerEvent<HTMLDivElement>) => {
-    if (window.innerWidth < 760) return;
-    if ((e.target as HTMLElement).closest('button')) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    onFocusWindow(id);
-    const startX = e.clientX;
-    const startY = e.clientY;
-    const base = offsets[id] ?? { x: 0, y: 0 };
-
-    const onMove = (ev: PointerEvent) => {
-      setOffsets((prev) => ({
-        ...prev,
-        [id]: {
-          x: base.x + (ev.clientX - startX),
-          y: base.y + (ev.clientY - startY),
-        },
-      }));
-    };
-
-    const onUp = () => {
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-    };
-
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
-  };
-
   const openWindows = windows.filter((w) => w.open);
 
   return (
     <div
-      className={clsx(styles.desktop, screenShareBorder && styles.shareBorder)}
+      className={styles.desktop}
+      data-sharing={screenShareBorder ? 'true' : undefined}
       style={
         wallpaper
-          ? { backgroundImage: `url(${wallpaper})` }
+          ? { backgroundImage: `url(./${wallpaper.replace(/^\/+/, '')})` }
           : undefined
       }
     >
       {screenShareBar && <div className={styles.shareBar}>{screenShareBar}</div>}
 
-      <div className={styles.workspace}>
-        {shortcuts.length > 0 && (
-          <div className={styles.shortcutGrid}>
-            {shortcuts.map((sc) => (
-              <button
-                key={sc.id}
-                type="button"
-                className={styles.shortcutBtn}
-                onClick={sc.onOpen}
-              >
-                <span className={styles.shortcutIcon}>{sc.icon}</span>
-                <span className={styles.shortcutLabel}>{sc.label}</span>
-              </button>
-            ))}
-          </div>
-        )}
+      {/* Desktop Shortcuts */}
+      <div className={styles.shortcutRail}>
+        {shortcuts.map((sc) => (
+          <button
+            key={sc.id}
+            type="button"
+            className={styles.shortcut}
+            onClick={sc.onOpen}
+          >
+            <span className={styles.shortcutIcon}>
+              {sc.icon}
+              {sc.badge ? <span className={styles.badge}>{sc.badge}</span> : null}
+            </span>
+            <span className={styles.shortcutLabel}>{sc.label}</span>
+          </button>
+        ))}
+      </div>
 
+      {/* Windows Layer */}
+      <div className={styles.windowLayer}>
         {openWindows.map((win, idx) => {
-          const isActive =
-            activeWindowId ? activeWindowId === win.id : idx === openWindows.length - 1;
-          const delta = offsets[win.id] ?? { x: 0, y: 0 };
-          const leftPct = win.defaultPos?.x ?? 5 + idx * 3;
-          const topPct = win.defaultPos?.y ?? 4 + idx * 3;
-          const widthPct = win.widthPct ?? 86;
-          const heightPct = win.heightPct ?? 88;
-
+          const isActive = win.id === activeWindowId;
           return (
             <section
               key={win.id}
-              className={clsx(styles.window, isActive && styles.windowActive)}
+              className={styles.window}
+              data-active={isActive ? 'true' : 'false'}
               style={{
-                left: `${leftPct}%`,
-                top: `${topPct}%`,
-                width: `${widthPct}%`,
-                height: `${heightPct}%`,
-                transform: `translate(${delta.x}px, ${delta.y}px)`,
-                zIndex: isActive ? 30 : 10 + idx,
+                width: `${win.widthPct ?? 88}%`,
+                height: `${win.heightPct ?? 90}%`,
+                left: `${win.offsetX ?? 7 + idx * 2.5}%`,
+                top: `${win.offsetY ?? 3.5 + idx * 2}%`,
+                zIndex: isActive ? 20 : 10 + idx,
+              }}
+              onPointerDown={() => {
+                if (!isActive) onFocusWindow(win.id);
               }}
               aria-label={win.title}
-              onPointerDown={() => onFocusWindow(win.id)}
             >
-              <div
-                className={styles.titleBar}
-                onPointerDown={(e) => startDrag(win.id, e)}
-              >
+              <header className={styles.titleBar}>
                 <div className={styles.titleLeft}>
-                  {win.icon && <span className={styles.winIcon}>{win.icon}</span>}
-                  <span className={styles.winTitle}>{win.title}</span>
+                  <span className={styles.titleIcon}>{win.icon}</span>
+                  <span className={styles.titleText}>{win.title}</span>
                 </div>
                 <div className={styles.winControls}>
-                  {win.onClose && (
-                    <>
-                      <button
-                        type="button"
-                        className={styles.winCtrlBtn}
-                        aria-label={`最小化 ${win.title}`}
-                        onClick={win.onClose}
-                      >
-                        <Minus size={14} aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        className={clsx(styles.winCtrlBtn, styles.winCloseBtn)}
-                        aria-label={`关闭 ${win.title}`}
-                        onClick={win.onClose}
-                      >
-                        <X size={14} aria-hidden="true" />
-                      </button>
-                    </>
-                  )}
+                  <button
+                    type="button"
+                    className={styles.winBtn}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      win.onClose();
+                    }}
+                    aria-label={`最小化 ${win.title}`}
+                  >
+                    <Minus size={13} />
+                  </button>
+                  <span className={styles.winBtnStatic} aria-hidden="true">
+                    <Square size={10} />
+                  </span>
+                  <button
+                    type="button"
+                    className={`${styles.winBtn} ${styles.winBtnClose}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      win.onClose();
+                    }}
+                    aria-label={`关闭 ${win.title}`}
+                  >
+                    <X size={13} />
+                  </button>
                 </div>
-              </div>
-              <div className={styles.windowBody}>{win.content}</div>
+              </header>
+              <div className={styles.winBody}>{win.content}</div>
             </section>
           );
         })}
+      </div>
 
-        {downloadPrompt && <div className={styles.downloadDock}>{downloadPrompt}</div>}
-
-        {notifications.length > 0 && (
-          <div className={styles.notifyStack} aria-live="polite">
-            {notifications.map((n) => (
-              <div key={n.id} className={styles.notifyCard} data-tone={n.tone || 'default'}>
-                <div className={styles.notifyHead}>
-                  <span className={styles.notifyApp}>{n.appName}</span>
-                  {n.onDismiss && (
-                    <button
-                      type="button"
-                      className={styles.notifyClose}
-                      aria-label="关闭通知"
-                      onClick={n.onDismiss}
-                    >
-                      <X size={13} aria-hidden="true" />
-                    </button>
-                  )}
-                </div>
-                <div className={styles.notifyTitle}>{n.title}</div>
-                <div className={styles.notifyBody}>{n.body}</div>
-                {n.actionLabel && n.onAction && (
+      {/* System Notifications */}
+      {notifications.length > 0 && (
+        <div className={styles.toastStack} aria-live="polite">
+          {notifications.map((n) => (
+            <div key={n.id} className={styles.toast} data-tone={n.tone ?? 'normal'}>
+              <div className={styles.toastHead}>
+                <span className={styles.toastApp}>{n.appName}</span>
+                {n.onDismiss && (
                   <button
                     type="button"
-                    className={styles.notifyAction}
-                    onClick={n.onAction}
+                    className={styles.toastClose}
+                    onClick={n.onDismiss}
+                    aria-label="关闭通知"
                   >
-                    {n.actionLabel}
+                    <X size={12} />
                   </button>
                 )}
               </div>
-            ))}
-          </div>
-        )}
+              <div className={styles.toastTitle}>{n.title}</div>
+              <div className={styles.toastBody}>{n.body}</div>
+              {n.actionLabel && n.onAction && (
+                <button
+                  type="button"
+                  className={styles.toastAction}
+                  onClick={n.onAction}
+                >
+                  {n.actionLabel}
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
 
-        {overlay}
-      </div>
+      {bottomRightSlot && <div className={styles.bottomRightSlot}>{bottomRightSlot}</div>}
 
+      {/* Authentic Windows 11 Frosted Taskbar */}
       <footer className={styles.taskbar}>
-        <div className={styles.taskLeft}>
-          <span className={styles.startBtn} aria-hidden="true">
-            <Monitor size={15} />
+        <div className={styles.taskbarLeft} aria-hidden="true" />
+        <div className={styles.taskbarApps}>
+          <span className={styles.winStartIcon} aria-hidden="true">
+            <i />
+            <i />
+            <i />
+            <i />
           </span>
-          <div className={styles.taskTabs}>
-            {windows.map((w) => (
+          {windows.map((w) => {
+            const active = w.open && w.id === activeWindowId;
+            return (
               <button
                 key={w.id}
                 type="button"
-                className={clsx(
-                  styles.taskTab,
-                  w.open && activeWindowId === w.id && styles.taskTabActive
-                )}
+                className={styles.taskBtn}
+                data-open={w.open ? 'true' : 'false'}
+                data-active={active ? 'true' : 'false'}
                 onClick={() => onFocusWindow(w.id)}
               >
-                {w.icon && <span className={styles.taskTabIcon}>{w.icon}</span>}
-                <span className={styles.taskTabText}>{w.title}</span>
+                {w.icon}
+                <span>{w.title.split('—')[0].trim()}</span>
               </button>
-            ))}
+            );
+          })}
+        </div>
+
+        <div className={styles.taskbarTray}>
+          {onClickDefender && (
+            <button
+              type="button"
+              className={styles.defenderTrayBtn}
+              data-protected={defenderProtected ? 'true' : 'false'}
+              onClick={onClickDefender}
+              title={
+                defenderProtected
+                  ? 'Windows 安全中心 · 实时保护已开启'
+                  : 'Windows 安全中心 · 实时保护已关闭！'
+              }
+            >
+              {defenderProtected ? <Shield size={14} /> : <ShieldAlert size={14} />}
+            </button>
+          )}
+          <span className={styles.trayIcons} aria-hidden="true">
+            <Wifi size={13} />
+            <Volume2 size={13} />
+            <BatteryFull size={15} />
+          </span>
+          <div className={styles.winClock}>
+            <span>{clock}</span>
+            <small>2026/11/30</small>
           </div>
         </div>
-        <div className={styles.taskClock}>{clock}</div>
       </footer>
+
+      {overlay}
     </div>
   );
 }

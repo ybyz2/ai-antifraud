@@ -1,341 +1,363 @@
-/* Friend Request Banner on ChatList */
-.friendReqCard {
+.page {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: #f3f3f3;
+  color: #191919;
+}
+
+.bar {
+  height: 46px;
+  flex-shrink: 0;
+  padding: 0 12px;
+  background: #ededed;
+  border-bottom: 1px solid #dfdfdf;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.barTitle {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.wxTopIcons {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  color: #191919;
+}
+
+.wxTabBar {
+  height: 54px;
+  flex-shrink: 0;
+  background: #f7f7f7;
+  border-top: 1px solid #e5e5e5;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  align-items: center;
+  color: #555555;
+  font-size: 10.5px;
+}
+
+.wxTabBar > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.wxTabActive {
+  color: #07c160 !important;
+}
+
+.iconBtn {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  background: transparent;
+  display: grid;
+  place-items: center;
+}
+
+.blockTopBtn,
+.callTopBtn {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid #d4d4d4;
   background: #ffffff;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.reqCard {
+  margin: 10px 12px 4px;
+  padding: 12px;
   border-radius: 10px;
-  border: 1px solid rgba(7, 193, 96, 0.28);
-  padding: 11px 12px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
   display: flex;
   flex-direction: column;
   gap: 9px;
-  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
 }
 
-.friendReqHead {
+.reqHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: #07c160;
+  font-weight: 600;
+}
+
+.reqBody {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.reqAvatar,
+.sessAvatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 7px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.reqMeta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.reqMeta strong {
+  font-size: 14px;
+}
+
+.reqMeta span {
+  font-size: 12px;
+  color: #6b7280;
+}
+
+.acceptBtn {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 6px;
+  border: 0;
+  background: #07c160;
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.verifiedStrip {
+  margin: 10px 12px 4px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  font-size: 12px;
+  color: #065f46;
 }
 
-.friendReqBadge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+.finishSharpBtn {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 0;
+  background: #157a57;
+  color: #ffffff;
   font-size: 11.5px;
-  font-weight: 700;
-  color: #d97706;
+  font-weight: 600;
 }
 
-.friendReqDot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #fa5151;
+.sessionList {
+  flex: 1;
+  overflow-y: auto;
+  background: #ffffff;
+  margin-top: 8px;
 }
 
-.friendReqTime {
+.sessionRow {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid #f1f1f1;
+  background: #ffffff;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  text-align: left;
+}
+
+.sessionRow:hover {
+  background: #f9fafb;
+}
+
+.sessMeta {
+  flex: 1;
+  min-width: 0;
+}
+
+.sessTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 14px;
+}
+
+.sessTop span {
   font-size: 11px;
   color: #9ca3af;
 }
 
-.friendReqBody {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.friendReqAvatar {
-  width: 44px;
-  height: 44px;
-  border-radius: 7px;
-  object-fit: cover;
-  flex-shrink: 0;
-  background: #d8dce3;
-}
-
-.friendReqMeta {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-
-.friendReqNameRow {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  min-width: 0;
-}
-
-.friendReqName {
-  font-size: 14.5px;
-  font-weight: 700;
-  color: #111827;
-}
-
-.friendReqSub {
-  font-size: 11.5px;
+.sessPreview {
+  margin-top: 3px;
+  font-size: 12px;
   color: #6b7280;
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
-.friendReqNote {
-  font-size: 12.5px;
-  color: #374151;
-  background: #f3f4f6;
-  padding: 4px 8px;
-  border-radius: 6px;
-  line-height: 1.4;
-}
-
-.acceptBtn {
-  flex-shrink: 0;
-  height: 32px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: 6px;
-  background: #07c160;
-  color: #ffffff;
-  font-size: 12.5px;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.acceptBtn:hover {
-  background: #06ad56;
-}
-
-/* Verified CTA Banner (ChatList & real-chat footer) */
-.verifiedBanner {
-  background: #ecfdf5;
-  border-top: 1px solid #a7f3d0;
-  border-bottom: 1px solid #a7f3d0;
-  padding: 10px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.verifiedBannerCard {
-  background: #ecfdf5;
-  border: 1px solid #a7f3d0;
-  border-radius: 10px;
-  padding: 10px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.verifiedInfo {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: #065f46;
-  line-height: 1.4;
-}
-
-.verifiedActions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.verifiedPrimaryBtn {
-  flex: 1;
-  height: 36px;
-  border: 0;
+.bankCard {
+  width: 230px;
+  padding: 12px;
   border-radius: 8px;
-  background: #07c160;
-  color: #ffffff;
+  border: 1px solid #d1d5db;
+  background: #ffffff;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.bankHead {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #2563eb;
+  font-weight: 600;
+}
+
+.bankName {
   font-size: 13px;
   font-weight: 600;
+}
+
+.bankNo {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: #4b5563;
+}
+
+.bankFoot {
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px solid #f1f1f1;
+  font-size: 11.5px;
+  color: #07c160;
+  font-weight: 600;
+}
+
+.composer {
+  padding: 10px 12px;
+  border-top: 1px solid #e2e2e2;
+  background: #f7f7f7;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip,
+.chipPrimary {
+  padding: 7px 11px;
+  border-radius: 999px;
+  border: 1px solid #d4d4d4;
+  background: #ffffff;
+  font-size: 12px;
+  color: #191919;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
-  cursor: pointer;
+  gap: 5px;
 }
 
-.verifiedPrimaryBtn:hover {
-  background: #06ad56;
+.chipPrimary {
+  background: #07c160;
+  border-color: #07c160;
+  color: #ffffff;
+  font-weight: 500;
 }
 
-.verifiedSecondaryBtn {
-  height: 36px;
-  padding: 0 10px;
-  border: 1px solid #6ee7b7;
-  border-radius: 8px;
-  background: #ffffff;
-  color: #047857;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.verifiedSecondaryBtn:hover {
-  background: #f0fdf4;
-}
-
-/* Bank Transfer Confirmation Sheet */
-.payBackdrop {
+.modalBg {
   position: absolute;
   inset: 0;
-  z-index: 80;
-  background: rgba(0, 0, 0, 0.58);
+  z-index: 50;
+  background: rgba(0, 0, 0, 0.5);
   display: flex;
   align-items: flex-end;
+  padding: 14px;
 }
 
-.paySheet {
+.payBox {
   width: 100%;
   background: #ffffff;
-  color: #111827;
-  border-radius: 16px 16px 0 0;
-  padding: 16px 18px 26px;
+  border-radius: 14px;
+  padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 12px;
-  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.25);
 }
 
-.payHeader {
+.payHead {
   display: flex;
-  align-items: center;
   justify-content: space-between;
-}
-
-.payTitle {
-  font-size: 15.5px;
-  font-weight: 700;
-  color: #111827;
-}
-
-.payCloseBtn {
-  width: 30px;
-  height: 30px;
-  border: 0;
-  border-radius: 50%;
-  background: #f3f4f6;
-  color: #4b5563;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-}
-
-.payCloseBtn:hover {
-  background: #e5e7eb;
-}
-
-.payWarnPill {
-  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 6px;
-  font-size: 12px;
-  font-weight: 600;
-  color: #b45309;
-  background: #fffbeb;
-  border: 1px solid #fde68a;
-  padding: 6px 10px;
-  border-radius: 8px;
+  font-size: 14.5px;
 }
 
-.payDetailCard {
-  background: #f9fafb;
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
-  padding: 10px 12px;
+.payHead button {
+  border: 0;
+  background: transparent;
+}
+
+.payInfoRows {
   display: flex;
   flex-direction: column;
   gap: 7px;
-}
-
-.payDetailRow {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid #eeeeee;
+  border-bottom: 1px solid #eeeeee;
   font-size: 12.5px;
 }
 
-.payDetailLabel {
+.payInfoRows > div {
+  display: flex;
+  justify-content: space-between;
+}
+
+.payInfoRows span {
   color: #6b7280;
-}
-
-.payDetailVal {
-  color: #111827;
-  font-weight: 600;
-}
-
-.payDetailMono {
-  font-family: var(--font-mono);
-  color: #111827;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-}
-
-.payAmountBlock {
-  text-align: center;
-  padding: 2px 0;
-}
-
-.payAmountSub {
-  font-size: 12px;
-  color: #6b7280;
-  margin-bottom: 2px;
 }
 
 .payAmount {
   font-family: var(--font-mono);
   font-size: 30px;
-  font-weight: 800;
-  color: #111827;
+  font-weight: 700;
+  text-align: center;
 }
 
 .payBtns {
-  width: 100%;
-  display: grid;
-  grid-template-columns: 1fr 1.45fr;
-  gap: 10px;
-  margin-top: 2px;
+  display: flex;
+  gap: 8px;
 }
 
-.payCancel,
-.payConfirm {
-  height: 42px;
+.cancelBtn {
+  flex: 1;
+  height: 38px;
   border-radius: 8px;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.payCancel {
   border: 1px solid #d1d5db;
-  background: #f9fafb;
-  color: #374151;
+  background: #ffffff;
 }
 
-.payCancel:hover {
-  background: #f3f4f6;
-}
-
-.payConfirm {
+.confirmBtn {
+  flex: 1.2;
+  height: 38px;
+  border-radius: 8px;
   border: 0;
   background: #07c160;
   color: #ffffff;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-}
-
-.payConfirm:hover {
-  background: #06ad56;
+  font-weight: 600;
 }

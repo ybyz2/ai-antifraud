@@ -1,797 +1,3 @@
-/* Mail Client */
-.mailApp {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: 220px 1fr;
-  background: #fff;
-  color: #0f172a;
-}
-
-.mailSidebar {
-  border-right: 1px solid #e2e8f0;
-  background: #f8fafc;
-  padding: 12px 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  overflow-y: auto;
-}
-
-.mailBrand {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.mailBrandIcon {
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
-  background: #1d4ed8;
-  color: #fff;
-  display: grid;
-  place-items: center;
-}
-
-.mailBrandText {
-  display: flex;
-  flex-direction: column;
-  font-size: 11.5px;
-  color: #64748b;
-}
-
-.mailBrandText strong {
-  font-size: 13px;
-  color: #0f172a;
-}
-
-.mailFolders {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.mailFolder {
-  padding: 6px 8px;
-  border-radius: 6px;
-  font-size: 12.5px;
-  color: #475569;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-
-.mailFolderActive {
-  background: #e0e7ff;
-  color: #1d4ed8;
-  font-weight: 600;
-}
-
-.mailBadge {
-  margin-left: auto;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: #1d4ed8;
-  color: #fff;
-  font-size: 11px;
-}
-
-.mailListPreview {
-  border-top: 1px solid #e2e8f0;
-  padding-top: 10px;
-}
-
-.mailPreviewItem {
-  padding: 9px;
-  border-radius: 7px;
-  background: #fff;
-  border: 1px solid #bfdbfe;
-}
-
-.mailPreviewTop {
-  display: flex;
-  justify-content: space-between;
-  font-size: 12px;
-  font-weight: 700;
-  margin-bottom: 3px;
-}
-
-.mailPreviewSub {
-  font-size: 12px;
-  font-weight: 600;
-  color: #1e293b;
-  margin-bottom: 2px;
-}
-
-.mailPreviewSnippet {
-  font-size: 11px;
-  color: #64748b;
-}
-
-.mailPane {
-  overflow-y: auto;
-  padding: 18px 22px 28px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.mailHeader {
-  border-bottom: 1px solid #e2e8f0;
-  padding-bottom: 12px;
-}
-
-.mailTagRow {
-  display: flex;
-  gap: 6px;
-  margin-bottom: 6px;
-}
-
-.mailTagHot,
-.mailTagInfo {
-  padding: 2px 7px;
-  border-radius: 4px;
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.mailTagHot {
-  background: #fef2f2;
-  color: #dc2626;
-}
-
-.mailTagInfo {
-  background: #eff6ff;
-  color: #2563eb;
-}
-
-.mailSubject {
-  margin: 0;
-  font-size: 18px;
-  line-height: 1.35;
-}
-
-.mailMetaCard {
-  display: flex;
-  gap: 12px;
-  padding: 11px 13px;
-  border-radius: 8px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-}
-
-.mailAvatar {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  background: #1d4ed8;
-  color: #fff;
-  font-weight: 700;
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-}
-
-.mailMetaBody {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 12.5px;
-}
-
-.mailMetaLine {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.mailMetaKey {
-  color: #64748b;
-}
-
-.mailSenderClue {
-  padding: 2px 6px;
-}
-
-.mailSenderText {
-  font-weight: 600;
-}
-
-.mailDomainCode {
-  font-family: var(--font-mono);
-  color: #b45309;
-  font-size: 12px;
-}
-
-.mailTime {
-  margin-left: auto;
-  font-size: 11.5px;
-  color: #94a3b8;
-}
-
-.mailSecStrip {
-  padding: 9px 12px;
-  border-radius: 7px;
-  background: #fffbeb;
-  border: 1px solid #fde68a;
-  color: #92400e;
-  font-size: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.mailSecLink {
-  border: 0;
-  background: transparent;
-  color: #1d4ed8;
-  font-size: 12px;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  cursor: pointer;
-}
-
-.mailBody {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.mailParagraph {
-  margin: 0;
-  font-size: 13.5px;
-  line-height: 1.65;
-  color: #334155;
-}
-
-.mailInlineUrl {
-  border: 0;
-  background: transparent;
-  padding: 0;
-  color: #2563eb;
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-.inviteCard {
-  padding: 14px 16px;
-  border-radius: 10px;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  flex-wrap: wrap;
-}
-
-.inviteInfo {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.inviteRow {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13.5px;
-  font-weight: 700;
-  color: #1e3a8a;
-}
-
-.inviteSub {
-  font-size: 12px;
-  color: #475569;
-  font-family: var(--font-mono);
-}
-
-.enterMeetingBtn {
-  height: 40px;
-  padding: 0 18px;
-  border: 0;
-  border-radius: 7px;
-  background: #1d4ed8;
-  color: #fff;
-  font-size: 13.5px;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  cursor: pointer;
-}
-
-.mailSectionTitle {
-  font-size: 12.5px;
-  font-weight: 700;
-  color: #475569;
-}
-
-.pluginClueWrap {
-  padding: 2px;
-}
-
-.mailPluginCard {
-  padding: 11px 13px;
-  border-radius: 8px;
-  background: #fff7ed;
-  border: 1px solid #fed7aa;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.mailPluginIcon {
-  color: #c2410c;
-  flex-shrink: 0;
-}
-
-.mailPluginInfo {
-  flex: 1;
-  min-width: 0;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.mailPluginMeta {
-  font-size: 11.5px;
-  font-weight: 400;
-  color: #7c2d12;
-}
-
-.mailPluginBtn {
-  height: 32px;
-  padding: 0 12px;
-  border: 1px solid #ea580c;
-  border-radius: 6px;
-  background: #fff;
-  color: #c2410c;
-  font-size: 12px;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  cursor: pointer;
-}
-
-.mailFooterNote {
-  font-size: 11.5px;
-  color: #94a3b8;
-}
-
-/* Official Careers Site */
-.careersPage {
-  min-height: 100%;
-  background: #fff;
-  color: #0f172a;
-}
-
-.careersNav {
-  padding: 12px 20px;
-  border-bottom: 1px solid #e2e8f0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.careersBrand {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  color: #64748b;
-}
-
-.careersBrand strong {
-  display: block;
-  font-size: 14px;
-  color: #0f172a;
-}
-
-.careersLogo {
-  width: 30px;
-  height: 30px;
-  border-radius: 7px;
-  background: #0f172a;
-  color: #fff;
-  display: grid;
-  place-items: center;
-}
-
-.careersNavLinks {
-  display: flex;
-  gap: 16px;
-  font-size: 12.5px;
-  color: #64748b;
-}
-
-.careersNavActive {
-  color: #1d4ed8;
-  font-weight: 700;
-}
-
-.backToMailBtn {
-  border: 1px solid #cbd5e1;
-  border-radius: 6px;
-  background: #fff;
-  color: #334155;
-  padding: 5px 10px;
-  font-size: 12px;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  cursor: pointer;
-}
-
-.careersContent {
-  max-width: 780px;
-  margin: 0 auto;
-  padding: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.officialNoticeClue {
-  padding: 2px;
-}
-
-.officialNotice {
-  padding: 15px 16px;
-  border-radius: 10px;
-  background: #eff6ff;
-  border: 1px solid #93c5fd;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.officialNoticeHead {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 14px;
-  font-weight: 700;
-  color: #1e3a8a;
-}
-
-.officialVerifiedTag {
-  margin-left: auto;
-  font-size: 11px;
-  color: #047857;
-}
-
-.officialNoticeText {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.6;
-  color: #1e3a8a;
-}
-
-.domainCompareRow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.domainOkChip,
-.domainWarnChip {
-  padding: 3px 9px;
-  border-radius: 6px;
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.domainOkChip {
-  background: #ecfdf5;
-  color: #047857;
-}
-
-.domainWarnChip {
-  background: #fef2f2;
-  color: #dc2626;
-}
-
-.noticeActionHint,
-.noticeChecked,
-.noticePrompt {
-  font-size: 12px;
-  color: #1d4ed8;
-}
-
-.officialDomainPill,
-.officialBadge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 11.5px;
-  color: #047857;
-}
-
-.jobsSection {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.jobsHeader {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  font-size: 14px;
-  font-weight: 700;
-}
-
-.jobsGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: 10px;
-}
-
-.jobCard {
-  padding: 13px;
-  border-radius: 8px;
-  border: 1px solid #e2e8f0;
-  background: #f8fafc;
-}
-
-.jobTop {
-  display: flex;
-  justify-content: space-between;
-  gap: 6px;
-  font-weight: 700;
-  font-size: 13.5px;
-  margin-bottom: 6px;
-}
-
-.jobTag {
-  font-size: 10.5px;
-  color: #2563eb;
-}
-
-.jobMeta {
-  font-size: 12px;
-  color: #64748b;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  margin-bottom: 6px;
-}
-
-.jobSalary {
-  font-family: var(--font-mono);
-  font-size: 13px;
-  font-weight: 700;
-  color: #0f172a;
-}
-
-.processStrip {
-  padding-top: 10px;
-  border-top: 1px solid #e2e8f0;
-  font-size: 12px;
-  color: #64748b;
-}
-
-.processList {
-  margin-top: 6px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-/* Deepfake Inspect Dialog */
-.inspectDialog {
-  max-width: min(94vw, 680px);
-}
-
-.inspectBody {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.forensicStage {
-  position: relative;
-  border-radius: 4px;
-  overflow: hidden;
-  aspect-ratio: 16 / 9;
-  background: #0a0a09;
-}
-
-.forensicPortrait {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transform: scale(1.22);
-  transform-origin: center 35%;
-}
-
-.forensicFallback {
-  width: 100%;
-  height: 100%;
-  display: grid;
-  place-items: center;
-  color: var(--text-dim);
-}
-
-.forensicScanGrid {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background-image: linear-gradient(rgba(240, 236, 227, 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(240, 236, 227, 0.06) 1px, transparent 1px);
-  background-size: 36px 36px;
-}
-
-.forensicHudTop {
-  position: absolute;
-  top: 10px;
-  left: 10px;
-  right: 10px;
-  display: flex;
-  justify-content: space-between;
-  font-family: var(--font-mono);
-  font-size: 11px;
-}
-
-.forensicRecChip,
-.forensicRiskChip {
-  padding: 3px 8px;
-  background: rgba(12, 12, 11, 0.8);
-  border: 1px solid rgba(240, 236, 227, 0.2);
-}
-
-.forensicRiskChip {
-  color: var(--scam);
-  border-color: rgba(220, 59, 42, 0.5);
-}
-
-.hotspotPin {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.hotspotRing {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  border: 2px solid var(--clue);
-  background: rgba(217, 155, 56, 0.28);
-}
-
-.hotspotPinActive .hotspotRing {
-  border-color: var(--scam);
-  background: rgba(220, 59, 42, 0.4);
-}
-
-.hotspotBadge,
-.hotspotLabel {
-  padding: 2px 7px;
-  background: rgba(12, 12, 11, 0.88);
-  color: var(--text);
-  font-size: 11px;
-  border: 1px solid var(--line-strong);
-  white-space: nowrap;
-}
-
-.anomalyGrid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.anomalyCard {
-  padding: 10px;
-  border: 1px solid var(--line);
-  background: var(--surface-2);
-  text-align: left;
-  cursor: pointer;
-  color: var(--text);
-}
-
-.anomalyCardActive {
-  border-color: var(--scam);
-}
-
-.anomalyHead {
-  display: flex;
-  justify-content: space-between;
-  font-size: 12px;
-  font-weight: 600;
-  margin-bottom: 4px;
-}
-
-.anomalyNum {
-  font-family: var(--font-mono);
-  color: var(--scam);
-}
-
-.anomalyMetric {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--clue);
-  margin-bottom: 4px;
-}
-
-.anomalyDetail {
-  margin: 0;
-  font-size: 11.5px;
-  line-height: 1.5;
-  color: var(--text-dim);
-}
-
-.inspectFooter {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.inspectFoundNote {
-  font-size: 12.5px;
-  color: var(--truth);
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.inspectCloseBtn {
-  height: 36px;
-  padding: 0 18px;
-  border: 1px solid var(--text);
-  background: var(--text);
-  color: var(--bg);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-/* Meeting Extras */
-.chatPluginBtn {
-  margin-top: 6px;
-  padding: 6px 9px;
-  border-radius: 6px;
-  border: 1px solid rgba(251, 146, 60, 0.5);
-  background: rgba(251, 146, 60, 0.14);
-  color: #fdba74;
-  font-size: 12px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
-}
-
-.codeClueBox {
-  margin-top: 6px;
-  padding: 6px 9px;
-  border-radius: 6px;
-  background: rgba(220, 59, 42, 0.18);
-  color: #fca5a5;
-  font-size: 12px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
 .shareBarInner {
   display: flex;
   align-items: center;
@@ -799,23 +5,516 @@
 }
 
 .stopShareBtn {
+  border: 0;
+  border-radius: 999px;
   padding: 3px 10px;
-  border: 1px solid rgba(255, 255, 255, 0.7);
-  border-radius: 4px;
-  background: transparent;
-  color: #fff;
+  background: #ffffff;
+  color: #b91c1c;
   font-size: 12px;
-  cursor: pointer;
+  font-weight: 700;
 }
 
-@media (max-width: 720px) {
-  .mailApp {
-    grid-template-columns: 1fr;
+.mailLayout {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  background: #ffffff;
+}
+
+.mailSidebar {
+  width: 176px;
+  flex-shrink: 0;
+  padding: 16px 12px;
+  background: #f5f7fa;
+  border-right: 1px solid #e5e7eb;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: #4b5563;
+}
+
+.mailSidebar > div {
+  padding: 8px 10px;
+  border-radius: 6px;
+  display: flex;
+  justify-content: space-between;
+}
+
+.mailComposeBtn {
+  background: #2563eb;
+  color: #ffffff;
+  justify-content: center !important;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.mailFolderActive {
+  background: #e6eefc;
+  color: #1d4ed8;
+  font-weight: 600;
+}
+
+.mailView {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 26px 34px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  color: #111827;
+}
+
+.mailHeader {
+  padding-bottom: 16px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.mailHeader h2 {
+  margin: 0 0 10px;
+  font-size: 20px;
+}
+
+.mailMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12.5px;
+  color: #6b7280;
+}
+
+.senderPill {
+  border: 1px solid #e5e7eb;
+  background: #f9fafb;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: #374151;
+}
+
+.senderPill:hover {
+  border-color: #dc2626;
+  color: #b91c1c;
+}
+
+.mailBody {
+  font-size: 14.5px;
+  line-height: 1.8;
+  color: #374151;
+}
+
+.mailActions {
+  margin-top: 22px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.joinBtn {
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 8px;
+  border: 0;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.checkSiteBtn {
+  height: 40px;
+  padding: 0 15px;
+  border-radius: 8px;
+  border: 1px solid #d1d5db;
+  background: #ffffff;
+  font-size: 13px;
+  color: #1f2937;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.careersPage {
+  padding: 28px 34px;
+  max-width: 680px;
+  font-size: 14px;
+  line-height: 1.75;
+  color: #374151;
+}
+
+.careersPill {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.careersPage h2 {
+  margin: 12px 0;
+  font-size: 21px;
+  color: #111827;
+}
+
+.careersPage ul {
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.backMailBtn {
+  margin-top: 18px;
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 8px;
+  border: 0;
+  background: #161614;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* Meeting */
+.meetingWrap {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 290px;
+  background: #111317;
+  color: #f3f4f6;
+}
+
+.videoCol {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.videoStage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  background: #0b0d11;
+}
+
+.hostMedia {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.uncannyMotion {
+  animation: uncannyBreath 5.2s ease-in-out infinite;
+}
+
+@keyframes uncannyBreath {
+  0%,
+  100% {
+    transform: scale(1.01) translateY(0);
   }
+  50% {
+    transform: scale(1.03) translateY(-2px);
+  }
+}
+
+.videoTopBar {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.hostTag {
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.62);
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.inspectBtn {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(0, 0, 0, 0.56);
+  color: #ffffff;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.inspectOverlay {
+  position: absolute;
+  top: 48px;
+  right: 14px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(24, 15, 14, 0.88);
+  border: 1px solid #ef4444;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: #fecaca;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.subtitleBar {
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  bottom: 14px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.72);
+  font-size: 13.5px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.meetingControls {
+  height: 62px;
+  flex-shrink: 0;
+  padding: 0 18px;
+  background: #1b1e23;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+
+.tmStaticBtn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 10.5px;
+}
+
+.ctrlBtn,
+.leaveMeetBtn {
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 8px;
+  border: 0;
+  font-size: 13px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.ctrlBtn {
+  background: #16a34a;
+  color: #ffffff;
+}
+
+.ctrlBtn:disabled {
+  opacity: 0.4;
+}
+
+.leaveMeetBtn {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.chatCol {
+  background: #ffffff;
+  color: #191919;
+  border-left: 1px solid #e5e7eb;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.chatColHead {
+  height: 44px;
+  flex-shrink: 0;
+  padding: 0 14px;
+  border-bottom: 1px solid #e5e7eb;
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.chatColBody {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.meetMsg {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.meetSender {
+  font-size: 11px;
+  color: #6b7280;
+}
+
+.meetBubble {
+  padding: 8px 11px;
+  border-radius: 8px;
+  background: #f3f4f6;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.pluginBtn {
+  margin-top: 4px;
+  padding: 7px 10px;
+  border-radius: 7px;
+  border: 1px solid #cbd5e1;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.chatColFoot {
+  padding: 10px 12px;
+  border-top: 1px solid #e5e7eb;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.meetReplyBtn,
+.meetReplyWarn {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 7px;
+  border: 1px solid #d1d5db;
+  background: #ffffff;
+  font-size: 12.5px;
+  text-align: left;
+}
+
+.meetReplyBtn:hover {
+  border-color: #161614;
+}
+
+.meetReplyWarn {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+/* Modals */
+.modalBackdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 80;
+  background: rgba(15, 23, 42, 0.52);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+
+.pickerModal {
+  width: min(460px, 100%);
+  background: #ffffff;
+  color: #111827;
+  border-radius: 10px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pickerHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 15px;
+}
+
+.pickerHead button {
+  border: 0;
+  background: transparent;
+}
+
+.pickerGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.pickerCard {
+  padding: 14px;
+  border-radius: 8px;
+  border: 1px solid #d1d5db;
+  background: #f9fafb;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pickerCard:hover {
+  border-color: #2563eb;
+  background: #eff6ff;
+}
+
+.pickerCard strong {
+  font-size: 13.5px;
+}
+
+.pickerCard span {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: #4b5563;
+}
+
+.pluginWarnText {
+  margin: 0;
+  font-size: 13px;
+  color: #4b5563;
+}
+
+.pickerBtns {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+@media (max-width: 820px) {
   .mailSidebar {
     display: none;
   }
-  .anomalyGrid {
+  .meetingWrap {
     grid-template-columns: 1fr;
+  }
+  .chatCol {
+    max-height: 220px;
   }
 }

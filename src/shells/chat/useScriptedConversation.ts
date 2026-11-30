@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ChatMessage, ScriptStep } from './types';
 
-interface UseScriptedConversationOptions {
+interface Options {
   initialMessages: ChatMessage[];
   steps: ScriptStep[];
   signals?: Record<string, boolean>;
@@ -13,57 +13,62 @@ export function useScriptedConversation({
   steps,
   signals = {},
   onMessage,
-}: UseScriptedConversationOptions) {
+}: Options) {
   const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
-  const [nextIndex, setNextIndex] = useState(0);
   const [typingLabel, setTypingLabel] = useState<string | null>(null);
-  const onMessageRef = useRef(onMessage);
+  const [stepIndex, setStepIndex] = useState(0);
 
+  const onMessageRef = useRef(onMessage);
   useEffect(() => {
     onMessageRef.current = onMessage;
   }, [onMessage]);
 
-  const currentStep = steps[nextIndex];
-  const isBlocked = Boolean(
-    currentStep?.waitForSignal && !signals[currentStep.waitForSignal]
-  );
+  const appendMessage = useCallback((msg: ChatMessage) => {
+    setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]));
+  }, []);
+
+  const currentStep = steps[stepIndex];
+  const waitSignalKey = currentStep?.waitForSignal;
+  const signalReady = !waitSignalKey || Boolean(signals[waitSignalKey]);
 
   useEffect(() => {
-    if (!currentStep || isBlocked) return;
+    if (!currentStep || !signalReady) return;
 
-    const showTypingTimer = currentStep.typingSender
-      ? window.setTimeout(() => {
-          setTypingLabel(`${currentStep.typingSender}正在输入…`);
-        }, Math.min(250, Math.floor(currentStep.delayMs * 0.25)))
-      : null;
-
-    const deliverTimer = window.setTimeout(() => {
-      setTypingLabel(null);
-      setMessages((prev) => {
-        if (prev.some((m) => m.id === currentStep.message.id)) return prev;
-        return [...prev, currentStep.message];
-      });
-      onMessageRef.current?.(currentStep.message);
-      setNextIndex((i) => i + 1);
+    let innerTimer: number | null = null;
+    const outerTimer = window.setTimeout(() => {
+      if (currentStep.typingLabel && currentStep.typingMs) {
+        setTypingLabel(currentStep.typingLabel);
+        innerTimer = window.setTimeout(() => {
+          setTypingLabel(null);
+          setMessages((prev) =>
+            prev.some((m) => m.id === currentStep.message.id)
+              ? prev
+              : [...prev, currentStep.message]
+          );
+          onMessageRef.current?.(currentStep.message);
+          setStepIndex((i) => i + 1);
+        }, currentStep.typingMs);
+      } else {
+        setMessages((prev) =>
+          prev.some((m) => m.id === currentStep.message.id)
+            ? prev
+            : [...prev, currentStep.message]
+        );
+        onMessageRef.current?.(currentStep.message);
+        setStepIndex((i) => i + 1);
+      }
     }, currentStep.delayMs);
 
     return () => {
-      if (showTypingTimer !== null) window.clearTimeout(showTypingTimer);
-      window.clearTimeout(deliverTimer);
+      window.clearTimeout(outerTimer);
+      if (innerTimer !== null) window.clearTimeout(innerTimer);
     };
-  }, [currentStep, isBlocked]);
-
-  const appendMessage = (msg: ChatMessage) => {
-    setMessages((prev) => {
-      if (prev.some((m) => m.id === msg.id)) return prev;
-      return [...prev, msg];
-    });
-  };
+  }, [currentStep, signalReady]);
 
   return {
     messages,
-    typingLabel: isBlocked ? null : typingLabel,
+    typingLabel,
     appendMessage,
-    isComplete: nextIndex >= steps.length,
+    isComplete: stepIndex >= steps.length,
   };
 }

@@ -1,0 +1,84 @@
+import { useEffect, useRef, useState, type RefObject } from 'react';
+
+export function prefersReducedMotion(): boolean {
+  if (typeof window === 'undefined') return false;
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+/** Eased number counter */
+export function useCountUp(target: number, { duration = 1400, delay = 0 } = {}): number {
+  const reduced = prefersReducedMotion();
+  const [value, setValue] = useState(reduced ? target : 0);
+  useEffect(() => {
+    if (reduced) return;
+    let raf = 0;
+    let start = 0;
+    const tick = (now: number) => {
+      if (!start) start = now;
+      const t = Math.min(1, Math.max(0, (now - start - delay) / duration));
+      const eased = 1 - Math.pow(1 - t, 4);
+      setValue(Math.round(target * eased));
+      if (t < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, duration, delay, reduced]);
+  return reduced ? target : value;
+}
+
+/** Element drifts toward the pointer while hovered — a tiny bit of mass. */
+export function useMagnetic<T extends HTMLElement>(strength = 0.28): RefObject<T | null> {
+  const ref = useRef<T | null>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || prefersReducedMotion() || !window.matchMedia('(pointer: fine)').matches) return;
+    let raf = 0;
+    const pos = { x: 0, y: 0, tx: 0, ty: 0 };
+    const loop = () => {
+      pos.x += (pos.tx - pos.x) * 0.18;
+      pos.y += (pos.ty - pos.y) * 0.18;
+      el.style.transform = `translate3d(${pos.x.toFixed(2)}px, ${pos.y.toFixed(2)}px, 0)`;
+      if (Math.abs(pos.tx - pos.x) > 0.05 || Math.abs(pos.ty - pos.y) > 0.05) {
+        raf = requestAnimationFrame(loop);
+      } else {
+        raf = 0;
+      }
+    };
+    const kick = () => {
+      if (!raf) raf = requestAnimationFrame(loop);
+    };
+    const onMove = (e: PointerEvent) => {
+      const r = el.getBoundingClientRect();
+      pos.tx = (e.clientX - (r.left + r.width / 2)) * strength;
+      pos.ty = (e.clientY - (r.top + r.height / 2)) * strength;
+      kick();
+    };
+    const onLeave = () => {
+      pos.tx = 0;
+      pos.ty = 0;
+      kick();
+    };
+    el.addEventListener('pointermove', onMove);
+    el.addEventListener('pointerleave', onLeave);
+    return () => {
+      cancelAnimationFrame(raf);
+      el.removeEventListener('pointermove', onMove);
+      el.removeEventListener('pointerleave', onLeave);
+    };
+  }, [strength]);
+  return ref;
+}
+
+/** Live HH:MM:SS clock string */
+export function useClock(): string {
+  const fmt = () => {
+    const d = new Date();
+    return [d.getHours(), d.getMinutes(), d.getSeconds()].map((n) => String(n).padStart(2, '0')).join(':');
+  };
+  const [now, setNow] = useState(fmt);
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(fmt()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+  return now;
+}

@@ -1,14 +1,13 @@
-import { useEffect, useState } from 'react';
-import { PhoneOff, Volume2 } from 'lucide-react';
-import styles from './ChatApp.module.css';
+import { PhoneOff } from 'lucide-react';
+import styles from './VoiceCallOverlay.module.css';
 
 interface VoiceCallOverlayProps {
   open: boolean;
   name: string;
-  avatar: string;
+  avatar?: string;
   statusText: string;
+  connected: boolean;
   subtitle?: string;
-  connected?: boolean;
   onHangup: () => void;
 }
 
@@ -17,60 +16,33 @@ export function VoiceCallOverlay({
   name,
   avatar,
   statusText,
+  connected,
   subtitle,
-  connected = false,
   onHangup,
 }: VoiceCallOverlayProps) {
-  const [elapsed, setElapsed] = useState(0);
-
-  useEffect(() => {
-    if (!open || !connected) {
-      return;
-    }
-    const start = Date.now();
-    const timer = window.setInterval(() => {
-      setElapsed(Math.floor((Date.now() - start) / 1000));
-    }, 500);
-    return () => {
-      window.clearInterval(timer);
-      setElapsed(0);
-    };
-  }, [open, connected]);
-
   if (!open) return null;
 
-  const mins = String(Math.floor(elapsed / 60)).padStart(2, '0');
-  const secs = String(elapsed % 60).padStart(2, '0');
-
   return (
-    <div className={styles.voiceOverlay} role="region" aria-label={`正在与${name}语音通话`}>
-      <div className={styles.voiceOverlayTop}>
-        <div className={styles.callAvatarRing} data-connected={connected ? 'true' : undefined}>
-          <img className={styles.callAvatar} src={avatar} alt={name} />
+    <div className={styles.overlay} role="dialog" aria-modal="true" aria-label={`正在与 ${name} 通话`}>
+      <div className={styles.top}>
+        <div className={styles.avatarWrap} data-connected={connected ? 'true' : 'false'}>
+          {avatar ? (
+            <img src={avatar} alt={name} className={styles.avatar} />
+          ) : (
+            <div className={styles.avatarFallback}>{name.slice(0, 1)}</div>
+          )}
         </div>
-        <div className={styles.callName}>{name}</div>
-        <div className={styles.callStatus}>
-          {connected ? `${mins}:${secs}` : statusText}
-        </div>
+        <div className={styles.name}>{name}</div>
+        <div className={styles.status}>{connected ? '通话中 · 实时语音' : statusText}</div>
       </div>
 
-      {subtitle && (
-        <div className={styles.callSubtitleBox}>
-          <Volume2 size={14} className={styles.callSubtitleIcon} aria-hidden="true" />
-          <p className={styles.callSubtitleText}>{subtitle}</p>
-        </div>
-      )}
+      {subtitle && <div className={styles.subtitle}>{subtitle}</div>}
 
-      <div className={styles.callControls}>
-        <button
-          type="button"
-          className={styles.hangupBtn}
-          aria-label="挂断语音通话"
-          onClick={onHangup}
-        >
-          <PhoneOff size={24} aria-hidden="true" />
+      <div className={styles.bottom}>
+        <button type="button" className={styles.hangupBtn} onClick={onHangup}>
+          <PhoneOff size={22} />
         </button>
-        <span className={styles.hangupLabel}>挂断</span>
+        <span className={styles.hangupLabel}>{connected ? '挂断并继续' : '取消'}</span>
       </div>
     </div>
   );

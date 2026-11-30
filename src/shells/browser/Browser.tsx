@@ -1,6 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { ArrowLeft, ArrowRight, RotateCw, Lock, ShieldAlert, X } from 'lucide-react';
-import clsx from 'clsx';
+import { ArrowLeft, ArrowRight, Lock, RotateCw, Star, X } from 'lucide-react';
 import styles from './Browser.module.css';
 
 export interface BrowserTab {
@@ -8,13 +7,9 @@ export interface BrowserTab {
   title: string;
   url: string;
   secure: boolean;
-  siteInfo?: {
-    domain: string;
-    certStatus: string;
-    registeredAge: string;
-    icpRecord: string;
-    warning?: string;
-  };
+  certIssuer?: string;
+  certOrg?: string;
+  certIssued?: string;
 }
 
 interface BrowserProps {
@@ -22,9 +17,9 @@ interface BrowserProps {
   activeTabId: string;
   onSelectTab: (id: string) => void;
   onCloseTab?: (id: string) => void;
-  onBack?: () => void;
   canBack?: boolean;
-  renderSiteInfo?: (tab: BrowserTab, defaultPanel: ReactNode) => ReactNode;
+  onBack?: () => void;
+  onInspectCert?: (tab: BrowserTab) => void;
   children: ReactNode;
 }
 
@@ -33,72 +28,43 @@ export function Browser({
   activeTabId,
   onSelectTab,
   onCloseTab,
+  canBack,
   onBack,
-  canBack = false,
-  renderSiteInfo,
+  onInspectCert,
   children,
 }: BrowserProps) {
-  const [infoOpen, setInfoOpen] = useState(false);
+  const [certOpen, setCertOpen] = useState(false);
   const activeTab = tabs.find((t) => t.id === activeTabId) ?? tabs[0];
-
-  const defaultSitePanel = activeTab?.siteInfo ? (
-    <div className={styles.siteInfoCard}>
-      <div className={styles.siteInfoHead} data-secure={activeTab.secure ? 'true' : 'false'}>
-        {activeTab.secure ? <Lock size={15} aria-hidden="true" /> : <ShieldAlert size={15} aria-hidden="true" />}
-        <span>{activeTab.secure ? '连接安全 (HTTPS)' : '此网站连接不安全'}</span>
-      </div>
-      <div className={styles.siteInfoRow}>
-        <span>域名</span>
-        <strong className={styles.mono}>{activeTab.siteInfo.domain}</strong>
-      </div>
-      <div className={styles.siteInfoRow}>
-        <span>证书状态</span>
-        <span>{activeTab.siteInfo.certStatus}</span>
-      </div>
-      <div className={styles.siteInfoRow}>
-        <span>域名注册</span>
-        <span>{activeTab.siteInfo.registeredAge}</span>
-      </div>
-      <div className={styles.siteInfoRow}>
-        <span>备案信息</span>
-        <span>{activeTab.siteInfo.icpRecord}</span>
-      </div>
-      {activeTab.siteInfo.warning && (
-        <div className={styles.siteInfoWarn}>{activeTab.siteInfo.warning}</div>
-      )}
-    </div>
-  ) : null;
 
   return (
     <div className={styles.browser}>
-      <div className={styles.tabStrip} role="tablist" aria-label="浏览器标签页">
+      <div className={styles.tabStrip}>
         {tabs.map((tab) => {
-          const active = tab.id === activeTab?.id;
+          const active = tab.id === activeTabId;
           return (
             <div
               key={tab.id}
-              className={clsx(styles.tab, active && styles.tabActive)}
+              className={styles.tab}
+              data-active={active ? 'true' : 'false'}
             >
               <button
                 type="button"
-                role="tab"
-                aria-selected={active}
-                className={styles.tabSelect}
+                className={styles.tabMain}
                 onClick={() => {
-                  setInfoOpen(false);
+                  setCertOpen(false);
                   onSelectTab(tab.id);
                 }}
               >
-                <span className={styles.tabTitle}>{tab.title}</span>
+                <span>{tab.title}</span>
               </button>
               {onCloseTab && tabs.length > 1 && (
                 <button
                   type="button"
                   className={styles.tabClose}
-                  aria-label={`关闭标签 ${tab.title}`}
                   onClick={() => onCloseTab(tab.id)}
+                  aria-label={`关闭 ${tab.title}`}
                 >
-                  <X size={12} aria-hidden="true" />
+                  <X size={11} />
                 </button>
               )}
             </div>
@@ -106,56 +72,85 @@ export function Browser({
         })}
       </div>
 
-      <div className={styles.toolbar}>
-        <div className={styles.navBtns}>
+      <div className={styles.addrBar}>
+        <button
+          type="button"
+          className={styles.navBtn}
+          disabled={!canBack}
+          onClick={onBack}
+          aria-label="返回"
+        >
+          <ArrowLeft size={14} />
+        </button>
+        <span className={styles.navBtnStatic} aria-hidden="true">
+          <ArrowRight size={14} />
+        </span>
+        <span className={styles.navBtnStatic} aria-hidden="true">
+          <RotateCw size={13} />
+        </span>
+
+        <div className={styles.urlWrap}>
           <button
             type="button"
-            className={styles.navBtn}
-            aria-label="后退"
-            disabled={!canBack}
-            onClick={onBack}
+            className={styles.certBtn}
+            onClick={() => {
+              setCertOpen((v) => !v);
+              if (activeTab) onInspectCert?.(activeTab);
+            }}
+            title="查看连接与证书信息"
+            aria-label="查看连接与证书信息"
           >
-            <ArrowLeft size={14} aria-hidden="true" />
+            <Lock size={12} />
           </button>
-          <button type="button" className={styles.navBtn} aria-label="前进" disabled>
-            <ArrowRight size={14} aria-hidden="true" />
-          </button>
-          <button type="button" className={styles.navBtn} aria-label="刷新">
-            <RotateCw size={13} aria-hidden="true" />
-          </button>
-        </div>
+          <span className={styles.urlText}>
+            {(() => {
+              const raw = activeTab?.url ?? '';
+              const m = raw.match(/^(https?:\/\/)([^/]+)(.*)$/);
+              if (!m) return raw;
+              return (
+                <>
+                  <span className={styles.urlScheme}>{m[1]}</span>
+                  <strong className={styles.urlHost}>{m[2]}</strong>
+                  <span className={styles.urlPath}>{m[3]}</span>
+                </>
+              );
+            })()}
+          </span>
+          <span className={styles.urlStar} aria-hidden="true">
+            <Star size={13} />
+          </span>
 
-        <div className={styles.omniboxWrap}>
-          <button
-            type="button"
-            className={clsx(
-              styles.secBadge,
-              activeTab?.secure ? styles.secSafe : styles.secUnsafe
-            )}
-            onClick={() => setInfoOpen((v) => !v)}
-            aria-expanded={infoOpen}
-            aria-label="查看网站安全与域名信息"
-          >
-            {activeTab?.secure ? (
-              <Lock size={12} aria-hidden="true" />
-            ) : (
-              <>
-                <ShieldAlert size={13} aria-hidden="true" />
-                <span>不安全</span>
-              </>
-            )}
-          </button>
-          <div className={styles.urlText}>{activeTab?.url}</div>
-
-          {infoOpen && activeTab && defaultSitePanel && (
-            <div className={styles.sitePopover}>
-              {renderSiteInfo ? renderSiteInfo(activeTab, defaultSitePanel) : defaultSitePanel}
+          {certOpen && activeTab && (
+            <div className={styles.certPopover}>
+              <div className={styles.certTitle}>连接已使用 HTTPS 加密</div>
+              <div className={styles.certRows}>
+                <div>
+                  <span>域名</span>
+                  <strong>{activeTab.url.replace(/^https?:\/\//, '').split('/')[0]}</strong>
+                </div>
+                <div>
+                  <span>颁发机构</span>
+                  <strong>{activeTab.certIssuer ?? "Let's Encrypt E6 (DV)"}</strong>
+                </div>
+                <div>
+                  <span>组织主体</span>
+                  <strong>{activeTab.certOrg ?? '未包含企业主体信息'}</strong>
+                </div>
+                {activeTab.certIssued && (
+                  <div>
+                    <span>签发时间</span>
+                    <strong>{activeTab.certIssued}</strong>
+                  </div>
+                )}
+              </div>
             </div>
           )}
         </div>
       </div>
 
-      <div className={styles.viewport}>{children}</div>
+      <div className={styles.viewport} onClick={() => certOpen && setCertOpen(false)}>
+        {children}
+      </div>
     </div>
   );
 }

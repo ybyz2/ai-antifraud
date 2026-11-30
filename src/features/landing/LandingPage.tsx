@@ -1,202 +1,213 @@
-import { useEffect, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
-import { ArrowRight, Lock } from 'lucide-react';
+import { useEffect, useMemo, useState, type MouseEvent as ReactMouseEvent } from 'react';
+import { ArrowRight, Lock, RotateCcw } from 'lucide-react';
 import { getAllLevels } from '../../core/levels/registry';
+import type { LevelDefinition } from '../../core/levels/types';
 import {
   areAllLevelsCompleted,
   getNextPlayableLevelId,
   useProgressStore,
 } from '../../core/progress/store';
-import { syncAudioMuteState } from '../../core/audio/audioManager';
 import { unlockAudio } from '../../core/audio/sfx';
-import { DemoPanel } from '../../core/demo/DemoPanel';
 import { Button } from '../../ui/Button';
+import { SoundToggle } from '../../ui/SoundToggle';
+import { useClock, useMagnetic } from '../../ui/hooks';
+import { useIrisNavigate } from '../../ui/transition';
+import { levelBackdrop } from '../../ui/levelMedia';
 import { ParticleWordmark } from './ParticleWordmark';
+import { OpticalLoupeStage } from './OpticalLoupeStage';
 import styles from './LandingPage.module.css';
 
 export function LandingPage() {
-  const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const go = useIrisNavigate();
   const levels = getAllLevels();
   const results = useProgressStore((s) => s.results);
-  const muted = useProgressStore((s) => s.muted);
-  const casesUnlockedOverride = useProgressStore((s) => s.casesUnlockedOverride);
-  const toggleMuted = useProgressStore((s) => s.toggleMuted);
+  const override = useProgressStore((s) => s.casesUnlockedOverride);
   const resetAll = useProgressStore((s) => s.resetAll);
+  const clock = useClock();
+  const magnetRef = useMagnetic<HTMLSpanElement>(0.28);
 
-  const [demoOpen, setDemoOpen] = useState(() => searchParams.get('demo') === '1');
-  const [splitPct, setSplitPct] = useState(54);
-  const stageRef = useRef<HTMLDivElement | null>(null);
+  const [hovered, setHovered] = useState<LevelDefinition | null>(null);
 
-  const isDemoOpen = demoOpen || searchParams.get('demo') === '1';
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setDemoOpen((v) => !v);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
-
-  const completedCount = levels.filter((l) => Boolean(results[l.id])).length;
-  const hasProgress = completedCount > 0;
-  const allCompleted = areAllLevelsCompleted(levels, results, casesUnlockedOverride);
+  const done = levels.filter((l) => Boolean(results[l.id])).length;
+  const allDone = areAllLevelsCompleted(levels, results, override);
+  const finishedAll = done >= levels.length && levels.length > 0;
   const nextId = getNextPlayableLevelId(levels, results) ?? levels[0]?.id;
 
-  const handlePrimary = () => {
+  const isUnlocked = (lvl: LevelDefinition, idx: number) =>
+    override || idx === 0 || Boolean(results[lvl.id]) || Boolean(results[levels[idx - 1]?.id]);
+
+  const primaryLabel = finishedAll ? '查看报告' : done > 0 ? '继续' : '开始';
+
+  const start = (origin?: ReactMouseEvent | Element | null) => {
     unlockAudio();
-    if (allCompleted && completedCount >= levels.length && levels.length > 0) {
-      navigate('/result');
-      return;
-    }
-    if (nextId) {
-      navigate(`/play/${nextId}`);
-    }
+    if (finishedAll) go('/result', origin);
+    else if (nextId) go(`/play/${nextId}`, origin);
   };
 
-  const handleRestart = () => {
+  const restart = (e: ReactMouseEvent) => {
     unlockAudio();
     resetAll();
-    const firstId = levels[0]?.id;
-    if (firstId) navigate(`/play/${firstId}`);
+    if (levels[0]) go(`/play/${levels[0].id}`, e);
   };
 
-  const handleToggleMute = () => {
-    unlockAudio();
-    const next = !muted;
-    toggleMuted();
-    syncAudioMuteState(next);
-  };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const t = e.target as HTMLElement | null;
+      if (t && /^(INPUT|TEXTAREA|BUTTON|A)$/.test(t.tagName) && e.key === 'Enter') return;
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        start(document.querySelector(`.${styles.ctaMagnet}`));
+        return;
+      }
+      const n = Number(e.key);
+      if (n >= 1 && n <= levels.length) {
+        const idx = n - 1;
+        const lvl = levels[idx];
+        if (lvl && isUnlocked(lvl, idx)) {
+          unlockAudio();
+          go(`/play/${lvl.id}`, document.querySelector(`[data-act="${lvl.id}"]`));
+        }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
 
-  const closeDemo = () => {
-    setDemoOpen(false);
-    if (searchParams.has('demo')) {
-      searchParams.delete('demo');
-      setSearchParams(searchParams, { replace: true });
-    }
-  };
-
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const rect = stageRef.current?.getBoundingClientRect();
-    if (!rect || rect.width <= 0) return;
-    const raw = ((e.clientX - rect.left) / rect.width) * 100;
-    setSplitPct(Math.max(18, Math.min(82, raw)));
-  };
+  const backdrops = useMemo(
+    () => levels.map((l) => ({ id: l.id, src: levelBackdrop(l.id) })),
+    [levels]
+  );
 
   return (
-    <div
-      ref={stageRef}
-      className={styles.page}
-      onPointerMove={handlePointerMove}
-      onPointerLeave={() => setSplitPct(54)}
-    >
-      <header className={styles.topBar}>
-        <span className={styles.enMark}>AI ILLUSION</span>
-        <button
-          type="button"
-          className={styles.textToggle}
-          aria-pressed={muted}
-          onClick={handleToggleMute}
-        >
-          {muted ? '声音关' : '声音开'}
-        </button>
+    <div className={styles.page}>
+      {/* ── landing-only ambience & subtle film grain ── */}
+      <div className={styles.ambient} aria-hidden="true">
+        {backdrops.map((b) => (
+          <div
+            key={b.id}
+            className={styles.backdrop}
+            data-active={hovered?.id === b.id ? 'true' : 'false'}
+            style={{ backgroundImage: `url(${b.src})` }}
+          />
+        ))}
+        <div className={styles.glow} />
+        <div className={styles.grain} />
+      </div>
+
+      {/* ── top bar ── */}
+      <header className={styles.top}>
+        <div className={styles.brand}>
+          <span className={styles.brandDot} aria-hidden="true" />
+          <span className={styles.brandMono}>AI ILLUSION</span>
+          <span className={styles.brandSep} aria-hidden="true" />
+          <span className={styles.brandMono} data-dim="true">
+            {clock}
+          </span>
+        </div>
+
+        <div className={styles.topRight}>
+          <SoundToggle />
+          <button
+            type="button"
+            className={styles.archiveBtn}
+            disabled={!allDone}
+            data-cursor-label={allDone ? undefined : '通关解锁'}
+            onClick={(e) => go('/cases', e)}
+          >
+            {!allDone && <Lock size={12} aria-hidden="true" />}
+            <span>档案</span>
+            {allDone && <span className={styles.archiveCount}>16</span>}
+          </button>
+        </div>
       </header>
 
+      {/* ── hero ── */}
       <main className={styles.main} id="main-content" tabIndex={-1}>
-        <div
-          className={styles.opticalAxis}
-          style={{ left: `${splitPct}%` }}
-          aria-hidden="true"
-        />
-
-        <section className={styles.heroCol}>
-          <div className={styles.titleBlock}>
+        <section className={styles.hero}>
+          <div className={styles.wordmark}>
             <h1 className="visually-hidden">AI 幻局</h1>
             <ParticleWordmark />
           </div>
 
-          <div className={styles.controls}>
-            <Button size="lg" onClick={handlePrimary}>
-              <span>
-                {allCompleted && completedCount >= levels.length
-                  ? '看结果'
-                  : hasProgress
-                    ? '继续'
-                    : '开始'}
-              </span>
-              <ArrowRight size={16} aria-hidden="true" />
-            </Button>
+          <div className={styles.ctaRow}>
+            <span ref={magnetRef} className={styles.ctaMagnet}>
+              <Button size="lg" kbd="↵" className={styles.cta} onClick={(e) => start(e)}>
+                <span>{primaryLabel}</span>
+                <ArrowRight size={17} aria-hidden="true" />
+              </Button>
+            </span>
 
-            {hasProgress && (
-              <Button variant="secondary" size="lg" onClick={handleRestart}>
-                重头再来
+            {done > 0 && (
+              <Button variant="ghost" size="lg" onClick={restart}>
+                <RotateCcw size={15} aria-hidden="true" />
+                <span>重来</span>
               </Button>
             )}
 
-            <Button
-              variant="secondary"
-              size="lg"
-              disabled={!allCompleted}
-              aria-disabled={!allCompleted}
-              onClick={() => {
-                unlockAudio();
-                if (allCompleted) navigate('/cases');
-              }}
-              title={allCompleted ? '案例库' : '通关后解锁'}
-            >
-              {!allCompleted && <Lock size={14} aria-hidden="true" />}
-              <span>案例库</span>
-            </Button>
+            {done > 0 && (
+              <span className={styles.progressNote}>
+                <b>{done}</b>/{levels.length}
+              </span>
+            )}
           </div>
         </section>
 
-        <aside className={styles.indexCol} aria-label="关卡目录">
-          <ol className={styles.chapterList}>
-            {levels.map((level) => {
-              const done = Boolean(results[level.id]);
-              const isNext = level.id === nextId && !done;
-              const unlocked = done || isNext || casesUnlockedOverride;
-
-              return (
-                <li
-                  key={level.id}
-                  className={styles.chapterItem}
-                  data-state={done ? 'done' : isNext ? 'next' : 'locked'}
-                >
-                  <button
-                    type="button"
-                    className={styles.chapterBtn}
-                    disabled={!unlocked}
-                    onClick={() => {
-                      unlockAudio();
-                      navigate(`/play/${level.id}`);
-                    }}
-                  >
-                    <span className={styles.chapterNum}>
-                      {String(level.order).padStart(2, '0')}
-                    </span>
-                    <span className={styles.chapterTitle}>{level.title}</span>
-                    <span className={styles.chapterDot} aria-hidden="true" />
-                  </button>
-                </li>
-              );
-            })}
-          </ol>
-        </aside>
+        <section className={styles.stage} aria-label="光学透视展台">
+          <OpticalLoupeStage />
+        </section>
       </main>
 
-      <footer className={styles.footer}>
-        <span>湖北大学第三届“创艺杯”网页设计大赛</span>
-        <span className={styles.progressCount}>
-          {String(completedCount).padStart(2, '0')} / {String(levels.length || 7).padStart(2, '0')}
-        </span>
-      </footer>
+      {/* ── serene 7-act rail ── */}
+      <nav className={styles.rail} aria-label="七幕">
+        <div className={styles.railTrack} aria-hidden="true">
+          <span
+            className={styles.railFill}
+            style={{ width: `${(done / Math.max(1, levels.length)) * 100}%` }}
+          />
+        </div>
 
-      <DemoPanel open={isDemoOpen} onClose={closeDemo} />
+        <ol className={styles.acts}>
+          {levels.map((lvl, idx) => {
+            const res = results[lvl.id];
+            const unlocked = isUnlocked(lvl, idx);
+            const isNext = !res && lvl.id === nextId;
+            const state = res ? res.outcomeKind : isNext ? 'next' : unlocked ? 'open' : 'locked';
+            const stamp = res ? lvl.outcomes[res.outcomeId]?.stamp : undefined;
+
+            return (
+              <li key={lvl.id} className={styles.actItem}>
+                <button
+                  type="button"
+                  data-act={lvl.id}
+                  className={styles.act}
+                  data-state={state}
+                  disabled={!unlocked}
+                  data-cursor-label={unlocked ? undefined : '未解锁'}
+                  onMouseEnter={() => setHovered(lvl)}
+                  onFocus={() => setHovered(lvl)}
+                  onMouseLeave={() => setHovered(null)}
+                  onBlur={() => setHovered(null)}
+                  onClick={(e) => {
+                    unlockAudio();
+                    go(`/play/${lvl.id}`, e);
+                  }}
+                  aria-label={`第 ${lvl.order} 幕 ${lvl.title}${stamp ? ` · ${stamp}` : ''}`}
+                >
+                  <span className={styles.actTop}>
+                    <span className={styles.actNum}>{String(lvl.order).padStart(2, '0')}</span>
+                    {stamp && <span className={styles.actStamp}>{stamp}</span>}
+                    {state === 'locked' && (
+                      <Lock size={10} className={styles.actLock} aria-hidden="true" />
+                    )}
+                  </span>
+                  <span className={styles.actTitle}>{lvl.title}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </nav>
     </div>
   );
 }

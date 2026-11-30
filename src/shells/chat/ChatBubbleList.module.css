@@ -1,0 +1,218 @@
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: #ededed;
+}
+
+.systemRow {
+  display: flex;
+  justify-content: center;
+}
+
+.systemPill {
+  padding: 2px 9px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.055);
+  font-size: 11.5px;
+  color: #8c8c8c;
+  text-align: center;
+}
+
+.msgRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.msgRow[data-self='true'] {
+  justify-content: flex-end;
+}
+
+.avatarBtn {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: #d8d8d8;
+}
+
+.avatarBtn:not(:disabled):hover {
+  filter: brightness(0.94);
+}
+
+.avatarImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.avatarFallback {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 600;
+  color: #555555;
+}
+
+.selfAvatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 4px;
+  background: #3d6b56;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.msgCol {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  max-width: 76%;
+}
+
+.msgRow[data-self='true'] .msgCol {
+  align-items: flex-end;
+}
+
+.senderName {
+  border: 0;
+  background: transparent;
+  padding: 0 0 0 2px;
+  font-size: 11.5px;
+  color: #888888;
+}
+
+.senderName:not(:disabled):hover {
+  color: #191919;
+}
+
+/* Authentic WeChat Speech Bubble with Crisp Pointer Triangle */
+.bubble {
+  position: relative;
+  padding: 9px 12px;
+  border-radius: 4px;
+  background: #ffffff;
+  color: #191919;
+  font-size: 14px;
+  line-height: 1.52;
+  word-break: break-word;
+}
+
+.bubble::before {
+  content: '';
+  position: absolute;
+  top: 12px;
+  left: -5px;
+  width: 0;
+  height: 0;
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+  border-right: 6px solid #ffffff;
+}
+
+.bubble[data-self='true'] {
+  background: #95ec69;
+  color: #111111;
+}
+
+.bubble[data-self='true']::before {
+  left: auto;
+  right: -5px;
+  border-right: 0;
+  border-left: 6px solid #95ec69;
+}
+
+.voiceWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.voiceBubble {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 4px;
+  border: 0;
+  background: #ffffff;
+  color: #191919;
+  font-size: 13.5px;
+  transition: background-color 140ms ease;
+}
+
+.voiceBubble::before {
+  content: '';
+  position: absolute;
+  top: 12px;
+  left: -5px;
+  width: 0;
+  height: 0;
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+  border-right: 6px solid #ffffff;
+}
+
+.voiceBubble:hover {
+  background: #f6f6f6;
+}
+
+.voiceBubble[data-playing='true'] {
+  background: #ffffff;
+  color: #07c160;
+}
+
+.voiceDur {
+  font-variant-numeric: tabular-nums;
+}
+
+.waveSvg[data-playing='true'] .arc1 {
+  animation: arcBlink 750ms ease-in-out infinite;
+}
+
+.waveSvg[data-playing='true'] .arc2 {
+  animation: arcBlink 750ms ease-in-out 220ms infinite;
+}
+
+@keyframes arcBlink {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.transcript {
+  padding: 7px 10px;
+  border-radius: 4px;
+  background: #ffffff;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #444444;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.typing {
+  font-size: 12px;
+  color: #888888;
+  padding: 2px 4px;
+}

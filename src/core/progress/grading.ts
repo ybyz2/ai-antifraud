@@ -27,57 +27,53 @@ export interface EvaluationReport {
   }>;
   adviceList: AdviceItem[];
   scammedCount: number;
+  sharpCount: number;
 }
 
 export const FIXED_CLOSING_MESSAGE =
   'AI技术日益发展，为我们带来便利的同时也给坏人可乘之机。随着AI的发展，我设计的关卡中的漏洞可能会越来越少，也需要我们更好的辨别能力。\n本游戏借助AI制作';
 
 export function getGrade(score: number): GradeInfo {
-  if (score >= 90) return { letter: 'S', title: '火眼金睛' };
-  if (score >= 78) return { letter: 'A', title: '反诈达人' };
+  if (score >= 90) return { letter: 'S', title: '洞若观火' };
+  if (score >= 78) return { letter: 'A', title: '清醒应对' };
   if (score >= 62) return { letter: 'B', title: '稳中有防' };
-  if (score >= 45) return { letter: 'C', title: '仍需警惕' };
-  return { letter: 'D', title: '高危体质' };
+  if (score >= 45) return { letter: 'C', title: '易被带偏' };
+  return { letter: 'D', title: '高危盲区' };
 }
 
-const WEAK_STAGE_TEMPLATES: Record<1 | 2 | 3, (scammed: number) => string> = {
+const STAGE_SUMMARIES: Record<1 | 2 | 3, (scammed: number) => string> = {
   1: (scammed) =>
     scammed > 0
-      ? `7 关里踩了 ${scammed} 次坑。最容易大意的是日常操作：班级群里发来的收款码、搜索框最上面的第一条结果，越熟悉越容易直接点下去。`
-      : '你没掉进坑，但日常操作里漏掉了一些可疑点。群通知和下载入口，动手前多看一眼发件人和网址。',
+      ? `7 幕里失手 ${scammed} 次。最容易松懈的反而是最日常的屏幕——班级群收款码与搜索结果第一条。`
+      : '没有中招，但日常操作里还可以多停一秒：群里收费先核人，装软件别关系统防护。',
   2: (scammed) =>
     scammed > 0
-      ? `7 关里踩了 ${scammed} 次坑。薄弱处卡在赚钱和求职：日结高薪、插电躺赚、急着入职的面试，越戳焦虑的局越要慢半拍。`
-      : '面对兼职、硬件创业和远程面试，你守住了底线，但还有几处细节没查出来。遇到先交钱或共享屏幕，直接停手。',
+      ? `7 幕里失手 ${scammed} 次。卡在赚钱与求职：小额返现、躺赚主机、急着入职，戳中焦虑时最难冷静。`
+      : '守住了兼职、硬件和远程面试的底线。遇上“先交钱”或“共享整屏”，直接止步就对了。',
   3: (scammed) =>
     scammed > 0
-      ? `7 关里踩了 ${scammed} 次坑。最难防的是熟人的声音和脸——声音能克隆、视频能换脸，微信里哪怕看着再像，牵涉转账也得换条线回拨。`
-      : '熟人语音和视频这两关你没被骗，只是漏了几个细节。以后遇到亲友急着借钱，直接打通信录里原本的手机号。',
+      ? `7 幕里失手 ${scammed} 次。最难防的是熟人的声线与面孔——声音能克隆，视频能换脸，动钱必须换线回拨。`
+      : '挡住了熟人拟声与换脸。真正靠得住的核实方式，永远是打通讯录里原本的手机号。',
 };
-
-const ALL_STRONG_TEMPLATE = (scammed: number) =>
-  scammed === 0
-    ? '七个瞬间一次没踩坑。从群聊收费、仿冒官网到换脸来电，你都能先查证再动手。'
-    : `大部分套路都没骗到你，但在压力下还是失手了 ${scammed} 次。下次心里一急，反而更该停十秒。`;
 
 const GENERIC_ADVICE: AdviceItem[] = [
   {
-    levelId: 'generic-1',
-    levelTitle: '动钱前换渠道问一句',
-    text: '凡是群里、新号或视频里催着立刻转账、共享屏幕、报验证码的，挂掉后直接打原手机号核实。',
-    caseId: 'official-tools',
-  },
-  {
-    levelId: 'generic-2',
-    levelTitle: '不信先交钱的赚钱路子',
-    text: '保证金、分期培训贷、两千多块插电赚 Token 的机器，换什么 AI 名头本质都是先收你的钱。',
-    caseId: 'case-ai-host',
-  },
-  {
-    levelId: 'generic-3',
-    levelTitle: '眼见耳听都不再算凭据',
-    text: '几秒语音就能复刻声线，实时换脸也能装熟人。做动作测试只是辅助，真正稳妥的是独立回拨。',
+    levelId: 'g1',
+    levelTitle: '动钱前换条线问一句',
+    text: '群聊催款、新号借钱、视频急转，挂掉后直接打原手机号核实。',
     caseId: 'case-deepfake-call',
+  },
+  {
+    levelId: 'g2',
+    levelTitle: '叫你关杀软的安装包立刻删',
+    text: '正规软件不会让你关闭 Windows 安全中心，也不靠“白加黑”夹带陌生 DLL。',
+    caseId: 'case-fake-site',
+  },
+  {
+    levelId: 'g3',
+    levelTitle: '先给甜头再收钱，一律止损',
+    text: '15 元试做返现、120 元首月提现，都是为 3,980 分期或 6,980 升级铺的钩子。',
+    caseId: 'case-ai-host',
   },
 ];
 
@@ -90,8 +86,8 @@ export function evaluateProgress(
     const score = result
       ? scoreLevel({
           outcomeKind: result.outcomeKind,
-          foundClueIds: result.foundClueIds,
-          totalClues: level.clues.length,
+          notedSignals: result.notedSignals,
+          totalSignals: level.signals.length,
         })
       : 0;
     return { level, result, score };
@@ -102,6 +98,9 @@ export function evaluateProgress(
   const scammedCount = levelBreakdown.filter(
     (item) => item.result?.outcomeKind === 'scammed'
   ).length;
+  const sharpCount = levelBreakdown.filter(
+    (item) => item.result?.outcomeKind === 'sharp'
+  ).length;
 
   const stageScores = computeStageScores(
     levelBreakdown.map((item) => ({
@@ -110,21 +109,17 @@ export function evaluateProgress(
     }))
   );
 
-  const allPerfect = levelBreakdown.every((item) => item.score === 100);
   let commentary: string;
-  if (allPerfect || (scammedCount === 0 && stageScores.every((s) => s.score >= 88))) {
-    commentary = ALL_STRONG_TEMPLATE(scammedCount);
+  if (scammedCount === 0 && totalScore >= 90) {
+    commentary = '七个瞬间全部全身而退。从日常群聊到换脸来电，你习惯先看清表象背后的破绽再动手。';
   } else {
     const weakest = [...stageScores].sort((a, b) => a.score - b.score)[0];
-    commentary = WEAK_STAGE_TEMPLATES[weakest?.stage ?? 1](scammedCount);
+    commentary = STAGE_SUMMARIES[weakest?.stage ?? 1](scammedCount);
   }
 
   const weakAdvice: AdviceItem[] = levelBreakdown
-    .filter((item) => {
-      if (!item.result) return true;
-      const missedClue = item.result.foundClueIds.length < item.level.clues.length;
-      return item.result.outcomeKind !== 'safe' || missedClue;
-    })
+    .filter((item) => !item.result || item.result.outcomeKind !== 'sharp')
+    .slice(0, 4)
     .map((item) => ({
       levelId: item.level.id,
       levelTitle: item.level.title,
@@ -140,5 +135,6 @@ export function evaluateProgress(
     levelBreakdown,
     adviceList: weakAdvice.length > 0 ? weakAdvice : GENERIC_ADVICE,
     scammedCount,
+    sharpCount,
   };
 }

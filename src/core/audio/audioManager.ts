@@ -1,7 +1,26 @@
 import type { LevelAudio } from '../levels/types';
-import { useProgressStore } from '../progress/store';
+import { useProgressStore, type VoiceSpeed } from '../progress/store';
+
+type AudioListener = (state: { playing: boolean; src: string | null }) => void;
 
 let activeAudio: HTMLAudioElement | null = null;
+let activeSrc: string | null = null;
+const listeners = new Set<AudioListener>();
+
+function emitState() {
+  const snapshot = { playing: Boolean(activeAudio), src: activeSrc };
+  for (const fn of listeners) {
+    fn(snapshot);
+  }
+}
+
+export function subscribeAudioState(fn: AudioListener): () => void {
+  listeners.add(fn);
+  fn({ playing: Boolean(activeAudio), src: activeSrc });
+  return () => {
+    listeners.delete(fn);
+  };
+}
 
 function resolveMediaPath(src: string): string {
   if (/^(https?:|data:|blob:)/.test(src)) return src;
@@ -9,35 +28,50 @@ function resolveMediaPath(src: string): string {
   return `./${clean}`;
 }
 
+function applySpeed(audio: HTMLAudioElement, speed: VoiceSpeed) {
+  audio.playbackRate = speed;
+  const extended = audio as HTMLAudioElement & {
+    preservesPitch?: boolean;
+    webkitPreservesPitch?: boolean;
+  };
+  extended.preservesPitch = true;
+  extended.webkitPreservesPitch = true;
+}
+
 export const audioManager: LevelAudio = {
   playVoice(src, opts) {
     audioManager.stopVoice();
     if (typeof window === 'undefined') return;
 
+    const { muted, voiceSpeed } = useProgressStore.getState();
     const audio = new Audio(resolveMediaPath(src));
-    audio.muted = useProgressStore.getState().muted;
-    activeAudio = audio;
+    audio.muted = muted;
+    applySpeed(audio, voiceSpeed);
 
-    const handleEnded = () => {
+    activeAudio = audio;
+    activeSrc = src;
+    emitState();
+
+    const cleanup = () => {
       if (activeAudio === audio) {
         activeAudio = null;
+        activeSrc = null;
+        emitState();
       }
-      opts?.onEnded?.();
     };
 
-    audio.addEventListener('ended', handleEnded, { once: true });
     audio.addEventListener(
-      'error',
+      'ended',
       () => {
-        if (activeAudio === audio) {
-          activeAudio = null;
-        }
+        cleanup();
+        opts?.onEnded?.();
       },
       { once: true }
     );
+    audio.addEventListener('error', cleanup, { once: true });
 
     void audio.play().catch(() => {
-      // Autoplay blocked or missing file in dev; caller UI keeps transcript/controls
+      cleanup();
     });
   },
   stopVoice() {
@@ -45,6 +79,8 @@ export const audioManager: LevelAudio = {
       activeAudio.pause();
       activeAudio.currentTime = 0;
       activeAudio = null;
+      activeSrc = null;
+      emitState();
     }
   },
 };
@@ -52,6 +88,12 @@ export const audioManager: LevelAudio = {
 export function syncAudioMuteState(muted: boolean): void {
   if (activeAudio) {
     activeAudio.muted = muted;
+  }
+}
+
+export function syncAudioSpeedState(speed: VoiceSpeed): void {
+  if (activeAudio) {
+    applySpeed(activeAudio, speed);
   }
 }
 

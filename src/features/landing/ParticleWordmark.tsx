@@ -9,7 +9,9 @@ interface Particle {
   vx: number;
   vy: number;
   color: string;
+  accent: boolean;
   size: number;
+  phase: number;
 }
 
 export function ParticleWordmark() {
@@ -45,45 +47,49 @@ export function ParticleWordmark() {
       const octx = off.getContext('2d');
       if (!octx) return;
 
-      const fontSize = Math.max(54, Math.min(width * 0.21, height * 0.48, 148));
+      const fontSize = Math.max(58, Math.min(width * 0.225, height * 0.56, 152));
       octx.clearRect(0, 0, off.width, off.height);
-      octx.font = `700 ${fontSize}px "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "PingFang SC", "Microsoft YaHei", serif`;
+      octx.font = `700 ${fontSize}px "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", Georgia, serif`;
       octx.textAlign = 'left';
       octx.textBaseline = 'middle';
 
       const text = 'AI 幻局';
       const measured = octx.measureText(text).width;
-      const startX = measured > width - 16 ? 4 : 6;
-      const centerY = height * 0.5;
+      const startX = measured > width - 12 ? 2 : 4;
+      const centerY = height * 0.52;
 
       const grad = octx.createLinearGradient(startX, 0, startX + measured, 0);
-      grad.addColorStop(0, '#F0ECE3');
-      grad.addColorStop(0.72, '#E5DFD2');
-      grad.addColorStop(1, '#D3CBBB');
+      grad.addColorStop(0, '#FAF5EA');
+      grad.addColorStop(0.55, '#EFE5D1');
+      grad.addColorStop(1, '#D8B986');
       octx.fillStyle = grad;
       octx.fillText(text, startX, centerY);
 
       const img = octx.getImageData(0, 0, off.width, off.height).data;
-      const step = width < 520 ? 3 : 4;
+      const step = width < 480 ? 3 : 3.5;
       const next: Particle[] = [];
 
       for (let y = 0; y < off.height; y += step) {
         for (let x = 0; x < off.width; x += step) {
-          const idx = (y * off.width + x) * 4;
+          const ix = Math.floor(x);
+          const iy = Math.floor(y);
+          const idx = (iy * off.width + ix) * 4;
           const alpha = img[idx + 3];
-          if (alpha > 96) {
+          if (alpha > 88) {
             const r = img[idx];
             const g = img[idx + 1];
             const b = img[idx + 2];
             next.push({
               tx: x,
               ty: y,
-              x: reduceMotion ? x : x + (Math.random() - 0.5) * 64,
-              y: reduceMotion ? y : y + (Math.random() - 0.5) * 44,
+              x: reduceMotion ? x : x + (Math.random() - 0.5) * 90,
+              y: reduceMotion ? y : y + (Math.random() - 0.5) * 56,
               vx: 0,
               vy: 0,
-              color: `rgba(${r},${g},${b},${(alpha / 255).toFixed(2)})`,
-              size: width < 520 ? 1.7 : 2.0,
+              color: `rgba(${r},${g},${b},${Math.min(1, (alpha / 255) * 1.05).toFixed(2)})`,
+              accent: Math.random() < 0.08,
+              size: width < 480 ? 1.8 : 2.15,
+              phase: Math.random() * Math.PI * 2,
             });
           }
         }
@@ -94,26 +100,32 @@ export function ParticleWordmark() {
     const drawFrame = (now: number) => {
       ctx.clearRect(0, 0, width, height);
 
-      if (!reduceMotion && Math.random() < 0.008 && now > glitchUntil) {
-        glitchUntil = now + 110;
+      if (!reduceMotion && Math.random() < 0.0085 && now > glitchUntil) {
+        glitchUntil = now + 135;
       }
       const isGlitching = !reduceMotion && now < glitchUntil;
+      const t = now * 0.0018;
 
       for (let i = 0; i < particles.length; i += 1) {
         const p = particles[i];
+        let nearPointer = false;
+
         if (!reduceMotion) {
           const dx = p.x - pointer.x;
           const dy = p.y - pointer.y;
           const distSq = dx * dx + dy * dy;
-          if (pointer.active && distSq < 8400 && distSq > 1) {
+          if (pointer.active && distSq < 11000 && distSq > 1) {
+            nearPointer = true;
             const dist = Math.sqrt(distSq);
-            const force = ((92 - dist) / 92) * 3.6;
+            const force = ((105 - dist) / 105) * 4.4;
             p.vx += (dx / dist) * force;
             p.vy += (dy / dist) * force;
           }
 
-          p.vx += (p.tx - p.x) * 0.14;
-          p.vy += (p.ty - p.y) * 0.14;
+          const driftX = Math.sin(t + p.phase) * 0.08;
+          const driftY = Math.cos(t * 0.9 + p.phase) * 0.08;
+          p.vx += (p.tx + driftX - p.x) * 0.135;
+          p.vy += (p.ty + driftY - p.y) * 0.135;
           p.vx *= 0.78;
           p.vy *= 0.78;
           p.x += p.vx;
@@ -121,8 +133,14 @@ export function ParticleWordmark() {
         }
 
         const glitchOffset =
-          isGlitching && i % 17 === 0 ? (Math.random() - 0.5) * 14 : 0;
-        ctx.fillStyle = isGlitching && i % 29 === 0 ? '#DC3B2A' : p.color;
+          isGlitching && i % 13 === 0 ? (Math.random() - 0.5) * 18 : 0;
+
+        if ((isGlitching && i % 23 === 0) || (nearPointer && p.accent)) {
+          ctx.fillStyle = '#E03C28';
+        } else {
+          ctx.fillStyle = p.color;
+        }
+
         ctx.fillRect(p.x + glitchOffset, p.y, p.size, p.size);
       }
 

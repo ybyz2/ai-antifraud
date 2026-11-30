@@ -1,6 +1,3 @@
-# Third-party reference repo (keep local only)
-modern-web-guidance/
-
 # Dependencies & build output
 node_modules/
 dist/

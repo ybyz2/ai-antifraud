@@ -1,55 +1,87 @@
 :root {
   color-scheme: dark;
 
-  /* Darkroom Editorial Shell — Warm Obsidian & Bone Ivory */
-  --bg: #0c0c0b;
-  --surface: #131311;
-  --surface-2: #1a1916;
-  --surface-3: #23211d;
-  --line: rgba(240, 236, 227, 0.12);
-  --line-strong: rgba(240, 236, 227, 0.28);
-  --text: #f0ece3;
-  --text-dim: #9a9489;
-  --text-muted: #5d5951;
+  /* ── Surface ─────────────────────────────────────────── */
+  --bg: #0a0a0b;
+  --bg-1: #101012;
+  --bg-2: #16161a;
+  --bg-3: #1e1e23;
+  --glass: rgba(20, 20, 24, 0.62);
 
-  /* Mineral / Print Ink Accents — Zero Neon */
-  --truth: #4bb587;
-  --truth-soft: rgba(75, 181, 135, 0.12);
-  --scam: #dc3b2a;
-  --scam-soft: rgba(220, 59, 42, 0.13);
-  --clue: #d99b38;
-  --clue-soft: rgba(217, 155, 56, 0.13);
+  /* ── Ink ─────────────────────────────────────────────── */
+  --ink: #efeae1;
+  --ink-2: #a8a39a;
+  --ink-3: #6d6963;
+  --ink-4: #3b3936;
 
-  /* Editorial Typography */
-  --font-serif: 'Instrument Serif', 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'STSong',
-    Georgia, serif;
+  --line: rgba(239, 234, 225, 0.08);
+  --line-2: rgba(239, 234, 225, 0.16);
+  --line-3: rgba(239, 234, 225, 0.32);
+
+  /* ── Signal colours ──────────────────────────────────── */
+  --signal: #ff5233; /* 真相 / 危险 — 与粒子字标的朱红呼应 */
+  --signal-soft: rgba(255, 82, 51, 0.14);
+  --gold: #d8b986; /* 取自字标渐变尾色 */
+  --gold-soft: rgba(216, 185, 134, 0.14);
+  --safe: #7fe0b0;
+  --safe-soft: rgba(127, 224, 176, 0.13);
+  --warn: #f3b75e;
+  --warn-soft: rgba(243, 183, 94, 0.13);
+
+  /* legacy aliases (kept so any remaining module stays coherent) */
+  --paper: var(--bg);
+  --paper-2: var(--bg-1);
+  --paper-3: var(--bg-2);
+  --surface: var(--bg-1);
+  --line-strong: var(--line-2);
+  --brass: var(--gold);
+  --brass-soft: var(--gold-soft);
+  --seal: var(--signal);
+  --seal-soft: var(--signal-soft);
+  --jade: var(--safe);
+  --jade-soft: var(--safe-soft);
+  --amber: var(--warn);
+  --amber-soft: var(--warn-soft);
+
+  /* ── Type ────────────────────────────────────────────── */
+  --font-display: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'STSong', Georgia, serif;
+  --font-num: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+  --font-serif: 'Instrument Serif', 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', Georgia, serif;
   --font-sans: 'Inter Variable', 'Inter', 'PingFang SC', 'HarmonyOS Sans SC', 'MiSans',
-    'Microsoft YaHei UI', sans-serif;
+    'Microsoft YaHei UI', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  /* Crisp Print Radii */
-  --radius-sm: 2px;
-  --radius-md: 2px;
-  --radius-lg: 4px;
-  --radius-xl: 4px;
-  --hud-height: 48px;
+  /* ── Motion ──────────────────────────────────────────── */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.7, 0, 0.2, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
-  /* Elevation & Focus */
-  --shadow-card: 0 24px 60px rgba(0, 0, 0, 0.55);
-  --focus-ring: #f0ece3;
-  scrollbar-color: #2e2c27 #0c0c0b;
-  accent-color: #f0ece3;
+  /* ── Shape ───────────────────────────────────────────── */
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+  --hud-height: 56px;
+
+  --shadow-device: 0 40px 120px -20px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(239, 234, 225, 0.08);
+  --shadow-float: 0 24px 60px -12px rgba(0, 0, 0, 0.7);
+  --shadow-subtle: 0 4px 14px rgba(0, 0, 0, 0.3);
+
+  --focus-ring: var(--gold);
+  scrollbar-color: rgba(239, 234, 225, 0.18) transparent;
+  accent-color: var(--signal);
 }
 
 @supports not (scrollbar-color: auto) {
   *::-webkit-scrollbar {
-    width: 7px;
-    height: 7px;
+    width: 6px;
+    height: 6px;
   }
   *::-webkit-scrollbar-thumb {
-    background: #2e2c27;
+    background: rgba(239, 234, 225, 0.18);
+    border-radius: 999px;
   }
   *::-webkit-scrollbar-track {
-    background: #0c0c0b;
+    background: transparent;
   }
 }

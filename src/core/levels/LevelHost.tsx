@@ -1,29 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
-import { Navigate, useNavigate, useParams } from 'react-router';
+import { Navigate, useParams } from 'react-router';
 import { getAllLevels, getLevelById, getNextLevel } from './registry';
-import type { ClueDef, LevelApi, LevelDefinition, LevelProps } from './types';
+import type { LevelApi, LevelDefinition, LevelProps } from './types';
 import { isLevelUnlocked, useProgressStore } from '../progress/store';
-import { audioManager } from '../audio/audioManager';
+import { audioManager, preloadMediaUrls, subscribeAudioState } from '../audio/audioManager';
 import { sfx } from '../audio/sfx';
-import { ClueContext } from '../clues/ClueContext';
-import { ClueToast } from '../clues/ClueToast';
-import { useIdleHint } from '../clues/useIdleHint';
+import { runViewTransition, useIrisNavigate } from '../../ui/transition';
+import { levelBackdrop } from '../../ui/levelMedia';
 import { Hud } from './Hud';
-import { LevelIntro } from './LevelIntro';
-import { OutcomeReveal } from './OutcomeReveal';
-import { Debrief } from './Debrief';
-import { Transition } from './Transition';
+import { LevelIntro, OutcomeDebrief, TransitionCurtain } from './LevelStages';
 import styles from './LevelHost.module.css';
 
-type Phase = 'intro' | 'playing' | 'outcome' | 'debrief' | 'transition';
+type Phase = 'intro' | 'playing' | 'debrief' | 'transition';
 
-function LoadedLevel({
-  level,
-  api,
-}: {
-  level: LevelDefinition;
-  api: LevelApi;
-}) {
+function LoadedLevel({ level, api }: { level: LevelDefinition; api: LevelApi }) {
   const [Comp, setComp] = useState<ComponentType<LevelProps> | null>(null);
 
   useEffect(() => {
@@ -40,7 +30,6 @@ function LoadedLevel({
     return (
       <div className={styles.loading}>
         <span className={styles.spinner} aria-hidden="true" />
-        <span>正在加载情景…</span>
       </div>
     );
   }
@@ -54,7 +43,7 @@ export function LevelHost() {
 }
 
 function LevelHostInner({ levelId }: { levelId: string | undefined }) {
-  const navigate = useNavigate();
+  const go = useIrisNavigate();
   const levels = getAllLevels();
   const level = getLevelById(levelId);
   const results = useProgressStore((s) => s.results);
@@ -62,46 +51,82 @@ function LevelHostInner({ levelId }: { levelId: string | undefined }) {
   const saveLevelResult = useProgressStore((s) => s.saveLevelResult);
 
   const [phase, setPhase] = useState<Phase>('intro');
-  const [foundIds, setFoundIds] = useState<string[]>([]);
   const [outcomeId, setOutcomeId] = useState<string | null>(null);
-  const [toastClue, setToastClue] = useState<ClueDef | null>(null);
+  const [durationMs, setDurationMs] = useState(0);
+  const [notedSignals, setNotedSignals] = useState<string[]>([]);
+  const [whisper, setWhisperState] = useState<string | null>(null);
+  const [idleWhisperVisible, setIdleWhisperVisible] = useState(false);
+  const [manualWhisper, setManualWhisper] = useState(false);
+  const [audioPlaying, setAudioPlaying] = useState(false);
   const [runKey, setRunKey] = useState(0);
 
-  const foundIdsRef = useRef<string[]>([]);
+  const notedRef = useRef<string[]>([]);
   const startTimeRef = useRef<number>(0);
-  const toastTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return subscribeAudioState((s) => setAudioPlaying(s.playing));
+  }, []);
 
   useEffect(() => {
     return () => {
       audioManager.stopVoice();
       sfx.ringtoneStop();
-      if (toastTimerRef.current !== null) {
-        window.clearTimeout(toastTimerRef.current);
-      }
     };
   }, []);
 
-  const markClue = useCallback(
+  // Preload current level assets immediately
+  useEffect(() => {
+    if (level?.preload) {
+      preloadMediaUrls(level.preload);
+    }
+  }, [level]);
+
+  // Preload next level assets once entering debrief
+  const nextLevel = level ? getNextLevel(level.id) : undefined;
+  useEffect(() => {
+    if (phase === 'debrief' && nextLevel?.preload) {
+      preloadMediaUrls(nextLevel.preload);
+    }
+  }, [phase, nextLevel]);
+
+  // Quiet idle whisper timer (only while playing)
+  useEffect(() => {
+    if (phase !== 'playing') return;
+
+    let timer: number | null = null;
+    const arm = () => {
+      setIdleWhisperVisible(false);
+      if (timer !== null) window.clearTimeout(timer);
+      timer = window.setTimeout(() => setIdleWhisperVisible(true), 13000);
+    };
+
+    timer = window.setTimeout(() => setIdleWhisperVisible(true), 13000);
+    window.addEventListener('pointerdown', arm, { passive: true });
+    window.addEventListener('keydown', arm, { passive: true });
+    return () => {
+      if (timer !== null) window.clearTimeout(timer);
+      window.removeEventListener('pointerdown', arm);
+      window.removeEventListener('keydown', arm);
+    };
+  }, [phase, runKey]);
+
+  const noteSignal = useCallback(
     (id: string) => {
       if (!level) return;
-      const clueDef = level.clues.find((c) => c.id === id);
-      if (!clueDef) return;
-      if (foundIdsRef.current.includes(id)) return;
-
-      const next = [...foundIdsRef.current, id];
-      foundIdsRef.current = next;
-      setFoundIds(next);
-
-      sfx.pop();
-      setToastClue(clueDef);
-      if (toastTimerRef.current !== null) {
-        window.clearTimeout(toastTimerRef.current);
-      }
-      toastTimerRef.current = window.setTimeout(() => {
-        setToastClue(null);
-      }, 4000);
+      if (!level.signals.some((s) => s.id === id)) return;
+      if (notedRef.current.includes(id)) return;
+      const next = [...notedRef.current, id];
+      notedRef.current = next;
+      setNotedSignals(next);
     },
-    [level]
+    [level, setNotedSignals]
+  );
+
+  const setWhisper = useCallback(
+    (text: string | null) => {
+      setWhisperState(text);
+    },
+    [setWhisperState]
   );
 
   const finish = useCallback(
@@ -110,45 +135,50 @@ function LevelHostInner({ levelId }: { levelId: string | undefined }) {
       const outcome = level.outcomes[selectedOutcomeId];
       if (!outcome) return;
 
+      const elapsed = Math.max(0, Date.now() - startTimeRef.current);
+
       audioManager.stopVoice();
       sfx.ringtoneStop();
-      if (outcome.kind === 'safe') sfx.success();
+      if (outcome.kind === 'sharp') sfx.success();
       else if (outcome.kind === 'scammed') sfx.fail();
       else sfx.notify();
 
-      const currentFound = foundIdsRef.current;
       saveLevelResult({
         levelId: level.id,
         outcomeId: selectedOutcomeId,
         outcomeKind: outcome.kind,
-        foundClueIds: currentFound,
-        totalClues: level.clues.length,
-        durationMs: Math.max(0, Date.now() - startTimeRef.current),
+        notedSignals: notedRef.current,
+        totalSignals: level.signals.length,
+        durationMs: elapsed,
         completedAt: Date.now(),
       });
 
-      setOutcomeId(selectedOutcomeId);
-      setPhase('outcome');
+      runViewTransition(() => {
+        setDurationMs(elapsed);
+        setOutcomeId(selectedOutcomeId);
+        setPhase('debrief');
+      }, 'fade');
     },
-    [level, saveLevelResult]
+    [level, saveLevelResult, setDurationMs, setOutcomeId, setPhase]
   );
 
-  const hintActive = useIdleHint(
-    foundIds.length,
-    level?.clues.length ?? 5,
-    phase === 'playing' ? 12000 : 9999999
-  );
+  const handleTransitionDone = useCallback(() => {
+    if (nextLevel) {
+      go(`/play/${nextLevel.id}`, undefined, 'fade');
+    } else {
+      go('/result', undefined, 'fade');
+    }
+  }, [go, nextLevel]);
 
   const api: LevelApi = useMemo(
     () => ({
-      markClue,
+      noteSignal,
+      setWhisper,
       finish,
-      isClueFound: (id: string) => foundIds.includes(id),
-      foundClueIds: foundIds,
       sfx,
       audio: audioManager,
     }),
-    [markClue, finish, foundIds]
+    [noteSignal, setWhisper, finish]
   );
 
   if (!level) {
@@ -161,85 +191,133 @@ function LevelHostInner({ levelId }: { levelId: string | undefined }) {
     return <Navigate to={fallback ? `/play/${fallback.id}` : '/'} replace />;
   }
 
-  const nextLevel = getNextLevel(level.id);
   const outcome = outcomeId ? level.outcomes[outcomeId] : undefined;
+  const backdropSrc = levelBackdrop(level.id);
 
   const handleStart = () => {
-    startTimeRef.current = Date.now();
-    setPhase('playing');
+    runViewTransition(() => {
+      startTimeRef.current = Date.now();
+      setWhisperState(null);
+      setIdleWhisperVisible(false);
+      setManualWhisper(false);
+      setPhase('playing');
+    }, 'fade');
   };
 
   const handleReplay = () => {
-    foundIdsRef.current = [];
-    setFoundIds([]);
-    setOutcomeId(null);
-    setToastClue(null);
-    setRunKey((k) => k + 1);
-    startTimeRef.current = Date.now();
-    setPhase('playing');
+    audioManager.stopVoice();
+    sfx.ringtoneStop();
+    notedRef.current = [];
+    runViewTransition(() => {
+      setNotedSignals([]);
+      setOutcomeId(null);
+      setDurationMs(0);
+      setWhisperState(null);
+      setIdleWhisperVisible(false);
+      setManualWhisper(false);
+      setRunKey((k) => k + 1);
+      startTimeRef.current = Date.now();
+      setPhase('playing');
+    }, 'fade');
   };
 
-  const handleTransitionDone = () => {
-    if (nextLevel) {
-      navigate(`/play/${nextLevel.id}`);
-    } else {
-      navigate('/result');
-    }
-  };
+  const activeWhisper = whisper ?? (manualWhisper || idleWhisperVisible ? level.idleWhisper : null);
 
   return (
-    <ClueContext.Provider
-      value={{
-        clues: level.clues,
-        foundIds,
-        hintActive: phase === 'playing' && hintActive,
-        onMarkClue: markClue,
-      }}
-    >
-      <div className={styles.host}>
-        {level.backdrop && phase === 'playing' && (
-          <div
-            className={styles.backdrop}
-            style={{ backgroundImage: `url(./${level.backdrop.replace(/^\/+/, '')})` }}
-            aria-hidden="true"
+    <div className={styles.host}>
+      <div
+        className={styles.ambientBackdrop}
+        data-phase={phase}
+        style={{ backgroundImage: `url(${backdropSrc})` }}
+        aria-hidden="true"
+      />
+      <div className={styles.ambientVignette} aria-hidden="true" />
+
+      <Hud
+        currentLevelId={level.id}
+        playing={phase === 'playing'}
+        whisperOpen={Boolean(activeWhisper)}
+        onToggleWhisper={() => setManualWhisper((v) => !v)}
+        onReplay={phase === 'playing' ? handleReplay : undefined}
+      />
+
+      <main className={styles.stage} id="main-content" tabIndex={-1}>
+        {phase === 'intro' && <LevelIntro level={level} onStart={handleStart} />}
+
+        {phase === 'playing' && level.device === 'desktop' && (
+          <div className={styles.desktopStage}>
+            <div className={styles.desktopFrame}>
+              <LoadedLevel key={`${level.id}-${runKey}`} level={level} api={api} />
+            </div>
+            {activeWhisper && (
+              <button
+                type="button"
+                className={styles.desktopWhisper}
+                role="status"
+                aria-live="polite"
+                onClick={() => {
+                  setManualWhisper(false);
+                  setIdleWhisperVisible(false);
+                  setWhisperState(null);
+                }}
+              >
+                <span className={styles.whisperDot} aria-hidden="true" />
+                <span>{activeWhisper}</span>
+              </button>
+            )}
+          </div>
+        )}
+
+        {phase === 'playing' && level.device === 'phone' && (
+          <div className={styles.phoneAsymStage}>
+            <div className={styles.phoneCol}>
+              <div className={styles.phoneAura} aria-hidden="true" />
+              <LoadedLevel key={`${level.id}-${runKey}`} level={level} api={api} />
+            </div>
+
+            <aside className={styles.marginCol} aria-label="幕次信息">
+              <div className={styles.marginNum}>{String(level.order).padStart(2, '0')}</div>
+              <h2 className={styles.marginTitle}>{level.title}</h2>
+
+              {audioPlaying && (
+                <div className={styles.waveBox} aria-label="语音播放中">
+                  <div className={styles.waveBars} aria-hidden="true">
+                    {Array.from({ length: 12 }).map((_, i) => (
+                      <span key={i} />
+                    ))}
+                  </div>
+                  <span className={styles.waveLabel}>VOICE</span>
+                </div>
+              )}
+
+              <div
+                className={styles.whisperSlot}
+                data-visible={activeWhisper ? 'true' : 'false'}
+                aria-live="polite"
+              >
+                {activeWhisper && <p className={styles.whisperText}>{activeWhisper}</p>}
+              </div>
+            </aside>
+          </div>
+        )}
+
+        {phase === 'debrief' && outcome && (
+          <OutcomeDebrief
+            level={level}
+            totalLevels={levels.length}
+            nextLevel={nextLevel}
+            outcome={outcome}
+            notedSignals={notedSignals}
+            durationMs={durationMs}
+            onReplay={handleReplay}
+            onContinue={() => runViewTransition(() => setPhase('transition'), 'fade')}
           />
         )}
 
-        <Hud
-          currentLevelId={level.id}
-          foundCount={foundIds.length}
-          totalClues={level.clues.length}
-        />
-
-        <ClueToast clue={toastClue} />
-
-        <main className={styles.stage} id="main-content" tabIndex={-1}>
-          {phase === 'intro' && <LevelIntro level={level} onStart={handleStart} />}
-
-          {phase === 'playing' && (
-            <LoadedLevel key={`${level.id}-${runKey}`} level={level} api={api} />
-          )}
-
-          {phase === 'outcome' && outcome && (
-            <OutcomeReveal outcome={outcome} onNext={() => setPhase('debrief')} />
-          )}
-
-          {phase === 'debrief' && outcome && (
-            <Debrief
-              level={level}
-              nextLevel={nextLevel}
-              outcome={outcome}
-              foundClueIds={foundIds}
-              onReplay={handleReplay}
-              onContinue={() => setPhase('transition')}
-            />
-          )}
-
-          {phase === 'transition' && (
-            <Transition text={level.transition} onDone={handleTransitionDone} />
-          )}
-        </main>
-      </div>
-    </ClueContext.Provider>
+        {phase === 'transition' && (
+          <TransitionCurtain text={level.transition} onDone={handleTransitionDone} />
+        )}
+      </main>
+    </div>
   );
 }

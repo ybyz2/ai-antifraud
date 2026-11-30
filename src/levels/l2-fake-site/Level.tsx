@@ -1,529 +1,690 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  AlertTriangle,
-  FolderDown,
+  ArrowRight,
+  Download,
+  FileBox,
   FolderOpen,
   Globe,
-  ShieldAlert,
+  Info,
+  Play,
+  QrCode,
+  Search,
+  Send,
+  Smartphone,
+  Trash2,
+  X,
 } from 'lucide-react';
 import type { LevelProps } from '../../core/levels/types';
-import { Clue } from '../../core/clues/Clue';
-import { Browser } from '../../shells/browser';
-import {
-  DesktopOS,
-  FileExplorer,
-  UacDialog,
-  type DesktopNotification,
-  type DesktopShortcut,
-  type DesktopWindowConfig,
-  type ExplorerFileItem,
-} from '../../shells/desktop';
-import {
-  BROWSER_TABS_MAP,
-  FAKE_EXE_FILE,
-  FAKE_ZIP_FILE,
-  MEDIA_BASE,
-  OFFICIAL_EXE_FILE,
-  type PageTabId,
-} from './data';
-import { SearchPage } from './SearchPage';
-import { FakeSitePage, OfficialSitePage, SecurityNewsPage } from './SitePages';
-import {
-  DownloadToast,
-  OfficialInstallOverlay,
-  StoppedChoiceModal,
-  TrojanHijackOverlay,
-  type DownloadToastState,
-} from './Overlays';
+import { DesktopOS, type DesktopNotification } from '../../shells/desktop/DesktopOS';
+import { Browser, type BrowserTab } from '../../shells/browser/Browser';
 import styles from './Level.module.css';
 
-type UacTarget = 'fake' | 'official' | null;
+type TabId = 'search' | 'fake' | 'official' | 'official-chat' | 'docs';
+
+const TABS_MAP: Record<TabId, BrowserTab> = {
+  search: {
+    id: 'search',
+    title: '灵析 AI - 寻知搜索',
+    url: 'https://xunzhi.search/search?q=灵析AI',
+    secure: true,
+    certIssuer: 'GlobalSign GCC R3',
+    certOrg: '寻知信息科技有限公司',
+    certIssued: '2025 年 8 月',
+  },
+  fake: {
+    id: 'fake',
+    title: '灵析 AI - 探索未至之境',
+    url: 'https://cdn-lingxi-nw.hl.cn/',
+    secure: true,
+    certIssuer: "Let's Encrypt E6 (DV)",
+    certOrg: '未验证企业主体（匿名域名证书）',
+    certIssued: '3 天前签发（90 天短效）',
+  },
+  official: {
+    id: 'official',
+    title: '灵析 AI - 探索未至之境',
+    url: 'https://lingxi.ai/',
+    secure: true,
+    certIssuer: 'DigiCert Global G2 (OV)',
+    certOrg: '灵析科技（杭州）有限公司',
+    certIssued: '2024 年 11 月',
+  },
+  'official-chat': {
+    id: 'official-chat',
+    title: '灵析 AI 对话',
+    url: 'https://chat.lingxi.ai/',
+    secure: true,
+    certIssuer: 'DigiCert Global G2 (OV)',
+    certOrg: '灵析科技（杭州）有限公司',
+    certIssued: '2024 年 11 月',
+  },
+  docs: {
+    id: 'docs',
+    title: '桌面端下载说明 - 灵析帮助中心',
+    url: 'https://docs.lingxi.ai/security-notice',
+    secure: true,
+    certIssuer: 'DigiCert Global G2 (OV)',
+    certOrg: '灵析科技（杭州）有限公司',
+    certIssued: '2024 年 11 月',
+  },
+};
+
+function LingxiWhaleMark({ size = 28 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 36 36" fill="none" aria-hidden="true">
+      <path
+        d="M6.5 21.5C6.5 13.8 12.5 8.5 20 8.5C25.6 8.5 29.8 12 30.8 17.2C27.5 16.5 24.4 17.5 22.8 19.6C25.3 20.6 27.9 20.8 30.2 19.8C29 24.8 24.4 28 18.2 28C11.4 28 6.5 25.4 6.5 21.5Z"
+        fill="#4D6BFE"
+      />
+      <circle cx="15.2" cy="17.5" r="1.7" fill="#FFFFFF" />
+      <path
+        d="M11 11.5C9.2 9.4 6.6 8.8 5 9.2C6.4 11.4 7.3 13.4 7.5 15.2"
+        stroke="#4D6BFE"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
 
 export default function Level2FakeSite({ api }: LevelProps) {
   const [browserOpen, setBrowserOpen] = useState(true);
   const [explorerOpen, setExplorerOpen] = useState(false);
-  const [activeWindowId, setActiveWindowId] = useState<string | null>('browser');
+  const [activeWin, setActiveWin] = useState<string | null>('browser');
 
-  const [openTabIds, setOpenTabIds] = useState<PageTabId[]>(['search']);
-  const [activeTabId, setActiveTabId] = useState<PageTabId>('search');
+  const [openTabs, setOpenTabs] = useState<TabId[]>(['search']);
+  const [activeTab, setActiveTab] = useState<TabId>('search');
 
-  const [downloads, setDownloads] = useState<ExplorerFileItem[]>([]);
-  const [downloadToast, setDownloadToast] = useState<DownloadToastState | null>(null);
+  const [fakeQueueTip, setFakeQueueTip] = useState(false);
+  const [mobileAppNote, setMobileAppNote] = useState(false);
+  const [chatSent, setChatSent] = useState(false);
+
+  const [hasMsi, setHasMsi] = useState(false);
+  const [deletedMsi, setDeletedMsi] = useState(false);
+  const [propsOpen, setPropsOpen] = useState(false);
+  const [propsTab, setPropsTab] = useState<'sig' | 'files'>('sig');
+
   const [notifications, setNotifications] = useState<DesktopNotification[]>([]);
-
-  const [uacTarget, setUacTarget] = useState<UacTarget>(null);
-  const [deniedFakeUac, setDeniedFakeUac] = useState(false);
-  const [hasDeletedAfterDeny, setHasDeletedAfterDeny] = useState(false);
-  const [stoppedModalOpen, setStoppedModalOpen] = useState(false);
-
-  const [installStep, setInstallStep] = useState(0);
-  const [hijackStep, setHijackStep] = useState(0);
+  const [installPhase, setInstallPhase] = useState(0);
 
   const timersRef = useRef<number[]>([]);
   const finishedRef = useRef(false);
 
+  const schedule = (fn: () => void, ms: number) => {
+    const id = window.setTimeout(fn, ms);
+    timersRef.current.push(id);
+  };
+
   useEffect(() => {
+    const timers = timersRef.current;
     return () => {
-      for (const id of timersRef.current) {
-        window.clearTimeout(id);
-      }
-      timersRef.current = [];
+      timers.forEach((t) => window.clearTimeout(t));
     };
   }, []);
 
-  const schedule = (fn: () => void, ms: number) => {
-    const id = window.setTimeout(() => {
-      timersRef.current = timersRef.current.filter((t) => t !== id);
-      fn();
-    }, ms);
-    timersRef.current.push(id);
-    return id;
+  const pushToast = (item: Omit<DesktopNotification, 'id' | 'onDismiss'>, ms = 11000) => {
+    const id = `t-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
+    const dismiss = () => setNotifications((prev) => prev.filter((n) => n.id !== id));
+    setNotifications((prev) => [...prev.slice(-1), { ...item, id, onDismiss: dismiss }]);
+    if (ms > 0) schedule(dismiss, ms);
   };
 
-  const finishOnce = (outcomeId: string) => {
+  const openTab = (tabId: TabId) => {
+    api.sfx.pop();
+    setOpenTabs((prev) => (prev.includes(tabId) ? prev : [...prev, tabId]));
+    setActiveTab(tabId);
+    setBrowserOpen(true);
+    setActiveWin('browser');
+    if (tabId === 'fake') {
+      api.noteSignal('ad-domain');
+    }
+  };
+
+  const handleDownloadMsi = () => {
+    api.sfx.pop();
+    api.noteSignal('fake-msi');
+    setHasMsi(true);
+    setDeletedMsi(false);
+    pushToast({
+      appName: '下载完成',
+      title: 'Lingxi_Desktop_v2.4.1_x64.msi',
+      body: '128.4 MB · 来自 cdn-lingxi-nw.hl.cn',
+      actionLabel: '在文件夹中显示',
+      onAction: () => {
+        setExplorerOpen(true);
+        setActiveWin('explorer');
+      },
+    });
+  };
+
+  const handleRunMsi = () => {
     if (finishedRef.current) return;
     finishedRef.current = true;
-    api.finish(outcomeId);
-  };
-
-  const pushNotification = (
-    item: Omit<DesktopNotification, 'id' | 'onDismiss'>,
-    autoDismissMs = 5500
-  ) => {
-    const id = `n-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-    const dismiss = () => {
-      setNotifications((prev) => prev.filter((n) => n.id !== id));
-    };
-    setNotifications((prev) => [
-      ...prev.slice(-1),
-      { ...item, id, onDismiss: dismiss },
-    ]);
-    if (autoDismissMs > 0) {
-      schedule(dismiss, autoDismissMs);
-    }
-  };
-
-  const handleFocusWindow = (id: string) => {
-    if (id === 'browser') setBrowserOpen(true);
-    if (id === 'explorer') setExplorerOpen(true);
-    setActiveWindowId(id);
-  };
-
-  const openPage = (tabId: PageTabId) => {
-    setOpenTabIds((prev) => (prev.includes(tabId) ? prev : [...prev, tabId]));
-    setActiveTabId(tabId);
-    setBrowserOpen(true);
-    setActiveWindowId('browser');
+    setPropsOpen(false);
+    setNotifications([]);
+    setInstallPhase(1);
     api.sfx.pop();
-  };
 
-  const handleCloseTab = (tabId: string) => {
-    setOpenTabIds((prev) => {
-      if (prev.length <= 1) return prev;
-      const next = prev.filter((id) => id !== tabId);
-      if (activeTabId === tabId) {
-        setActiveTabId(next[next.length - 1] ?? 'search');
-      }
-      return next;
-    });
-  };
-
-  const handleDownloadFake = () => {
-    api.sfx.pop();
-    setDownloadToast({
-      fileName: FAKE_ZIP_FILE.name,
-      size: FAKE_ZIP_FILE.size,
-      done: false,
-      isOfficial: false,
-    });
+    // 1: Normal-looking MSI install progress
+    schedule(() => setInstallPhase(2), 1100);
+    // 2: "15 minutes later - stepped away to get water" -> idle detected -> PC WeChat hijacked!
     schedule(() => {
-      setDownloads((prev) =>
-        prev.some((f) => f.id === FAKE_ZIP_FILE.id) ? prev : [FAKE_ZIP_FILE, ...prev]
-      );
-      setDownloadToast({
-        fileName: FAKE_ZIP_FILE.name,
-        size: FAKE_ZIP_FILE.size,
-        done: true,
-        isOfficial: false,
-      });
-      api.sfx.notify();
-    }, 520);
-  };
-
-  const handleDownloadOfficial = () => {
-    api.sfx.pop();
-    setDownloadToast({
-      fileName: OFFICIAL_EXE_FILE.name,
-      size: OFFICIAL_EXE_FILE.size,
-      done: false,
-      isOfficial: true,
-    });
+      setInstallPhase(3);
+      api.sfx.typing();
+    }, 2300);
     schedule(() => {
-      setDownloads((prev) =>
-        prev.some((f) => f.id === OFFICIAL_EXE_FILE.id)
-          ? prev
-          : [OFFICIAL_EXE_FILE, ...prev]
-      );
-      setDownloadToast({
-        fileName: OFFICIAL_EXE_FILE.name,
-        size: OFFICIAL_EXE_FILE.size,
-        done: true,
-        isOfficial: true,
-      });
+      setInstallPhase(4);
       api.sfx.notify();
-    }, 820);
-  };
-
-  const openDownloadsFolder = () => {
-    setExplorerOpen(true);
-    setActiveWindowId('explorer');
-    api.sfx.pop();
-  };
-
-  const handleOpenFile = (file: ExplorerFileItem) => {
-    if (file.id === 'fake-zip') {
-      api.sfx.pop();
-      const alreadyExtracted = downloads.some((f) => f.id === FAKE_EXE_FILE.id);
-      if (!alreadyExtracted) {
-        setDownloads((prev) => [FAKE_EXE_FILE, ...prev]);
-      }
-      pushNotification({
-        appName: '压缩文件工具',
-        title: alreadyExtracted ? '安装包已在下载目录中' : '已解压 灵析AI_Setup.zip',
-        body: '得到可执行文件「灵析AI-安装程序.exe」（大小仅 1.8 MB），请仔细核验后再决定是否运行。',
-        tone: 'warn',
-      });
-      return;
-    }
-
-    if (file.id === 'fake-exe') {
-      api.sfx.notify();
-      setUacTarget('fake');
-      return;
-    }
-
-    if (file.id === 'official-exe') {
-      api.sfx.pop();
-      setUacTarget('official');
-    }
-  };
-
-  const handleDeleteFile = (file: ExplorerFileItem) => {
-    api.sfx.pop();
-    setDownloads((prev) => prev.filter((f) => f.id !== file.id));
-
-    const isFakeFile = file.id === 'fake-exe' || file.id === 'fake-zip';
-    if (isFakeFile && deniedFakeUac) {
-      setHasDeletedAfterDeny(true);
-      setStoppedModalOpen(true);
-      return;
-    }
-
-    if (isFakeFile) {
-      pushNotification({
-        appName: '文件资源管理器',
-        title: `已删除可疑文件 ${file.name}`,
-        body: '建议返回寻知浏览器，从官方认证网站 https://lingxi.ai 下载正版安装包。',
-      });
-    }
-  };
-
-  const handleUacDeny = () => {
-    const wasFake = uacTarget === 'fake';
-    setUacTarget(null);
-    api.sfx.pop();
-
-    if (wasFake) {
-      setDeniedFakeUac(true);
-      setExplorerOpen(true);
-      setActiveWindowId('explorer');
-      pushNotification(
-        {
-          appName: '系统安全防护',
-          title: '已阻止“未知发布者”程序运行',
-          body: '你拦截了可疑的「灵析AI-安装程序.exe」。请在下载文件夹中点击右侧垃圾桶图标删除该可疑安装包。',
-          tone: 'warn',
-        },
-        7000
-      );
-    }
-  };
-
-  const handleUacAllow = () => {
-    if (uacTarget === 'fake') {
-      setUacTarget(null);
-      setNotifications([]);
-      setDownloadToast(null);
-      setHijackStep(1);
+    }, 3500);
+    schedule(() => {
+      setInstallPhase(5);
       api.sfx.glitch();
-
-      schedule(() => {
-        setHijackStep(2);
-        api.sfx.notify();
-      }, 650);
-
-      schedule(() => {
-        setHijackStep(3);
-        api.sfx.typing();
-      }, 1400);
-
-      schedule(() => {
-        setHijackStep(4);
-        api.sfx.glitch();
-      }, 2150);
-
-      schedule(() => {
-        finishOnce('infected');
-      }, 3250);
-      return;
-    }
-
-    if (uacTarget === 'official') {
-      setUacTarget(null);
-      setNotifications([]);
-      setDownloadToast(null);
-      setInstallStep(1);
-      api.sfx.pop();
-
-      schedule(() => {
-        setInstallStep(2);
-      }, 620);
-
-      schedule(() => {
-        setInstallStep(3);
-        api.sfx.pop();
-      }, 1320);
-
-      schedule(() => {
-        finishOnce('official');
-      }, 1900);
-    }
+    }, 4700);
+    schedule(() => {
+      api.finish('infected');
+    }, 6100);
   };
 
-  const handleContinueToOfficial = () => {
-    setStoppedModalOpen(false);
-    setDownloads((prev) =>
-      prev.filter((f) => f.id !== FAKE_EXE_FILE.id && f.id !== FAKE_ZIP_FILE.id)
-    );
-    setDownloadToast(null);
-    openPage('search');
-    pushNotification({
-      appName: '安全提示',
-      title: '继续寻找正版官网',
-      body: '避开灰色“广告”推广位，查找带蓝标官方认证的 https://lingxi.ai 下载正版客户端。',
-    });
+  const handleDeleteMsi = () => {
+    api.sfx.pop();
+    setHasMsi(false);
+    setPropsOpen(false);
+    setDeletedMsi(true);
+    setNotifications([]);
   };
 
-  const tabs = openTabIds.map((id) => BROWSER_TABS_MAP[id]);
-  const hasFakeExe = downloads.some((f) => f.id === FAKE_EXE_FILE.id);
+  const handleUseOfficialChat = () => {
+    if (chatSent || finishedRef.current) return;
+    setChatSent(true);
+    api.sfx.pop();
+    schedule(() => {
+      api.sfx.success();
+      finishedRef.current = true;
+      api.finish('official');
+    }, 1500);
+  };
 
-  const shortcuts: DesktopShortcut[] = [
-    {
-      id: 'sc-browser',
-      label: '寻知浏览器',
-      icon: <Globe size={18} aria-hidden="true" />,
-      onOpen: () => handleFocusWindow('browser'),
-    },
-    {
-      id: 'sc-downloads',
-      label: '下载文件夹',
-      icon: <FolderDown size={18} aria-hidden="true" />,
-      onOpen: () => handleFocusWindow('explorer'),
-    },
-  ];
+  const renderBrandHome = (isFake: boolean) => (
+    <div className={styles.aiHome}>
+      <nav className={styles.aiNav}>
+        <div className={styles.aiLogo}>
+          <LingxiWhaleMark size={28} />
+          <strong>lingxi</strong>
+        </div>
+        <div className={styles.aiNavLinks}>
+          <span>API 开放平台</span>
+          <span>灵析-R2</span>
+          <span>English</span>
+          <button
+            type="button"
+            className={styles.aiNavBack}
+            onClick={() => openTab('search')}
+          >
+            返回搜索
+          </button>
+        </div>
+      </nav>
 
-  const windows: DesktopWindowConfig[] = [
-    {
-      id: 'browser',
-      title: '寻知浏览器',
-      icon: <Globe size={14} aria-hidden="true" />,
-      open: browserOpen,
-      defaultPos: { x: 4, y: 3 },
-      widthPct: 88,
-      heightPct: 88,
-      onClose: () => setBrowserOpen(false),
-      content: (
-        <Browser
-          tabs={tabs}
-          activeTabId={activeTabId}
-          onSelectTab={(id) => setActiveTabId(id as PageTabId)}
-          onCloseTab={handleCloseTab}
-          canBack={activeTabId !== 'search'}
-          onBack={() => openPage('search')}
-          renderSiteInfo={(tab, defaultPanel) =>
-            tab.secure ? defaultPanel : <Clue id="fake-domain">{defaultPanel}</Clue>
-          }
-        >
-          {activeTabId === 'search' && <SearchPage onOpenPage={openPage} />}
-          {activeTabId === 'fake-1' && (
-            <FakeSitePage
-              variant="fake-1"
-              onDownload={handleDownloadFake}
-              onBackToSearch={() => openPage('search')}
-            />
-          )}
-          {activeTabId === 'fake-2' && (
-            <FakeSitePage
-              variant="fake-2"
-              onDownload={handleDownloadFake}
-              onBackToSearch={() => openPage('search')}
-            />
-          )}
-          {activeTabId === 'official' && (
-            <OfficialSitePage
-              onDownload={handleDownloadOfficial}
-              onBackToSearch={() => openPage('search')}
-            />
-          )}
-          {activeTabId === 'news' && (
-            <SecurityNewsPage onBackToSearch={() => openPage('search')} />
-          )}
-        </Browser>
-      ),
-    },
-    {
-      id: 'explorer',
-      title: '下载 — 文件资源管理器',
-      icon: <FolderOpen size={14} aria-hidden="true" />,
-      open: explorerOpen,
-      defaultPos: { x: 13, y: 10 },
-      widthPct: 76,
-      heightPct: 76,
-      onClose: () => setExplorerOpen(false),
-      content: (
-        <div className={styles.explorerWrap}>
-          {deniedFakeUac && downloads.some((f) => f.id === 'fake-exe' || f.id === 'fake-zip') && (
-            <div className={styles.explorerWarnBar}>
-              <ShieldAlert size={15} aria-hidden="true" />
-              <span>
-                已阻止未知发布者程序运行，请点击右侧删除按钮清除可疑的假安装包。
-              </span>
-            </div>
-          )}
+      <div className={styles.aiCenter}>
+        <div className={styles.aiHeroTitleRow}>
+          <LingxiWhaleMark size={44} />
+          <span className={styles.aiWordmark}>lingxi</span>
+        </div>
+        <h1>探索未至之境</h1>
+        <p>灵析-R2 推理模型全面开源上线，支持深度思考与联网搜索</p>
 
-          <FileExplorer
-            pathLabel="此电脑 > 下载 (C:\Users\Student\Downloads)"
-            files={downloads}
-            onOpenFile={handleOpenFile}
-            onDeleteFile={handleDeleteFile}
-            emptyText="暂无已下载文件。请先在浏览器中下载 灵析AI 安装包。"
-            renderRow={(file, defaultRow) => {
-              if (file.id === 'fake-exe') {
-                return (
-                  <Clue id="tiny-size" passive>
-                    {defaultRow}
-                  </Clue>
-                );
+        <div className={styles.aiCardGrid}>
+          <button
+            type="button"
+            className={styles.aiActionCard}
+            onClick={() => {
+              if (isFake) {
+                api.sfx.pop();
+                api.noteSignal('fake-msi');
+                setFakeQueueTip(true);
+              } else {
+                openTab('official-chat');
               }
-              return defaultRow;
             }}
-          />
-
-          {hasFakeExe && (
-            <div className={styles.explorerDetailBar}>
-              <AlertTriangle size={14} className={styles.detailWarnIcon} aria-hidden="true" />
-              <span>已解压程序：灵析AI-安装程序.exe</span>
-              <span className={styles.detailSep} aria-hidden="true">
-                |
-              </span>
-              <Clue id="tiny-size" inline className={styles.detailClueChip}>
-                <span>大小：1.8 MB（官网正版标注为 126 MB）</span>
-              </Clue>
-              <span className={styles.detailSep} aria-hidden="true">
-                |
-              </span>
-              <span className={styles.detailUnsigned}>数字签名：无</span>
+          >
+            <div className={styles.aiCardTop}>
+              <strong>开始对话</strong>
+              <ArrowRight size={17} color="#4D6BFE" />
             </div>
-          )}
+            <span>与灵析-R2 免费在线交互，即开即用</span>
+          </button>
 
-          {hasDeletedAfterDeny && !stoppedModalOpen && (
-            <div className={styles.explorerFooterBar}>
-              <span>已清理可疑安装包。你可以继续前往官网下载正版，或暂不安装结束本关。</span>
-              <div className={styles.explorerFooterBtns}>
-                <button
-                  type="button"
-                  className={styles.footerPrimaryBtn}
-                  onClick={() => openPage('search')}
-                >
-                  去浏览器找官网
-                </button>
-                <button
-                  type="button"
-                  className={styles.footerGhostBtn}
-                  onClick={() => finishOnce('stopped')}
-                >
-                  暂不安装，结束本关
-                </button>
+          {isFake ? (
+            <button
+              type="button"
+              className={`${styles.aiActionCard} ${styles.aiActionPrimary}`}
+              onClick={handleDownloadMsi}
+            >
+              <div className={styles.aiCardTop}>
+                <strong>下载桌面客户端</strong>
+                <Download size={17} />
               </div>
-            </div>
+              <span>Windows 64 位安装程序（v2.4.1 · 128.4 MB）</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              className={styles.aiActionCard}
+              onClick={() => {
+                api.sfx.pop();
+                setMobileAppNote((v) => !v);
+              }}
+            >
+              <div className={styles.aiCardTop}>
+                <strong>获取手机 App</strong>
+                <Smartphone size={17} color="#4D6BFE" />
+              </div>
+              <span>随时随地与官方全能 AI 助手对话</span>
+            </button>
           )}
         </div>
-      ),
-    },
-  ];
 
-  const activeOverlay =
-    hijackStep > 0 ? (
-      <TrojanHijackOverlay step={hijackStep} />
-    ) : installStep > 0 ? (
-      <OfficialInstallOverlay step={installStep} />
-    ) : stoppedModalOpen ? (
-      <StoppedChoiceModal
-        onContinueOfficial={handleContinueToOfficial}
-        onFinishStopped={() => finishOnce('stopped')}
-      />
-    ) : uacTarget ? (
-      <UacDialog
-        key={uacTarget}
-        open
-        verified={uacTarget === 'official'}
-        programName={
-          uacTarget === 'official' ? OFFICIAL_EXE_FILE.name : FAKE_EXE_FILE.name
-        }
-        publisher={
-          uacTarget === 'official' ? '灵析科技（杭州）有限公司' : '未知'
-        }
-        fileOrigin={
-          uacTarget === 'official'
-            ? '来自互联网的硬盘驱动器 (https://lingxi.ai)'
-            : '来自互联网的硬盘驱动器 (C:\\Users\\Student\\Downloads)'
-        }
-        extraDetail={
-          uacTarget === 'official'
-            ? '数字签名有效 · 签名主体：灵析科技（杭州）有限公司 · SHA-256 完整性校验通过。'
-            : '高危警告：该安装程序缺少有效数字签名，体积仅 1.8 MB，与正规 AI 客户端严重不符，疑似远控木马释放器。'
-        }
-        onAllow={handleUacAllow}
-        onDeny={handleUacDeny}
-        renderPublisher={(defaultNode) =>
-          uacTarget === 'fake' ? (
-            <Clue id="unknown-publisher">{defaultNode}</Clue>
-          ) : (
-            defaultNode
-          )
-        }
-      />
-    ) : null;
+        {isFake && fakeQueueTip && (
+          <div className={styles.queueNotice}>
+            当前网页端并发较高，正在排队中。建议点击右侧下载 Windows 桌面客户端免排队直连。
+          </div>
+        )}
+
+        {!isFake && mobileAppNote && (
+          <div className={styles.officialQrCard}>
+            <div className={styles.officialQrIcon}>
+              <QrCode size={48} strokeWidth={1.5} color="#111827" />
+            </div>
+            <div>
+              <strong>扫码下载官方 App（iOS / Android）</strong>
+              <p>
+                官方目前仅提供网页版（chat.lingxi.ai）及移动端 App，暂未发布 Windows 桌面端安装包。
+              </p>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <footer className={styles.aiFoot}>
+        <span>© 2026 灵析科技（杭州）有限公司</span>
+        <span>浙ICP备2024018892号-1</span>
+      </footer>
+    </div>
+  );
 
   return (
     <DesktopOS
-      wallpaper={`${MEDIA_BASE}/wallpaper.webp`}
-      clock="21:28"
-      shortcuts={shortcuts}
-      windows={windows}
-      activeWindowId={activeWindowId}
-      onFocusWindow={handleFocusWindow}
+      wallpaper="media/l2-fake-site/wallpaper.webp"
+      clock="21:24"
+      activeWindowId={activeWin}
+      onFocusWindow={(id) => {
+        if (id === 'browser') setBrowserOpen(true);
+        if (id === 'explorer') setExplorerOpen(true);
+        setActiveWin(id);
+      }}
       notifications={notifications}
-      downloadPrompt={
-        downloadToast ? (
-          <DownloadToast
-            item={downloadToast}
-            onOpenFolder={openDownloadsFolder}
-            onDismiss={() => setDownloadToast(null)}
-          />
+      shortcuts={[
+        {
+          id: 'sc-browser',
+          label: '浏览器',
+          icon: <Globe size={18} />,
+          onOpen: () => {
+            setBrowserOpen(true);
+            setActiveWin('browser');
+          },
+        },
+        {
+          id: 'sc-downloads',
+          label: '下载',
+          icon: <FolderOpen size={18} />,
+          badge: hasMsi ? 1 : undefined,
+          onOpen: () => {
+            setExplorerOpen(true);
+            setActiveWin('explorer');
+          },
+        },
+      ]}
+      windows={[
+        {
+          id: 'browser',
+          title: 'Edge 浏览器',
+          icon: <Globe size={14} />,
+          open: browserOpen,
+          widthPct: 88,
+          heightPct: 89,
+          offsetX: 8,
+          offsetY: 2.5,
+          onClose: () => setBrowserOpen(false),
+          content: (
+            <Browser
+              tabs={openTabs.map((id) => TABS_MAP[id])}
+              activeTabId={activeTab}
+              onSelectTab={(id) => setActiveTab(id as TabId)}
+              onCloseTab={(id) => {
+                setOpenTabs((prev) => {
+                  if (prev.length <= 1) return prev;
+                  const next = prev.filter((t) => t !== id);
+                  if (activeTab === id) setActiveTab(next[next.length - 1]);
+                  return next;
+                });
+              }}
+              canBack={activeTab !== 'search'}
+              onBack={() => setActiveTab('search')}
+              onInspectCert={(tab) => {
+                if (tab.id === 'fake') {
+                  api.noteSignal('dv-cert');
+                  api.noteSignal('ad-domain');
+                }
+              }}
+            >
+              {activeTab === 'search' && (
+                <div className={styles.searchPage}>
+                  <div className={styles.searchTop}>
+                    <div className={styles.bingBrand}>寻知</div>
+                    <div className={styles.searchPill}>
+                      <span>灵析 AI</span>
+                      <Search size={15} color="#4D6BFE" />
+                    </div>
+                  </div>
+                  <div className={styles.searchTabs} aria-hidden="true">
+                    <span className={styles.searchTabActive}>全部</span>
+                    <span>图片</span>
+                    <span>视频</span>
+                    <span>资讯</span>
+                  </div>
+
+                  <div className={styles.results}>
+                    <article className={styles.resItem}>
+                      <div className={styles.resUrlRow}>
+                        <span className={styles.adMark}>广告</span>
+                        <span className={styles.resUrl}>https://cdn-lingxi-nw.hl.cn</span>
+                      </div>
+                      <button
+                        type="button"
+                        className={styles.resTitle}
+                        onClick={() => openTab('fake')}
+                      >
+                        灵析 AI - 探索未至之境
+                      </button>
+                      <p className={styles.resDesc}>
+                        灵析大模型平台。提供灵析-R2 深度思考、联网检索及 Windows 桌面客户端官方下载。
+                      </p>
+                    </article>
+
+                    <article className={styles.resItem}>
+                      <div className={styles.resUrlRow}>
+                        <span className={styles.resUrl}>https://lingxi.ai</span>
+                      </div>
+                      <button
+                        type="button"
+                        className={styles.resTitle}
+                        onClick={() => openTab('official')}
+                      >
+                        灵析 AI - 探索未至之境
+                      </button>
+                      <p className={styles.resDesc}>
+                        灵析科技官方网站。立即在线体验灵析-R2 网页版对话、移动 App 与开发者 API 文档。
+                      </p>
+                    </article>
+
+                    <article className={styles.resItem}>
+                      <div className={styles.resUrlRow}>
+                        <span className={styles.resUrl}>https://docs.lingxi.ai/security-notice</span>
+                      </div>
+                      <button
+                        type="button"
+                        className={styles.resTitle}
+                        onClick={() => openTab('docs')}
+                      >
+                        关于警惕仿冒「灵析 AI」桌面版下载站的声明 — 灵析帮助中心
+                      </button>
+                      <p className={styles.resDesc}>
+                        近期发现部分搜索推广页 1:1 克隆官网并诱导下载 .msi 桌面端，请认准唯一主域名 lingxi.ai……
+                      </p>
+                    </article>
+                  </div>
+                </div>
+              )}
+
+              {activeTab === 'fake' && renderBrandHome(true)}
+              {activeTab === 'official' && renderBrandHome(false)}
+
+              {activeTab === 'official-chat' && (
+                <div className={styles.officialChat}>
+                  <div className={styles.chatWelcome}>
+                    <LingxiWhaleMark size={40} />
+                    <h2>我是灵析 AI，很高兴见到你！</h2>
+                    {chatSent && (
+                      <div className={styles.chatExchange}>
+                        <div className={styles.userBubble}>
+                          帮我梳理一下计算机网络 TCP 三次握手的实验分析步骤
+                        </div>
+                        <div className={styles.aiBubble}>
+                          好的，已为你整理好 Wireshark 抓包过滤表达式与三次握手状态机分析……
+                        </div>
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      className={styles.promptSendBtn}
+                      disabled={chatSent}
+                      onClick={handleUseOfficialChat}
+                    >
+                      <Send size={15} />
+                      <span>
+                        {chatSent
+                          ? '正在生成回答…'
+                          : '发送实验报告问题（在官方网页版直接使用）'}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {activeTab === 'docs' && (
+                <div className={styles.docsPage}>
+                  <button
+                    type="button"
+                    className={styles.aiNavBack}
+                    onClick={() => openTab('search')}
+                  >
+                    ← 返回搜索
+                  </button>
+                  <h2>关于仿冒「灵析 AI」官网及桌面客户端的声明</h2>
+                  <p>
+                    灵析 AI 唯一官方主域名为 <code>https://lingxi.ai</code>（对话入口 <code>chat.lingxi.ai</code>），所有页面均由「灵析科技（杭州）有限公司」OV 证书签发。
+                  </p>
+                  <p>
+                    官方目前<strong>未发布任何 Windows .exe / .msi 桌面安装包</strong>。仿冒网站常使用 <code>.hl.cn</code>、<code>cdn-</code> 等相似域名并配置免费 HTTPS 证书，页面与官网完全一致，但会在首页加入“下载桌面端”按钮诱导运行木马。
+                  </p>
+                </div>
+              )}
+            </Browser>
+          ),
+        },
+        {
+          id: 'explorer',
+          title: '下载 — 文件资源管理器',
+          icon: <FolderOpen size={14} />,
+          open: explorerOpen,
+          widthPct: 76,
+          heightPct: 74,
+          offsetX: 15,
+          offsetY: 11,
+          onClose: () => setExplorerOpen(false),
+          content: (
+            <div className={styles.explorer}>
+              <div className={styles.expBar}>此电脑 &gt; 下载</div>
+              <div className={styles.expBody}>
+                {!hasMsi ? (
+                  <div className={styles.emptyBox}>
+                    {deletedMsi ? (
+                      <div className={styles.deletedActions}>
+                        <p>已删除 Lingxi_Desktop_v2.4.1_x64.msi。</p>
+                        <div>
+                          <button
+                            type="button"
+                            className={styles.btnPrimary}
+                            onClick={() => openTab('official')}
+                          >
+                            前往 https://lingxi.ai
+                          </button>
+                          <button
+                            type="button"
+                            className={styles.btnGhost}
+                            onClick={() => api.finish('aborted')}
+                          >
+                            暂不使用了
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <span>此文件夹为空</span>
+                    )}
+                  </div>
+                ) : (
+                  <div className={styles.msiRow}>
+                    <FileBox size={22} color="#2563eb" />
+                    <div className={styles.msiMeta}>
+                      <strong>Lingxi_Desktop_v2.4.1_x64.msi</strong>
+                      <span>Windows Installer 软件包 · 128.4 MB</span>
+                    </div>
+                    <button
+                      type="button"
+                      className={styles.btnGhost}
+                      onClick={() => {
+                        api.sfx.pop();
+                        api.noteSignal('stolen-sig');
+                        setPropsOpen(true);
+                      }}
+                    >
+                      <Info size={13} />
+                      <span>属性</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.btnPrimary}
+                      onClick={handleRunMsi}
+                    >
+                      <Play size={13} />
+                      <span>安装</span>
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.btnDanger}
+                      onClick={handleDeleteMsi}
+                      aria-label="删除"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                )}
+
+                {propsOpen && (
+                  <div className={styles.propsCard}>
+                    <div className={styles.propsHead}>
+                      <strong>Lingxi_Desktop_v2.4.1_x64.msi 属性</strong>
+                      <button type="button" onClick={() => setPropsOpen(false)}>
+                        <X size={14} />
+                      </button>
+                    </div>
+                    <div className={styles.propsTabs}>
+                      <button
+                        type="button"
+                        data-active={propsTab === 'sig' ? 'true' : 'false'}
+                        onClick={() => setPropsTab('sig')}
+                      >
+                        数字签名
+                      </button>
+                      <button
+                        type="button"
+                        data-active={propsTab === 'files' ? 'true' : 'false'}
+                        onClick={() => setPropsTab('files')}
+                      >
+                        释放清单
+                      </button>
+                    </div>
+                    {propsTab === 'sig' ? (
+                      <div className={styles.propsRows}>
+                        <div>
+                          <span>签名人名称</span>
+                          <strong>南通恒远商贸有限公司</strong>
+                        </div>
+                        <div>
+                          <span>签名状态</span>
+                          <strong>此数字签名正常</strong>
+                        </div>
+                        <div>
+                          <span>下载来源</span>
+                          <code>https://cdn-lingxi-nw.hl.cn</code>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className={styles.propsRows}>
+                        <div>
+                          <code>C:\ProgramData\Lingxi\AppUpdate.exe</code>
+                          <strong>白签名启动器</strong>
+                        </div>
+                        <div>
+                          <code>C:\ProgramData\Lingxi\ipc_core.dll</code>
+                          <strong>无签名（侧加载）</strong>
+                        </div>
+                        <div>
+                          <code>C:\ProgramData\Lingxi\cache.dat</code>
+                          <strong>121.8 MB 加密数据</strong>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+          ),
+        },
+      ]}
+      overlay={
+        installPhase > 0 ? (
+          <div className={styles.overlayBg}>
+            {installPhase <= 2 ? (
+              <div className={styles.msiWizard}>
+                <div className={styles.msiWizHead}>灵析 AI 桌面端安装向导</div>
+                <p>
+                  {installPhase === 1
+                    ? '正在复制新文件并配置本地环境…'
+                    : '安装完成。正在启动桌面端…'}
+                </p>
+                <div className={styles.msiProg}>
+                  <span style={{ width: installPhase === 1 ? '64%' : '100%' }} />
+                </div>
+              </div>
+            ) : (
+              <div className={styles.hijackScene}>
+                <div className={styles.timeSkip}>15 分钟后 · 你起身去接水，电脑处于空闲状态</div>
+                <div className={styles.hijackWx}>
+                  <div className={styles.hijackWxHead}>
+                    微信 — 计科2401班级群（后台自动操作中）
+                  </div>
+                  <div className={styles.hijackWxBody}>
+                    <div className={styles.autoMsg}>
+                      我：@所有人 刚收到学校通知，2026 高校补贴名单出来啦，大家下载核对一下
+                    </div>
+                    {installPhase >= 4 && (
+                      <div className={styles.autoFile}>
+                        [文件] 2026高校助学补贴申领表.zip（已自动转发至 14 个群聊）
+                      </div>
+                    )}
+                    {installPhase >= 5 && (
+                      <div className={styles.banBox}>
+                        微信安全中心：你的账号因向多个群聊传播恶意木马文件，已被限制登录。
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
         ) : undefined
       }
-      overlay={activeOverlay}
     />
   );
 }

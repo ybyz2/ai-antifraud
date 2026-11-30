@@ -83,6 +83,7 @@ async function generateSpeech(mmxPath, item, outAbs, dryRun) {
     ];
     if (item.model) args.push('--model', String(item.model));
     if (item.speed !== undefined) args.push('--speed', String(item.speed));
+    if (item.pitch !== undefined) args.push('--pitch', String(item.pitch));
     if (item.emotion) args.push('--emotion', String(item.emotion));
     if (item.language) args.push('--language', String(item.language));
     runMmx(mmxPath, args);

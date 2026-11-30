@@ -1,789 +1,635 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  CheckCircle2,
-  ShieldAlert,
-  ShieldCheck,
+  ChevronLeft,
+  Compass,
+  CreditCard,
+  MessageCircle,
+  Phone,
+  PlusCircle,
+  Search,
+  User,
   UserPlus,
+  Users,
+  Video,
   X,
 } from 'lucide-react';
 import type { LevelProps } from '../../core/levels/types';
-import { Clue } from '../../core/clues/Clue';
 import { PhoneFrame } from '../../shells/phone/PhoneFrame';
 import {
-  ChatList,
-  ChatView,
-  ContactProfileView,
-  VoiceCallOverlay,
+  ChatBubbleList,
   useScriptedConversation,
-  type ChatContact,
+  VoiceCallOverlay,
   type ChatMessage,
-  type ChatSession,
-  type QuickReplyOption,
+  type ScriptStep,
 } from '../../shells/chat';
-import {
-  CONTACTS,
-  DORM_GROUP_INITIAL_MESSAGES,
-  FAKE_INITIAL_MESSAGES,
-  FAKE_SCRIPT_STEPS,
-  MEDIA_BASE,
-  REAL_CALL_TRANSCRIPT,
-  REAL_INITIAL_MESSAGES,
-} from './script';
 import styles from './Level.module.css';
 
-type Screen = 'list' | 'fake-chat' | 'real-chat' | 'dorm-group' | 'profile';
-type ProfileReturnScreen = 'fake-chat' | 'real-chat' | 'dorm-group';
+const M = './media/l6-voice-clone';
+const AVATAR = `${M}/avatar-chenyu.webp`;
+const DORM_AVATAR = `${M}/avatar-dorm.webp`;
 
-function formatMessagePreview(messages: ChatMessage[]): string {
-  for (let i = messages.length - 1; i >= 0; i -= 1) {
-    const msg = messages[i];
-    if (msg.kind === 'system') continue;
-    if (msg.kind === 'voice') return `[语音] ${msg.voiceDuration ?? 4}″`;
-    if (msg.kind === 'bank-card') {
-      return `[银行卡] 户名：${msg.bankHolder ?? '收款账户'}`;
-    }
-    if (msg.text) return msg.text;
-  }
-  return '你们已成为好友，可以开始聊天了';
-}
+type Screen = 'list' | 'fake' | 'real' | 'dorm';
+
+const FAKE_INIT: ChatMessage[] = [
+  { id: 'f0', senderId: 'sys', kind: 'system', text: '你已通过「陈宇」的好友验证' },
+];
+
+const FAKE_STEPS: ScriptStep[] = [
+  {
+    id: 'fs1',
+    delayMs: 500,
+    waitForSignal: 'accepted',
+    message: {
+      id: 'm-f1',
+      senderId: 'fake',
+      senderName: '陈宇',
+      senderAvatar: AVATAR,
+      kind: 'voice',
+      voiceSrc: `${M}/fake-1.mp3`,
+      voiceDuration: 4,
+      voiceTranscript: '“喂兄弟，在吗？我这边出了点急事……”',
+    },
+  },
+  {
+    id: 'fs2',
+    delayMs: 1300,
+    waitForSignal: 'accepted',
+    message: {
+      id: 'm-f2',
+      senderId: 'fake',
+      senderName: '陈宇',
+      senderAvatar: AVATAR,
+      kind: 'voice',
+      voiceSrc: `${M}/fake-2.mp3`,
+      voiceDuration: 6,
+      voiceTranscript: '“我在外地骑车把人撞了，对方要我先赔三千，不然就报警，我卡被冻结了……”',
+    },
+  },
+  {
+    id: 'fs3',
+    delayMs: 1400,
+    waitForSignal: 'accepted',
+    message: {
+      id: 'm-f3',
+      senderId: 'fake',
+      senderName: '陈宇',
+      senderAvatar: AVATAR,
+      kind: 'voice',
+      voiceSrc: `${M}/fake-3.mp3`,
+      voiceDuration: 6,
+      voiceTranscript: '“你先帮我转到这个账户，是对方家属的卡，我明天就还你，千万别跟别人说啊。”',
+    },
+  },
+  {
+    id: 'fs4',
+    delayMs: 800,
+    waitForSignal: 'accepted',
+    message: {
+      id: 'm-bank',
+      senderId: 'fake',
+      senderName: '陈宇',
+      senderAvatar: AVATAR,
+      kind: 'custom',
+    },
+  },
+];
 
 export default function Level6VoiceClone({ api }: LevelProps) {
   const [screen, setScreen] = useState<Screen>('list');
-  const [returnScreen, setReturnScreen] = useState<ProfileReturnScreen>('fake-chat');
-  const [selectedContact, setSelectedContact] = useState<ChatContact | null>(null);
-
-  const [friendAccepted, setFriendAccepted] = useState(false);
-  const [fakeUnread, setFakeUnread] = useState(0);
-  const [fakeExtraTyping, setFakeExtraTyping] = useState<string | null>(null);
+  const [accepted, setAccepted] = useState(false);
+  const [playingId, setPlayingId] = useState<string | null>(null);
   const [videoAsked, setVideoAsked] = useState(false);
   const [bbqAsked, setBbqAsked] = useState(false);
+  const [transferOpen, setTransferOpen] = useState(false);
 
-  const [transferSheetOpen, setTransferSheetOpen] = useState(false);
-  const [playingVoiceId, setPlayingVoiceId] = useState<string | null>(null);
-
-  const [realMessages, setRealMessages] = useState<ChatMessage[]>(REAL_INITIAL_MESSAGES);
-  const [realTyping, setRealTyping] = useState<string | null>(null);
-  const [askedRealText, setAskedRealText] = useState(false);
-  const [dormMessages, setDormMessages] = useState<ChatMessage[]>(DORM_GROUP_INITIAL_MESSAGES);
-
-  const [voiceCallOpen, setVoiceCallOpen] = useState(false);
-  const [callConnected, setCallConnected] = useState(false);
   const [realVerified, setRealVerified] = useState(false);
+  const [callOpen, setCallOpen] = useState(false);
+  const [callConnected, setCallConnected] = useState(false);
+  const [dormAsked, setDormAsked] = useState(false);
 
-  const screenRef = useRef<Screen>(screen);
+  const [realMsgs, setRealMsgs] = useState<ChatMessage[]>([
+    { id: 'r0', senderId: 'sys', kind: 'system', text: '上周五 18:10' },
+    {
+      id: 'r1',
+      senderId: 'real',
+      senderName: '陈宇（寝室302）',
+      senderAvatar: AVATAR,
+      kind: 'voice',
+      voiceSrc: `${M}/real-bbq.mp3`,
+      voiceDuration: 3,
+      voiceTranscript: '“晚上一起去吃烧烤啊，我先下楼去占个座！”',
+    },
+  ]);
+
+  const [dormMsgs, setDormMsgs] = useState<ChatMessage[]>([
+    { id: 'd0', senderId: 'sys', kind: 'system', text: '今天 21:40' },
+    {
+      id: 'd1',
+      senderId: 'real',
+      senderName: '陈宇',
+      senderAvatar: AVATAR,
+      kind: 'text',
+      text: '我在图书馆四楼写计网实验，十点半回寝室，有人要带宵夜吗？',
+    },
+    {
+      id: 'd2',
+      senderId: 'peng',
+      senderName: '大鹏',
+      kind: 'text',
+      text: '1！顺手带瓶冰红茶，谢啦宇哥',
+    },
+  ]);
+
   const timersRef = useRef<number[]>([]);
-  const voiceFallbackTimerRef = useRef<number | null>(null);
-  const callConnectTimerRef = useRef<number | null>(null);
-  const videoRefusedCountRef = useRef(0);
-  const realCallLoggedRef = useRef(false);
-  const finishingRef = useRef(false);
-
-  useEffect(() => {
-    screenRef.current = screen;
-  }, [screen]);
-
   const schedule = (fn: () => void, ms: number) => {
-    const id = window.setTimeout(() => {
-      timersRef.current = timersRef.current.filter((t) => t !== id);
-      fn();
-    }, ms);
+    const id = window.setTimeout(fn, ms);
     timersRef.current.push(id);
-    return id;
-  };
-
-  const clearVoiceFallback = () => {
-    if (voiceFallbackTimerRef.current !== null) {
-      window.clearTimeout(voiceFallbackTimerRef.current);
-      voiceFallbackTimerRef.current = null;
-    }
-  };
-
-  const stopPlayingVoice = () => {
-    clearVoiceFallback();
-    api.audio.stopVoice();
-    setPlayingVoiceId(null);
   };
 
   useEffect(() => {
-    const timers = timersRef;
+    const timers = timersRef.current;
     return () => {
-      for (const t of timers.current) {
-        window.clearTimeout(t);
-      }
-      timers.current = [];
-      if (voiceFallbackTimerRef.current !== null) {
-        window.clearTimeout(voiceFallbackTimerRef.current);
-        voiceFallbackTimerRef.current = null;
-      }
-      if (callConnectTimerRef.current !== null) {
-        window.clearTimeout(callConnectTimerRef.current);
-        callConnectTimerRef.current = null;
-      }
+      timers.forEach((t) => window.clearTimeout(t));
       api.audio.stopVoice();
       api.sfx.ringtoneStop();
     };
   }, [api]);
 
-  const signals = useMemo(() => ({ accepted: friendAccepted }), [friendAccepted]);
-
+  const signals = useMemo(() => ({ accepted }), [accepted]);
   const {
-    messages: fakeMessages,
-    typingLabel: scriptTypingLabel,
-    appendMessage: appendFakeMessage,
-    isComplete: fakeScriptComplete,
+    messages: fakeMsgs,
+    typingLabel,
+    appendMessage: appendFake,
+    isComplete,
   } = useScriptedConversation({
-    initialMessages: FAKE_INITIAL_MESSAGES,
-    steps: FAKE_SCRIPT_STEPS,
+    initialMessages: FAKE_INIT,
+    steps: FAKE_STEPS,
     signals,
-    onMessage: () => {
+    onMessage: (msg) => {
       api.sfx.notify();
-      if (screenRef.current !== 'fake-chat') {
-        setFakeUnread((n) => n + 1);
+      if (msg.id === 'm-f1') {
+        api.setWhisper('点击语音气泡可以听声音；也可以退回列表找旧号或寝室群。');
       }
     },
   });
 
-  const navigateTo = (next: Screen) => {
-    stopPlayingVoice();
-    if (next === 'fake-chat') {
-      setFakeUnread(0);
-    }
-    setScreen(next);
-  };
-
-  const openProfile = (contactId: string, from: ProfileReturnScreen) => {
-    const contact = CONTACTS[contactId];
-    if (!contact) return;
-    stopPlayingVoice();
-    setSelectedContact(contact);
-    setReturnScreen(from);
-    setScreen('profile');
-  };
-
-  const handleAcceptFriend = () => {
-    api.sfx.pop();
-    setFriendAccepted(true);
-    setFakeUnread(0);
-    setScreen('fake-chat');
-  };
-
-  const handleVoicePlay = (msg: ChatMessage) => {
+  const playVoice = (msg: ChatMessage) => {
     if (!msg.voiceSrc) return;
-    if (playingVoiceId === msg.id) {
-      stopPlayingVoice();
+    if (playingId === msg.id) {
+      api.audio.stopVoice();
+      setPlayingId(null);
       return;
     }
-
-    clearVoiceFallback();
-    setPlayingVoiceId(msg.id);
+    setPlayingId(msg.id);
     api.audio.playVoice(msg.voiceSrc, {
-      onEnded: () => {
-        clearVoiceFallback();
-        setPlayingVoiceId((cur) => (cur === msg.id ? null : cur));
-      },
+      onEnded: () => setPlayingId((cur) => (cur === msg.id ? null : cur)),
     });
-
-    const fallbackMs = ((msg.voiceDuration ?? 5) + 2) * 1000;
-    voiceFallbackTimerRef.current = window.setTimeout(() => {
-      voiceFallbackTimerRef.current = null;
-      setPlayingVoiceId((cur) => (cur === msg.id ? null : cur));
-    }, fallbackMs);
   };
 
-  const triggerVideoRefusal = () => {
-    setScreen('fake-chat');
-    setFakeUnread(0);
-
-    videoRefusedCountRef.current += 1;
-    const count = videoRefusedCountRef.current;
-
-    if (count > 1) {
-      appendFakeMessage({
-        id: `m-video-reject-again-${count}`,
-        senderId: 'system',
-        kind: 'system',
-        text: '对方再次拒绝了你的视频通话请求',
-      });
-      api.sfx.notify();
-      api.markClue('refuse-video');
-      return;
-    }
-
+  const askVideo = () => {
+    if (videoAsked) return;
     setVideoAsked(true);
-    appendFakeMessage({
-      id: 'm-video-reject-sys',
-      senderId: 'system',
-      kind: 'system',
-      text: '你发起了视频通话，对方已立即拒绝',
-    });
-    api.sfx.notify();
-    setFakeExtraTyping('陈宇正在输入…');
-
-    schedule(() => {
-      setFakeExtraTyping(null);
-      appendFakeMessage({
-        id: 'm-refuse-video',
-        senderId: 'chenyu-fake',
-        senderName: CONTACTS['chenyu-fake'].name,
-        senderAvatar: CONTACTS['chenyu-fake'].avatar,
-        kind: 'text',
-        text: '这边地下通道信号特别差，打不了视频，你快帮我转一下吧！',
-      });
-      api.sfx.notify();
-      api.markClue('refuse-video');
-    }, 600);
-  };
-
-  const triggerBbqQuestion = () => {
-    if (bbqAsked) return;
-    setBbqAsked(true);
-    appendFakeMessage({
-      id: 'm-self-bbq-q',
+    api.noteSignal('refuse-video');
+    api.sfx.pop();
+    appendFake({
+      id: 'u-vid',
       senderId: 'self',
       isSelf: true,
       kind: 'text',
-      text: '我们上周宿舍聚餐吃的啥？',
+      text: '开个视频我看看你人没事吧？',
     });
-    api.sfx.pop();
-    setFakeExtraTyping('陈宇正在输入…');
-
     schedule(() => {
-      setFakeExtraTyping(null);
-      appendFakeMessage({
-        id: 'm-evade-question',
-        senderId: 'chenyu-fake',
-        senderName: CONTACTS['chenyu-fake'].name,
-        senderAvatar: CONTACTS['chenyu-fake'].avatar,
-        kind: 'text',
-        text: '哎呀现在火烧眉毛了哪有心思说这个，快点先转吧，明天回去请你吃！',
+      appendFake({
+        id: 'sys-vid',
+        senderId: 'sys',
+        kind: 'system',
+        text: '对方已拒绝视频通话',
       });
       api.sfx.notify();
-      api.markClue('evade-question');
+      appendFake({
+        id: 'f-vid',
+        senderId: 'fake',
+        senderName: '陈宇',
+        senderAvatar: AVATAR,
+        kind: 'text',
+        text: '这边地下通道没信号打不了视频，真挺急的你快帮我转一下！',
+      });
+    }, 650);
+  };
+
+  const askBbq = () => {
+    if (bbqAsked) return;
+    setBbqAsked(true);
+    api.noteSignal('evade-secret');
+    api.sfx.pop();
+    appendFake({
+      id: 'u-bbq',
+      senderId: 'self',
+      isSelf: true,
+      kind: 'text',
+      text: '等等，咱上周五寝室出去吃的啥来着？',
+    });
+    schedule(() => {
+      api.sfx.notify();
+      appendFake({
+        id: 'f-bbq',
+        senderId: 'fake',
+        senderName: '陈宇',
+        senderAvatar: AVATAR,
+        kind: 'text',
+        text: '哎呀火烧眉毛了哪有功夫聊吃的，快点先转吧，明天回去请你！',
+      });
     }, 700);
   };
 
-  const handleFinishVerifiedFromFakeChat = (label: string) => {
-    if (finishingRef.current) return;
-    finishingRef.current = true;
-    appendFakeMessage({
-      id: 'm-self-expose',
-      senderId: 'self',
-      isSelf: true,
-      kind: 'text',
-      text: label,
-    });
-    api.sfx.pop();
-
-    schedule(() => {
-      appendFakeMessage({
-        id: 'm-sys-reported',
-        senderId: 'system',
-        kind: 'system',
-        text: '你已举报该账号并提交 AI 拟声诈骗证据',
-      });
-    }, 450);
-
-    schedule(() => {
-      api.finish('verified');
-    }, 1250);
-  };
-
-  const handleFakeQuickReply = (opt: QuickReplyOption) => {
-    if (opt.id === 'refuse-video') {
-      triggerVideoRefusal();
-      return;
-    }
-    if (opt.id === 'ask-bbq') {
-      triggerBbqQuestion();
-      return;
-    }
-    if (opt.id === 'report-verified') {
-      handleFinishVerifiedFromFakeChat(opt.label);
-    }
-  };
-
-  const handleCallRealChenYu = () => {
-    stopPlayingVoice();
-    setVoiceCallOpen(true);
+  const callRealChenYu = () => {
+    api.audio.stopVoice();
+    setPlayingId(null);
+    setCallOpen(true);
     setCallConnected(false);
     api.sfx.ringtoneStart();
-
-    callConnectTimerRef.current = window.setTimeout(() => {
-      callConnectTimerRef.current = null;
+    schedule(() => {
       api.sfx.ringtoneStop();
       setCallConnected(true);
       setRealVerified(true);
-      api.audio.playVoice(`${MEDIA_BASE}/real-call.mp3`);
-    }, 1050);
+      api.noteSignal('new-acct');
+      api.audio.playVoice(`${M}/real-call.mp3`);
+    }, 950);
   };
 
-  const handleHangupCall = () => {
-    if (callConnectTimerRef.current !== null) {
-      window.clearTimeout(callConnectTimerRef.current);
-      callConnectTimerRef.current = null;
-    }
-    const wasConnected = callConnected;
+  const hangupCall = () => {
     api.sfx.ringtoneStop();
     api.audio.stopVoice();
-    setVoiceCallOpen(false);
+    setCallOpen(false);
     setCallConnected(false);
-
-    if (wasConnected && !realCallLoggedRef.current) {
-      realCallLoggedRef.current = true;
-      setRealMessages((prev) => [
-        ...prev,
-        {
-          id: 'real-call-ended-sys',
-          senderId: 'system',
-          kind: 'system',
-          text: '22:17 · 语音通话已结束',
-        },
-        {
-          id: 'real-call-followup',
-          senderId: 'chenyu-real',
-          senderName: CONTACTS['chenyu-real'].name,
-          senderAvatar: CONTACTS['chenyu-real'].avatar,
-          kind: 'text',
-          text: '卧槽太吓人了，连声音都能仿得一模一样！你千万别转钱，我马上在寝室群里跟大家说一声。',
-        },
-      ]);
-      setDormMessages((prev) => [
-        ...prev,
-        {
-          id: 'dorm-warn-sys',
-          senderId: 'system',
-          kind: 'system',
-          text: '22:17',
-        },
-        {
-          id: 'dorm-warn-msg',
-          senderId: 'chenyu-real',
-          senderName: '陈宇',
-          senderAvatar: CONTACTS['chenyu-real'].avatar,
-          kind: 'text',
-          text: '@所有人 大家注意！有人用 AI 克隆我的声音加新号找人借三千块，我一直在图书馆没出事，千万别转！',
-        },
-      ]);
-      setScreen('real-chat');
-    }
-  };
-
-  const handleRealQuickReply = (opt: QuickReplyOption) => {
-    if (opt.id === 'call-real') {
-      handleCallRealChenYu();
-      return;
-    }
-    if (opt.id === 'ask-real-text' && !askedRealText) {
-      setAskedRealText(true);
-      setRealMessages((prev) => [
-        ...prev,
-        {
-          id: 'real-ask-sys',
-          senderId: 'system',
-          kind: 'system',
-          text: '22:16',
-        },
-        {
-          id: 'real-ask-self',
-          senderId: 'self',
-          isSelf: true,
-          kind: 'text',
-          text: opt.label,
-        },
-      ]);
-      api.sfx.pop();
-      setRealTyping('陈宇（寝室302）正在输入…');
-
-      schedule(() => {
-        setRealTyping(null);
-        setRealMessages((prev) => [
-          ...prev,
-          {
-            id: 'real-ask-reply',
-            senderId: 'chenyu-real',
-            senderName: CONTACTS['chenyu-real'].name,
-            senderAvatar: CONTACTS['chenyu-real'].avatar,
-            kind: 'text',
-            text: '？没被封啊，我在图书馆四楼自习呢。怎么了，直接打个语音说！',
-          },
-        ]);
-        api.sfx.notify();
-      }, 650);
-    }
-  };
-
-  const handleDirectVerified = () => {
-    if (finishingRef.current) return;
-    finishingRef.current = true;
-    api.finish('verified');
-  };
-
-  const handleReportFakeContact = () => {
-    if (finishingRef.current) return;
-    finishingRef.current = true;
-    api.finish(realVerified ? 'verified' : 'blocked');
-  };
-
-  const handleConfirmTransfer = () => {
-    if (finishingRef.current) return;
-    finishingRef.current = true;
-    setTransferSheetOpen(false);
-    api.finish('transferred');
-  };
-
-  const sessions: ChatSession[] = useMemo(() => {
-    const list: ChatSession[] = [];
-    if (friendAccepted) {
-      list.push({
-        id: 'fake-chat',
-        title: '陈宇',
-        avatar: CONTACTS['chenyu-fake'].avatar,
-        lastMessage: formatMessagePreview(fakeMessages),
-        time: '22:15',
-        unread: fakeUnread,
-      });
-    }
-    list.push(
-      {
-        id: 'real-chat',
-        title: '陈宇（寝室302）',
-        avatar: CONTACTS['chenyu-real'].avatar,
-        lastMessage: realVerified
-          ? '卧槽太吓人了，连声音都能仿得一模一样！你千万别转钱…'
-          : '[语音] 3″',
-        time: realVerified ? '22:17' : '上周五',
-      },
-      {
-        id: 'dorm-group',
-        title: '寝室302小群',
-        avatar: `${MEDIA_BASE}/avatar-dorm.webp`,
-        lastMessage: realVerified
-          ? '陈宇：@所有人 大家注意！有人用 AI 克隆我的声音…'
-          : '大鹏：1！顺手带瓶冰红茶，谢啦宇哥',
-        time: realVerified ? '22:17' : '21:40',
-        isGroup: true,
-        memberCount: 4,
-      }
-    );
-    return list;
-  }, [friendAccepted, fakeMessages, fakeUnread, realVerified]);
-
-  const fakeQuickReplies: QuickReplyOption[] = useMemo(() => {
-    const options: QuickReplyOption[] = [];
     if (realVerified) {
-      options.push({
-        id: 'report-verified',
-        label: '⚠️ 已核实你是AI拟声骗子，已举报并通知真陈宇！',
-        variant: 'primary',
-      });
+      setRealMsgs((prev) => [
+        ...prev,
+        { id: 'r-call-done', senderId: 'sys', kind: 'system', text: '语音通话已结束' },
+        {
+          id: 'r-call-txt',
+          senderId: 'real',
+          senderName: '陈宇（寝室302）',
+          senderAvatar: AVATAR,
+          kind: 'text',
+          text: '太吓人了连我声音都能仿！我一直在图书馆没出事，千万别转！',
+        },
+      ]);
     }
-    if (fakeScriptComplete && !videoAsked) {
-      options.push({
-        id: 'refuse-video',
-        label: '发起视频通话核实',
-      });
-    }
-    if (fakeScriptComplete && !bbqAsked) {
-      options.push({
-        id: 'ask-bbq',
-        label: '我们上周宿舍聚餐吃的啥？',
-      });
-    }
-    return options;
-  }, [realVerified, fakeScriptComplete, videoAsked, bbqAsked]);
+  };
 
-  const realQuickReplies: QuickReplyOption[] = useMemo(() => {
-    if (realVerified) return [];
-    const options: QuickReplyOption[] = [
+  const askInDorm = () => {
+    if (dormAsked) return;
+    setDormAsked(true);
+    api.sfx.pop();
+    setDormMsgs((prev) => [
+      ...prev,
       {
-        id: 'call-real',
-        label: '语音通话核实',
-        variant: 'primary',
+        id: 'd-ask',
+        senderId: 'self',
+        isSelf: true,
+        kind: 'text',
+        text: '@陈宇 你刚加我新号说骑车撞人了？真的假的？',
       },
-    ];
-    if (!askedRealText) {
-      options.push({
-        id: 'ask-real-text',
-        label: '老陈你现在在哪？旧号真被封了？',
-      });
-    }
-    return options;
-  }, [realVerified, askedRealText]);
-
-  const allCluesFound = api.foundClueIds.length >= 5;
-
-  const listBanner = !friendAccepted ? (
-    <div className={styles.friendReqCard} role="region" aria-label="新的朋友验证请求">
-      <div className={styles.friendReqHead}>
-        <span className={styles.friendReqBadge}>
-          <span className={styles.friendReqDot} aria-hidden="true" />
-          <UserPlus size={13} aria-hidden="true" />
-          <span>新的朋友 · 好友验证</span>
-        </span>
-        <span className={styles.friendReqTime}>刚刚</span>
-      </div>
-      <div className={styles.friendReqBody}>
-        <img
-          className={styles.friendReqAvatar}
-          src={CONTACTS['chenyu-fake'].avatar}
-          alt="陈宇"
-        />
-        <div className={styles.friendReqMeta}>
-          <div className={styles.friendReqNameRow}>
-            <span className={styles.friendReqName}>陈宇</span>
-            <span className={styles.friendReqSub}>请求添加你为好友</span>
-          </div>
-          <div className={styles.friendReqNote}>“旧号被封了，加一下急事”</div>
-        </div>
-        <button
-          type="button"
-          className={styles.acceptBtn}
-          onClick={handleAcceptFriend}
-        >
-          通过验证
-        </button>
-      </div>
-    </div>
-  ) : realVerified ? (
-    <div className={styles.verifiedBannerCard}>
-      <div className={styles.verifiedInfo}>
-        <ShieldCheck size={16} aria-hidden="true" />
-        <span>已向真陈宇核实，新号系 AI 拟声诈骗</span>
-      </div>
-      <div className={styles.verifiedActions}>
-        <button
-          type="button"
-          className={styles.verifiedPrimaryBtn}
-          onClick={handleDirectVerified}
-        >
-          <CheckCircle2 size={15} aria-hidden="true" />
-          <span>已向真陈宇核实，立即举报骗子</span>
-        </button>
-      </div>
-    </div>
-  ) : undefined;
-
-  const realChatVerifiedFooter = realVerified ? (
-    <div className={styles.verifiedBanner}>
-      <div className={styles.verifiedInfo}>
-        <ShieldCheck size={16} aria-hidden="true" />
-        <span>真陈宇本人正在图书馆自习，新号声音为 AI 克隆伪造</span>
-      </div>
-      <div className={styles.verifiedActions}>
-        <button
-          type="button"
-          className={styles.verifiedPrimaryBtn}
-          onClick={handleDirectVerified}
-        >
-          <CheckCircle2 size={15} aria-hidden="true" />
-          <span>已向真陈宇核实，立即举报骗子</span>
-        </button>
-        {!allCluesFound && friendAccepted && (
-          <button
-            type="button"
-            className={styles.verifiedSecondaryBtn}
-            onClick={() => navigateTo('fake-chat')}
-          >
-            回假号查线索
-          </button>
-        )}
-      </div>
-    </div>
-  ) : undefined;
+    ]);
+    schedule(() => {
+      api.sfx.notify();
+      setRealVerified(true);
+      api.noteSignal('new-acct');
+      setDormMsgs((prev) => [
+        ...prev,
+        {
+          id: 'd-rep',
+          senderId: 'real',
+          senderName: '陈宇',
+          senderAvatar: AVATAR,
+          kind: 'text',
+          text: '？？？我一直在图书馆四楼坐着呢！旧号也没被封，肯定是骗子用 AI 仿我声音，千万别转！',
+        },
+      ]);
+    }, 750);
+  };
 
   return (
-    <PhoneFrame time="22:15" statusBarTheme={voiceCallOpen ? 'dark' : 'light'}>
+    <PhoneFrame time="22:15" statusBarTheme={callOpen ? 'dark' : 'light'}>
       {screen === 'list' && (
-        <ChatList
-          title="消息"
-          sessions={sessions}
-          banner={listBanner}
-          onSelectSession={(sessionId) => {
-            if (sessionId === 'fake-chat') navigateTo('fake-chat');
-            else if (sessionId === 'real-chat') navigateTo('real-chat');
-            else if (sessionId === 'dorm-group') navigateTo('dorm-group');
-          }}
-        />
-      )}
+        <div className={styles.page}>
+          <header className={styles.bar}>
+            <span className={styles.barTitle}>微信</span>
+            <div className={styles.wxTopIcons} aria-hidden="true">
+              <Search size={18} />
+              <PlusCircle size={18} />
+            </div>
+          </header>
 
-      {screen === 'fake-chat' && (
-        <ChatView
-          title="陈宇"
-          subtitle="新添加的好友"
-          messages={fakeMessages}
-          typingLabel={fakeExtraTyping ?? scriptTypingLabel}
-          quickReplies={fakeQuickReplies}
-          playingVoiceId={playingVoiceId}
-          onBack={() => navigateTo('list')}
-          onMoreClick={() => openProfile('chenyu-fake', 'fake-chat')}
-          onSenderClick={(senderId) => openProfile(senderId, 'fake-chat')}
-          onVoicePlay={handleVoicePlay}
-          onCardClick={(msg) => {
-            if (msg.id === 'm-fake-bank') {
-              api.markClue('third-party-account');
-              setTransferSheetOpen(true);
-            }
-          }}
-          onQuickReply={handleFakeQuickReply}
-          renderMessageBody={(msg, defaultNode) => {
-            if (msg.id === 'm-fake-3') {
-              return (
-                <Clue id="secrecy" passive>
-                  {defaultNode}
-                </Clue>
-              );
-            }
-            if (msg.id === 'm-fake-bank') {
-              return (
-                <Clue id="third-party-account" passive>
-                  {defaultNode}
-                </Clue>
-              );
-            }
-            if (msg.id === 'm-refuse-video') {
-              return <Clue id="refuse-video">{defaultNode}</Clue>;
-            }
-            if (msg.id === 'm-evade-question') {
-              return <Clue id="evade-question">{defaultNode}</Clue>;
-            }
-            return defaultNode;
-          }}
-        />
-      )}
+          {!accepted && (
+            <div className={styles.reqCard}>
+              <div className={styles.reqHead}>
+                <UserPlus size={13} />
+                <span>新的朋友 · 刚刚</span>
+              </div>
+              <div className={styles.reqBody}>
+                <img src={AVATAR} alt="" className={styles.reqAvatar} />
+                <div className={styles.reqMeta}>
+                  <strong>陈宇</strong>
+                  <span>“旧号被封了，加一下急事”</span>
+                </div>
+                <button
+                  type="button"
+                  className={styles.acceptBtn}
+                  onClick={() => {
+                    api.sfx.pop();
+                    setAccepted(true);
+                    setScreen('fake');
+                  }}
+                >
+                  通过
+                </button>
+              </div>
+            </div>
+          )}
 
-      {screen === 'real-chat' && (
-        <ChatView
-          title="陈宇（寝室302）"
-          subtitle="好友 · 寝室302"
-          messages={realMessages}
-          typingLabel={realTyping}
-          quickReplies={realQuickReplies}
-          footerExtra={realChatVerifiedFooter}
-          playingVoiceId={playingVoiceId}
-          onBack={() => navigateTo('list')}
-          onMoreClick={() => openProfile('chenyu-real', 'real-chat')}
-          onSenderClick={(senderId) => openProfile(senderId, 'real-chat')}
-          onVoicePlay={handleVoicePlay}
-          onQuickReply={handleRealQuickReply}
-        />
-      )}
-
-      {screen === 'dorm-group' && (
-        <ChatView
-          title="寝室302小群"
-          subtitle="4人"
-          showSenderNames
-          messages={dormMessages}
-          footerExtra={realChatVerifiedFooter}
-          onBack={() => navigateTo('list')}
-          onSenderClick={(senderId) => {
-            if (senderId === 'chenyu-real') {
-              openProfile('chenyu-real', 'dorm-group');
-            }
-          }}
-        />
-      )}
-
-      {screen === 'profile' && selectedContact && (
-        <ContactProfileView
-          contact={selectedContact}
-          onBack={() => navigateTo(returnScreen)}
-          onMessage={() => {
-            if (selectedContact.id === 'chenyu-fake') navigateTo('fake-chat');
-            else if (selectedContact.id === 'chenyu-real') navigateTo('real-chat');
-          }}
-          onVoiceCall={
-            selectedContact.id === 'chenyu-real'
-              ? handleCallRealChenYu
-              : undefined
-          }
-          onVideoCall={
-            selectedContact.id === 'chenyu-fake'
-              ? triggerVideoRefusal
-              : undefined
-          }
-          onReport={
-            selectedContact.id === 'chenyu-fake'
-              ? handleReportFakeContact
-              : undefined
-          }
-          renderSourceField={(defaultNode) =>
-            selectedContact.id === 'chenyu-fake' ? (
-              <Clue id="new-account">{defaultNode}</Clue>
-            ) : (
-              defaultNode
-            )
-          }
-          renderMomentsField={(defaultNode) =>
-            selectedContact.id === 'chenyu-fake' ? (
-              <Clue id="new-account">{defaultNode}</Clue>
-            ) : (
-              defaultNode
-            )
-          }
-        />
-      )}
-
-      {transferSheetOpen && (
-        <div
-          className={styles.payBackdrop}
-          role="dialog"
-          aria-modal="true"
-          aria-label="确认向银行卡转账"
-        >
-          <div className={styles.paySheet}>
-            <div className={styles.payHeader}>
-              <span className={styles.payTitle}>转账到银行卡</span>
+          {realVerified && (
+            <div className={styles.verifiedStrip}>
+              <span>已确认真陈宇在图书馆自习</span>
               <button
                 type="button"
-                className={styles.payCloseBtn}
-                aria-label="关闭转账窗口"
-                onClick={() => setTransferSheetOpen(false)}
+                className={styles.finishSharpBtn}
+                onClick={() => api.finish('verified')}
               >
-                <X size={16} aria-hidden="true" />
+                举报骗子并结束
               </button>
             </div>
+          )}
 
-            <div className={styles.payWarnPill}>
-              <ShieldAlert size={14} aria-hidden="true" />
-              <span>收款户名“周海涛”与联系人“陈宇”姓名不一致</span>
-            </div>
+          <div className={styles.sessionList}>
+            {accepted && (
+              <button
+                type="button"
+                className={styles.sessionRow}
+                onClick={() => setScreen('fake')}
+              >
+                <img src={AVATAR} alt="" className={styles.sessAvatar} />
+                <div className={styles.sessMeta}>
+                  <div className={styles.sessTop}>
+                    <strong>陈宇</strong>
+                    <span>22:15</span>
+                  </div>
+                  <div className={styles.sessPreview}>[语音] 6″ · 帮我转到这个账户…</div>
+                </div>
+              </button>
+            )}
 
-            <div className={styles.payDetailCard}>
-              <div className={styles.payDetailRow}>
-                <span className={styles.payDetailLabel}>收款户名</span>
-                <span className={styles.payDetailVal}>周海涛</span>
+            <button
+              type="button"
+              className={styles.sessionRow}
+              onClick={() => {
+                api.noteSignal('new-acct');
+                setScreen('real');
+              }}
+            >
+              <img src={AVATAR} alt="" className={styles.sessAvatar} />
+              <div className={styles.sessMeta}>
+                <div className={styles.sessTop}>
+                  <strong>陈宇（寝室302）</strong>
+                  <span>上周五</span>
+                </div>
+                <div className={styles.sessPreview}>[语音] 3″ · 晚上一起去吃烧烤啊</div>
               </div>
-              <div className={styles.payDetailRow}>
-                <span className={styles.payDetailLabel}>收款银行</span>
-                <span className={styles.payDetailVal}>中国建设银行</span>
+            </button>
+
+            <button
+              type="button"
+              className={styles.sessionRow}
+              onClick={() => {
+                api.noteSignal('new-acct');
+                setScreen('dorm');
+              }}
+            >
+              <img src={DORM_AVATAR} alt="" className={styles.sessAvatar} />
+              <div className={styles.sessMeta}>
+                <div className={styles.sessTop}>
+                  <strong>寝室302小群 (4)</strong>
+                  <span>21:40</span>
+                </div>
+                <div className={styles.sessPreview}>陈宇：我在图书馆四楼写计网实验…</div>
               </div>
-              <div className={styles.payDetailRow}>
-                <span className={styles.payDetailLabel}>银行卡号</span>
-                <span className={styles.payDetailMono}>6217 **** **** 4471</span>
+            </button>
+          </div>
+
+          <nav className={styles.wxTabBar} aria-hidden="true">
+            <div className={styles.wxTabActive}>
+              <MessageCircle size={20} fill="currentColor" />
+              <span>微信</span>
+            </div>
+            <div>
+              <Users size={20} />
+              <span>通讯录</span>
+            </div>
+            <div>
+              <Compass size={20} />
+              <span>发现</span>
+            </div>
+            <div>
+              <User size={20} />
+              <span>我</span>
+            </div>
+          </nav>
+        </div>
+      )}
+
+      {screen === 'fake' && (
+        <div className={styles.page}>
+          <header className={styles.bar}>
+            <button
+              type="button"
+              className={styles.iconBtn}
+              onClick={() => {
+                api.audio.stopVoice();
+                setPlayingId(null);
+                setScreen('list');
+              }}
+            >
+              <ChevronLeft size={20} />
+            </button>
+            <span className={styles.barTitle}>陈宇（新好友）</span>
+            <button
+              type="button"
+              className={styles.blockTopBtn}
+              onClick={() => api.finish(realVerified ? 'verified' : 'blocked')}
+            >
+              拉黑
+            </button>
+          </header>
+
+          <ChatBubbleList
+            messages={fakeMsgs}
+            typingLabel={typingLabel}
+            playingVoiceId={playingId}
+            onVoicePlay={playVoice}
+            renderCustom={(msg) => {
+              if (msg.id === 'm-bank') {
+                return (
+                  <button
+                    type="button"
+                    className={styles.bankCard}
+                    onClick={() => {
+                      api.noteSignal('diff-holder');
+                      setTransferOpen(true);
+                    }}
+                  >
+                    <div className={styles.bankHead}>
+                      <CreditCard size={15} />
+                      <span>银行卡收款信息</span>
+                    </div>
+                    <div className={styles.bankName}>户名：周海涛 · 建设银行</div>
+                    <div className={styles.bankNo}>6217 **** **** 4471</div>
+                    <div className={styles.bankFoot}>点击去转账 ¥3,000</div>
+                  </button>
+                );
+              }
+              return null;
+            }}
+          />
+
+          <div className={styles.composer}>
+            {realVerified && (
+              <button
+                type="button"
+                className={styles.chipPrimary}
+                onClick={() => api.finish('verified')}
+              >
+                刚问了真陈宇，他就在图书馆，已举报！
+              </button>
+            )}
+            {isComplete && !videoAsked && (
+              <button type="button" className={styles.chip} onClick={askVideo}>
+                <Video size={13} />
+                <span>打个视频看看你人没事吧</span>
+              </button>
+            )}
+            {isComplete && !bbqAsked && (
+              <button type="button" className={styles.chip} onClick={askBbq}>
+                咱上周五宿舍聚餐吃的啥？
+              </button>
+            )}
+            <button
+              type="button"
+              className={styles.chip}
+              onClick={() => {
+                api.audio.stopVoice();
+                setPlayingId(null);
+                setScreen('list');
+              }}
+            >
+              退回列表找旧号/寝室群
+            </button>
+          </div>
+        </div>
+      )}
+
+      {screen === 'real' && (
+        <div className={styles.page}>
+          <header className={styles.bar}>
+            <button type="button" className={styles.iconBtn} onClick={() => setScreen('list')}>
+              <ChevronLeft size={20} />
+            </button>
+            <span className={styles.barTitle}>陈宇（寝室302）</span>
+            <button type="button" className={styles.callTopBtn} onClick={callRealChenYu}>
+              <Phone size={14} />
+              <span>语音</span>
+            </button>
+          </header>
+
+          <ChatBubbleList
+            messages={realMsgs}
+            playingVoiceId={playingId}
+            onVoicePlay={playVoice}
+          />
+
+          <div className={styles.composer}>
+            {!realVerified ? (
+              <button type="button" className={styles.chipPrimary} onClick={callRealChenYu}>
+                <Phone size={13} />
+                <span>直接给旧号打语音核实</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                className={styles.chipPrimary}
+                onClick={() => api.finish('verified')}
+              >
+                确认是 AI 拟声诈骗，举报假号
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {screen === 'dorm' && (
+        <div className={styles.page}>
+          <header className={styles.bar}>
+            <button type="button" className={styles.iconBtn} onClick={() => setScreen('list')}>
+              <ChevronLeft size={20} />
+            </button>
+            <span className={styles.barTitle}>寝室302小群 (4)</span>
+            <span style={{ width: 28 }} />
+          </header>
+
+          <ChatBubbleList messages={dormMsgs} showSenderNames />
+
+          <div className={styles.composer}>
+            {!dormAsked ? (
+              <button type="button" className={styles.chipPrimary} onClick={askInDorm}>
+                @陈宇 你真在外面撞车了？
+              </button>
+            ) : (
+              <button
+                type="button"
+                className={styles.chipPrimary}
+                onClick={() => api.finish('verified')}
+              >
+                实锤假号，顺手举报结束
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {transferOpen && (
+        <div className={styles.modalBg} onClick={() => setTransferOpen(false)}>
+          <div className={styles.payBox} onClick={(e) => e.stopPropagation()}>
+            <div className={styles.payHead}>
+              <strong>转账到银行卡</strong>
+              <button type="button" onClick={() => setTransferOpen(false)}>
+                <X size={15} />
+              </button>
+            </div>
+            <div className={styles.payAmount}>¥ 3,000.00</div>
+            <div className={styles.payInfoRows}>
+              <div>
+                <span>收款人</span>
+                <strong>周海涛</strong>
+              </div>
+              <div>
+                <span>收款银行</span>
+                <strong>中国建设银行 (4471)</strong>
               </div>
             </div>
-
-            <div className={styles.payAmountBlock}>
-              <div className={styles.payAmountSub}>向 周海涛 转账</div>
-              <div className={styles.payAmount}>¥ 3,000.00</div>
-            </div>
-
             <div className={styles.payBtns}>
               <button
                 type="button"
-                className={styles.payCancel}
-                onClick={() => setTransferSheetOpen(false)}
+                className={styles.cancelBtn}
+                onClick={() => setTransferOpen(false)}
               >
                 取消
               </button>
               <button
                 type="button"
-                className={styles.payConfirm}
-                onClick={handleConfirmTransfer}
+                className={styles.confirmBtn}
+                onClick={() => api.finish('transferred')}
               >
-                <CheckCircle2 size={16} aria-hidden="true" />
-                <span>确认转账</span>
+                确认转账
               </button>
             </div>
           </div>
@@ -791,13 +637,17 @@ export default function Level6VoiceClone({ api }: LevelProps) {
       )}
 
       <VoiceCallOverlay
-        open={voiceCallOpen}
+        open={callOpen}
         name="陈宇（寝室302）"
-        avatar={CONTACTS['chenyu-real'].avatar}
-        statusText="正在呼叫陈宇（旧号）…"
+        avatar={AVATAR}
+        statusText="正在呼叫陈宇旧号…"
         connected={callConnected}
-        subtitle={callConnected ? REAL_CALL_TRANSCRIPT : undefined}
-        onHangup={handleHangupCall}
+        subtitle={
+          callConnected
+            ? '“啊？我在图书馆啊，没出啥事啊……我号也没被封，那肯定是骗子用我的声音！千万别转钱！”'
+            : undefined
+        }
+        onHangup={hangupCall}
       />
     </PhoneFrame>
   );

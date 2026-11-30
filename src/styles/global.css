@@ -5,123 +5,165 @@
 }
 
 html,
-body {
+body,
+#root {
   margin: 0;
   padding: 0;
   min-height: 100%;
-  background-color: var(--bg);
-  color: var(--text);
+  width: 100%;
+  background: var(--bg);
+  color: var(--ink);
   font-family: var(--font-sans);
-  line-height: 1.55;
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
-#root {
-  min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
+body {
+  overflow-x: hidden;
+  line-height: 1.6;
 }
 
-/* Subtle matte film paper grain (no digital scanlines) */
-.cinema-overlay {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 900;
-  background-image: radial-gradient(rgba(240, 236, 227, 0.025) 1px, transparent 0);
-  background-size: 4px 4px;
-  opacity: 0.7;
+::selection {
+  background: var(--signal);
+  color: #0a0a0b;
 }
 
-:where(a:any-link, button, input, textarea, select, [tabindex]):focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-}
-
-button {
+button,
+input,
+textarea,
+select {
   font: inherit;
   color: inherit;
 }
 
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
 img,
-video,
-svg {
-  display: block;
+video {
   max-width: 100%;
+  display: block;
 }
 
-.visually-hidden:where(:not(:focus-within, :active)) {
-  position: absolute !important;
-  clip-path: inset(50%) !important;
-  overflow: hidden !important;
-  width: 1px !important;
-  height: 1px !important;
-  margin: -1px !important;
-  padding: 0 !important;
-  border: 0 !important;
-  white-space: nowrap !important;
+:focus-visible {
+  outline: 1.5px solid var(--focus-ring);
+  outline-offset: 3px;
+  border-radius: 4px;
 }
 
-dialog:modal {
-  overscroll-behavior: contain;
-}
-
-dialog::backdrop {
-  overflow: hidden;
-  overscroll-behavior: contain;
-  background-color: rgba(6, 6, 5, 0);
-  transition-property: background-color, display, overlay;
-  transition-duration: 0.22s;
-  transition-timing-function: ease-out;
-  transition-behavior: allow-discrete;
-}
-
-dialog[open]::backdrop {
-  background-color: rgba(6, 6, 5, 0.78);
-  backdrop-filter: blur(4px);
-  @starting-style {
-    background-color: rgba(6, 6, 5, 0);
-  }
-}
-
-dialog.ui-dialog {
-  border: 1px solid var(--line-strong);
-  border-radius: 2px;
-  background: var(--surface);
-  color: var(--text);
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
   padding: 0;
-  max-width: min(92vw, 520px);
-  width: 100%;
-  box-shadow: var(--shadow-card);
-  opacity: 0;
-  transition-property: opacity, transform, display, overlay;
-  transition-duration: 0.22s;
-  transition-timing-function: ease-out;
-  transition-behavior: allow-discrete;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
 
-  @media (prefers-reduced-motion: no-preference) {
-    transform: translateY(6px);
+/* Keycap hint */
+.kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 5px;
+  border: 1px solid var(--line-2);
+  border-bottom-width: 2px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1;
+  color: var(--ink-2);
+  background: rgba(239, 234, 225, 0.03);
+}
+
+/* Custom cursor active → hide native cursor on chrome pages (except text inputs) */
+html[data-cursor='on'],
+html[data-cursor='on'] a,
+html[data-cursor='on'] button,
+html[data-cursor='on'] canvas,
+html[data-cursor='on'] [role='button'] {
+  cursor: none;
+}
+
+html[data-cursor='on'] input,
+html[data-cursor='on'] textarea {
+  cursor: text;
+}
+
+/* ── View transitions: clean aperture & gentle cross-dissolve (zero blur artifacts) ── */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html[data-vt='iris']::view-transition-new(root) {
+  animation: vt-iris 700ms var(--ease-in-out) both;
+}
+
+html[data-vt='iris']::view-transition-old(root) {
+  animation: vt-dim 700ms var(--ease-in-out) both;
+}
+
+html[data-vt='fade']::view-transition-old(root) {
+  animation: vt-out 280ms ease both;
+}
+
+html[data-vt='fade']::view-transition-new(root) {
+  animation: vt-in 380ms var(--ease-out) both;
+}
+
+@keyframes vt-iris {
+  from {
+    clip-path: circle(0px at var(--vt-x, 50%) var(--vt-y, 50%));
+  }
+  to {
+    clip-path: circle(150vmax at var(--vt-x, 50%) var(--vt-y, 50%));
   }
 }
 
-dialog.ui-dialog[open] {
-  opacity: 1;
-  @starting-style {
+@keyframes vt-dim {
+  to {
+    opacity: 0.4;
+  }
+}
+
+@keyframes vt-out {
+  to {
     opacity: 0;
   }
-  @media (prefers-reduced-motion: no-preference) {
-    transform: translateY(0);
-    @starting-style {
-      transform: translateY(6px);
-    }
+}
+
+@keyframes vt-in {
+  from {
+    opacity: 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  dialog.ui-dialog,
-  dialog::backdrop {
-    transition-duration: 0.1s;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
   ::view-transition-group(*),
   ::view-transition-old(*),

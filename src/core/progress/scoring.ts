@@ -1,52 +1,48 @@
-import type { LevelResult, OutcomeKind } from '../levels/types';
+import type { OutcomeKind } from '../levels/types';
 
-const BASE_SCORE: Record<OutcomeKind, number> = {
-  safe: 60,
-  partial: 30,
-  scammed: 0,
-};
-
-export function clamp(val: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, val));
-}
-
-export function scoreLevel(result: Pick<LevelResult, 'outcomeKind' | 'foundClueIds' | 'totalClues'>): number {
-  const base = BASE_SCORE[result.outcomeKind] ?? 0;
-  const total = Math.max(1, result.totalClues);
-  const found = clamp(result.foundClueIds.length, 0, total);
-  const clueScore = (40 * found) / total;
-  return clamp(Math.round(base + clueScore), 0, 100);
-}
-
-export function averageScores(scores: number[]): number {
-  if (scores.length === 0) return 0;
-  const sum = scores.reduce((acc, n) => acc + n, 0);
-  return Math.round(sum / scores.length);
+export interface ScoreInput {
+  outcomeKind: OutcomeKind;
+  notedSignals: string[];
+  totalSignals: number;
 }
 
 export interface StageScore {
   stage: 1 | 2 | 3;
-  label: string;
+  name: string;
   score: number;
-  count: number;
 }
 
-const STAGE_LABELS: Record<1 | 2 | 3, string> = {
-  1: '日常操作盲区',
-  2: '赚钱与求职焦虑',
-  3: '熟人视听信任',
+const STAGE_NAMES: Record<1 | 2 | 3, string> = {
+  1: '日常盲区',
+  2: '赚钱与求职',
+  3: '熟人视听',
 };
+
+export function scoreLevel({ outcomeKind, notedSignals, totalSignals }: ScoreInput): number {
+  const ratio = totalSignals > 0 ? Math.min(1, notedSignals.length / totalSignals) : 1;
+  if (outcomeKind === 'sharp') {
+    return Math.min(100, Math.round(86 + 14 * ratio));
+  }
+  if (outcomeKind === 'cautious') {
+    return Math.min(84, Math.round(68 + 14 * ratio));
+  }
+  return Math.min(35, Math.round(16 + 14 * ratio));
+}
+
+export function averageScores(scores: number[]): number {
+  if (scores.length === 0) return 0;
+  return Math.round(scores.reduce((sum, n) => sum + n, 0) / scores.length);
+}
 
 export function computeStageScores(
   entries: Array<{ stage: 1 | 2 | 3; score: number }>
 ): StageScore[] {
   return ([1, 2, 3] as const).map((stage) => {
-    const group = entries.filter((e) => e.stage === stage);
+    const group = entries.filter((e) => e.stage === stage).map((e) => e.score);
     return {
       stage,
-      label: STAGE_LABELS[stage],
-      score: averageScores(group.map((g) => g.score)),
-      count: group.length,
+      name: STAGE_NAMES[stage],
+      score: averageScores(group),
     };
   });
 }

@@ -2,82 +2,103 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { LevelDefinition, LevelResult } from '../levels/types';
 
-export interface ProgressState {
+export type VoiceSpeed = 1.5 | 1.0;
+
+interface ProgressState {
   results: Record<string, LevelResult>;
-  casesUnlockedOverride: boolean;
   muted: boolean;
+  voiceSpeed: VoiceSpeed;
+  casesUnlockedOverride: boolean;
   saveLevelResult: (result: LevelResult) => void;
-  setMuted: (muted: boolean) => void;
   toggleMuted: () => void;
-  unlockCasesForDemo: () => void;
-  populateDemoResults: (levels: LevelDefinition[]) => void;
+  toggleVoiceSpeed: () => void;
+  setCasesUnlockedOverride: (unlocked: boolean) => void;
+  fillSampleProgress: (levels: LevelDefinition[]) => void;
   resetAll: () => void;
 }
-
-export const STORAGE_KEY = 'ai-huanju:v1';
 
 export const useProgressStore = create<ProgressState>()(
   persist(
     (set) => ({
       results: {},
-      casesUnlockedOverride: false,
       muted: false,
-      saveLevelResult: (result) =>
+      voiceSpeed: 1.5,
+      casesUnlockedOverride: false,
+
+      saveLevelResult(result) {
         set((state) => ({
           results: {
             ...state.results,
             [result.levelId]: result,
           },
-        })),
-      setMuted: (muted) => set({ muted }),
-      toggleMuted: () => set((state) => ({ muted: !state.muted })),
-      unlockCasesForDemo: () => set({ casesUnlockedOverride: true }),
-      populateDemoResults: (levels) =>
-        set(() => {
-          const demoResults: Record<string, LevelResult> = {};
-          levels.forEach((level, idx) => {
-            const outcomeEntries = Object.entries(level.outcomes);
-            const safeEntry = outcomeEntries.find(([, v]) => v.kind === 'safe') ?? outcomeEntries[0];
-            const partialEntry = outcomeEntries.find(([, v]) => v.kind === 'partial');
-            const scammedEntry = outcomeEntries.find(([, v]) => v.kind === 'scammed');
-            const chosen =
-              idx === 2 && scammedEntry
-                ? scammedEntry
-                : idx === 4 && partialEntry
-                  ? partialEntry
-                  : safeEntry;
-            const cluesCount = idx === 2 ? 3 : idx === 4 ? 4 : level.clues.length;
-            demoResults[level.id] = {
-              levelId: level.id,
-              outcomeId: chosen?.[0] ?? 'safe',
-              outcomeKind: chosen?.[1].kind ?? 'safe',
-              foundClueIds: level.clues.slice(0, cluesCount).map((c) => c.id),
-              totalClues: level.clues.length,
-              durationMs: 42000 + idx * 7000,
-              completedAt: Date.now() - (levels.length - idx) * 60000,
-            };
-          });
-          return {
-            results: demoResults,
-            casesUnlockedOverride: true,
+        }));
+      },
+
+      toggleMuted() {
+        set((state) => ({ muted: !state.muted }));
+      },
+
+      toggleVoiceSpeed() {
+        set((state) => ({
+          voiceSpeed: state.voiceSpeed === 1.5 ? 1.0 : 1.5,
+        }));
+      },
+
+      setCasesUnlockedOverride(unlocked) {
+        set({ casesUnlockedOverride: unlocked });
+      },
+
+      fillSampleProgress(levels) {
+        const now = Date.now();
+        const sampleResults: Record<string, LevelResult> = {};
+        levels.forEach((level, idx) => {
+          const allOutcomes = Object.values(level.outcomes);
+          const sharp = allOutcomes.find((o) => o.kind === 'sharp') ?? allOutcomes[0];
+          const cautious = allOutcomes.find((o) => o.kind === 'cautious') ?? sharp;
+          const scammed = allOutcomes.find((o) => o.kind === 'scammed') ?? sharp;
+
+          let picked = sharp;
+          let notedCount = level.signals.length;
+          if (idx === 3) {
+            picked = cautious;
+            notedCount = Math.max(1, level.signals.length - 1);
+          } else if (idx === 6) {
+            picked = scammed;
+            notedCount = 1;
+          }
+
+          sampleResults[level.id] = {
+            levelId: level.id,
+            outcomeId: picked.id,
+            outcomeKind: picked.kind,
+            notedSignals: level.signals.slice(0, notedCount).map((s) => s.id),
+            totalSignals: level.signals.length,
+            durationMs: 28000 + idx * 5000,
+            completedAt: now - (levels.length - idx) * 60000,
           };
-        }),
-      resetAll: () =>
-        set({
-          results: {},
-          casesUnlockedOverride: false,
-        }),
+        });
+        set({ results: sampleResults, casesUnlockedOverride: true });
+      },
+
+      resetAll() {
+        set({ results: {}, casesUnlockedOverride: false });
+      },
     }),
     {
-      name: STORAGE_KEY,
-      partialize: (state) => ({
-        results: state.results,
-        casesUnlockedOverride: state.casesUnlockedOverride,
-        muted: state.muted,
-      }),
+      name: 'ai-huanju:v2',
     }
   )
 );
+
+export function areAllLevelsCompleted(
+  levels: LevelDefinition[],
+  results: Record<string, LevelResult>,
+  override = false
+): boolean {
+  if (override) return true;
+  if (levels.length === 0) return false;
+  return levels.every((l) => Boolean(results[l.id]));
+}
 
 export function isLevelUnlocked(
   levels: LevelDefinition[],
@@ -87,26 +108,15 @@ export function isLevelUnlocked(
 ): boolean {
   if (override) return true;
   const idx = levels.findIndex((l) => l.id === levelId);
-  if (idx <= 0) return idx === 0;
+  if (idx <= 0) return true;
   const prev = levels[idx - 1];
-  return Boolean(prev && results[prev.id]);
+  return Boolean(results[prev.id] || results[levelId]);
 }
 
 export function getNextPlayableLevelId(
   levels: LevelDefinition[],
   results: Record<string, LevelResult>
 ): string | undefined {
-  for (const level of levels) {
-    if (!results[level.id]) return level.id;
-  }
-  return levels[0]?.id;
-}
-
-export function areAllLevelsCompleted(
-  levels: LevelDefinition[],
-  results: Record<string, LevelResult>,
-  override = false
-): boolean {
-  if (override) return true;
-  return levels.length > 0 && levels.every((l) => Boolean(results[l.id]));
+  const firstUnfinished = levels.find((l) => !results[l.id]);
+  return firstUnfinished?.id ?? levels[0]?.id;
 }

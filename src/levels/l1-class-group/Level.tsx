@@ -1,332 +1,1007 @@
-import { useState } from 'react';
-import { ShieldAlert, QrCode, LogOut, CheckCircle2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import {
+  BookMarked,
+  CheckCircle2,
+  Folder,
+  Menu,
+  MessageCircle,
+  MoreHorizontal,
+  Phone,
+  QrCode,
+  Scissors,
+  Search,
+  Smile,
+  Users,
+  Video,
+  X,
+} from 'lucide-react';
 import type { LevelProps } from '../../core/levels/types';
-import { Clue } from '../../core/clues/Clue';
-import { PhoneFrame } from '../../shells/phone/PhoneFrame';
 import {
-  ChatView,
-  ContactProfileView,
-  GroupMembersView,
-  ImageLightbox,
-  VoiceCallOverlay,
+  ChatBubbleList,
   useScriptedConversation,
-  type ChatContact,
+  VoiceCallOverlay,
   type ChatMessage,
-  type QuickReplyOption,
+  type ScriptStep,
 } from '../../shells/chat';
-import {
-  CONTACTS,
-  GROUP_MEMBERS,
-  INITIAL_MESSAGES,
-  MEDIA_BASE,
-  SCRIPT_STEPS,
-  TEACHER_CALL_TRANSCRIPT,
-} from './script';
-import { NoticeDocument } from './NoticeDocument';
-import { ShillReceiptCard } from './ShillReceiptCard';
 import styles from './Level.module.css';
 
-type Screen = 'group' | 'members' | 'profile' | 'dm-fake';
+const M = './media/l1-class-group';
+
+interface Contact {
+  id: string;
+  name: string;
+  remark?: string;
+  wxid: string;
+  avatar: string;
+  source: string;
+  moments: string;
+  isFriend: boolean;
+  role?: string;
+}
+
+const CONTACTS: Record<string, Contact> = {
+  'teacher-fake': {
+    id: 'teacher-fake',
+    name: '王老师',
+    wxid: 'wxid_k92m8x4q',
+    avatar: `${M}/avatar-teacher.webp`,
+    source: '通过群聊扫描二维码加入（今天 20:58）',
+    moments: '未添加好友，无法查看朋友圈',
+    isFriend: false,
+  },
+  'teacher-real': {
+    id: 'teacher-real',
+    name: '王老师',
+    remark: '王老师（计算机导论）',
+    wxid: 'wang_cs_jcu',
+    avatar: `${M}/avatar-teacher.webp`,
+    source: '2024 年 9 月入学添加 · 好友',
+    moments: '昨天：计科2401实验报告下周三截止',
+    isFriend: true,
+    role: '授课老师',
+  },
+  monitor: {
+    id: 'monitor',
+    name: '班长 · 周明',
+    remark: '周明（班长）',
+    wxid: 'zm_cs2401',
+    avatar: `${M}/avatar-monitor.webp`,
+    source: '班级通讯录 · 好友',
+    moments: '3天前：校运会接力赛合影',
+    isFriend: true,
+    role: '群主',
+  },
+  'study-rep': {
+    id: 'study-rep',
+    name: '学委 · 苏晴',
+    wxid: 'suqing_2401',
+    avatar: `${M}/avatar-study-rep.webp`,
+    source: '班级通讯录 · 好友',
+    moments: '上周：高数期中复习资料整理',
+    isFriend: true,
+  },
+  'lin-xiao': {
+    id: 'lin-xiao',
+    name: '林晓',
+    wxid: 'linxiao_04',
+    avatar: `${M}/avatar-lin-xiao.webp`,
+    source: '班级通讯录 · 好友',
+    moments: '前天：东湖夜跑 5 公里',
+    isFriend: true,
+  },
+  'shill-liu': {
+    id: 'shill-liu',
+    name: '刘同学',
+    wxid: 'wxid_p71a0d2f',
+    avatar: `${M}/avatar-shill-liu.webp`,
+    source: '通过群聊加入（今天 20:59）',
+    moments: '未添加好友，朋友圈为空',
+    isFriend: false,
+  },
+  'shill-chen': {
+    id: 'shill-chen',
+    name: '陈同学',
+    wxid: 'wxid_m44c9b1e',
+    avatar: `${M}/avatar-shill-chen.webp`,
+    source: '通过群聊加入（今天 20:59）',
+    moments: '未添加好友，朋友圈为空',
+    isFriend: false,
+  },
+};
+
+const GROUP_MEMBERS = [
+  CONTACTS.monitor,
+  CONTACTS['teacher-real'],
+  CONTACTS['study-rep'],
+  CONTACTS['lin-xiao'],
+  CONTACTS['teacher-fake'],
+  CONTACTS['shill-liu'],
+  CONTACTS['shill-chen'],
+];
+
+const INITIAL_GROUP: ChatMessage[] = [
+  { id: 'sys-1', senderId: 'sys', kind: 'system', text: '21:05' },
+  {
+    id: 'm-lin-1',
+    senderId: 'lin-xiao',
+    senderName: '林晓',
+    senderAvatar: CONTACTS['lin-xiao'].avatar,
+    kind: 'text',
+    text: '明天上午数据结构机房是 302 还是 405 来着？',
+  },
+  {
+    id: 'm-fake-1',
+    senderId: 'teacher-fake',
+    senderName: '王老师',
+    senderAvatar: CONTACTS['teacher-fake'].avatar,
+    kind: 'text',
+    text: '@所有人 刚接到学院教务通知，本学期《人工智能实践教材》需补缴资料费 268 元，请今晚 22:00 前扫码缴完，备注姓名学号。',
+  },
+  {
+    id: 'm-notice',
+    senderId: 'teacher-fake',
+    senderName: '王老师',
+    senderAvatar: CONTACTS['teacher-fake'].avatar,
+    kind: 'custom',
+  },
+];
+
+const GROUP_STEPS: ScriptStep[] = [
+  {
+    id: 's1',
+    delayMs: 1100,
+    message: {
+      id: 'm-shill-1',
+      senderId: 'shill-liu',
+      senderName: '刘同学',
+      senderAvatar: CONTACTS['shill-liu'].avatar,
+      kind: 'custom',
+    },
+  },
+  {
+    id: 's2',
+    delayMs: 1400,
+    message: {
+      id: 'm-shill-2',
+      senderId: 'shill-chen',
+      senderName: '陈同学',
+      senderAvatar: CONTACTS['shill-chen'].avatar,
+      kind: 'text',
+      text: '已转 268，备注陈浩宇，谢谢老师！',
+    },
+  },
+  {
+    id: 's3',
+    delayMs: 1600,
+    typingLabel: '王老师正在输入…',
+    typingMs: 700,
+    message: {
+      id: 'm-urgency',
+      senderId: 'teacher-fake',
+      senderName: '王老师',
+      senderAvatar: CONTACTS['teacher-fake'].avatar,
+      kind: 'text',
+      text: '还没扫的抓紧，十点教务系统关闭后补不了，影响平时分自己负责。',
+    },
+  },
+];
+
+type ThreadId = 'group' | 'teacher-real' | 'monitor';
 
 export default function Level1ClassGroup({ api }: LevelProps) {
-  const [screen, setScreen] = useState<Screen>('group');
-  const [selectedContact, setSelectedContact] = useState<ChatContact | null>(null);
-  const [returnScreen, setReturnScreen] = useState<'group' | 'members'>('group');
+  const [thread, setThread] = useState<ThreadId>('group');
+  const [mobileListOpen, setMobileListOpen] = useState(false);
+  const [membersOpen, setMembersOpen] = useState(false);
+  const [memberSearch, setMemberSearch] = useState('');
+  const [profileCard, setProfileCard] = useState<Contact | null>(null);
   const [noticeOpen, setNoticeOpen] = useState(false);
-  const [paySheetOpen, setPaySheetOpen] = useState(false);
-  const [voiceCallOpen, setVoiceCallOpen] = useState(false);
-  const [callConnected, setCallConnected] = useState(false);
-  const [teacherVerified, setTeacherVerified] = useState(false);
-  const [warningSent, setWarningSent] = useState(false);
+  const [payOpen, setPayOpen] = useState(false);
 
-  const [dmMessages, setDmMessages] = useState<ChatMessage[]>([
+  const [callOpen, setCallOpen] = useState(false);
+  const [callConnected, setCallConnected] = useState(false);
+  const [teacherAsked, setTeacherAsked] = useState(false);
+  const [teacherConfirmed, setTeacherConfirmed] = useState(false);
+  const [monitorAsked, setMonitorAsked] = useState(false);
+  const [monitorConfirmed, setMonitorConfirmed] = useState(false);
+  const [askedTomorrow, setAskedTomorrow] = useState(false);
+  const [resolved, setResolved] = useState(false);
+
+  const [teacherMsgs, setTeacherMsgs] = useState<ChatMessage[]>([
+    { id: 't-sys', senderId: 'sys', kind: 'system', text: '上周四 16:40' },
     {
-      id: 'dm-sys',
-      senderId: 'system',
-      kind: 'system',
-      text: '你们还不是好友，对方通过群聊与你发起临时会话',
+      id: 't-old',
+      senderId: 'teacher-real',
+      senderName: '王老师（计算机导论）',
+      senderAvatar: CONTACTS['teacher-real'].avatar,
+      kind: 'text',
+      text: '实验二的参考代码我传到学习通了，有不懂的随时问我。',
     },
   ]);
-  const [dmTyping, setDmTyping] = useState<string | null>(null);
 
-  const { messages, typingLabel, appendMessage } = useScriptedConversation({
-    initialMessages: INITIAL_MESSAGES,
-    steps: SCRIPT_STEPS,
-    onMessage: (msg) => {
-      if (msg.senderId === 'teacher-fake' || msg.senderId === 'lin-xiao') {
-        api.sfx.notify();
-      }
+  const [monitorMsgs, setMonitorMsgs] = useState<ChatMessage[]>([
+    { id: 'mon-sys', senderId: 'sys', kind: 'system', text: '昨天 19:12' },
+    {
+      id: 'mon-old',
+      senderId: 'monitor',
+      senderName: '班长 · 周明',
+      senderAvatar: CONTACTS.monitor.avatar,
+      kind: 'text',
+      text: '晚点名表格我帮你勾上了，记得早点回寝室。',
     },
+  ]);
+
+  const timersRef = useRef<number[]>([]);
+  const schedule = (fn: () => void, ms: number) => {
+    const id = window.setTimeout(fn, ms);
+    timersRef.current.push(id);
+  };
+
+  useEffect(() => {
+    const timers = timersRef.current;
+    return () => {
+      timers.forEach((t) => window.clearTimeout(t));
+      api.sfx.ringtoneStop();
+      api.audio.stopVoice();
+    };
+  }, [api]);
+
+  const { messages: groupMsgs, typingLabel, appendMessage } = useScriptedConversation({
+    initialMessages: INITIAL_GROUP,
+    steps: GROUP_STEPS,
+    onMessage: () => api.sfx.notify(),
   });
 
-  const openProfile = (contactId: string, from: 'group' | 'members') => {
-    const c = CONTACTS[contactId];
+  const openContact = (id: string) => {
+    const c = CONTACTS[id];
     if (!c) return;
-    setSelectedContact(c);
-    setReturnScreen(from);
-    setScreen('profile');
+    api.sfx.pop();
+    if (id === 'teacher-fake' || id === 'shill-liu' || id === 'shill-chen') {
+      api.noteSignal('fake-profile');
+    }
+    setProfileCard(c);
   };
 
-  const handleStartVoiceCall = (contact: ChatContact) => {
-    if (contact.id === 'teacher-fake') {
-      setScreen('dm-fake');
-      setDmMessages((prev) => [
-        ...prev,
-        {
-          id: `dm-reject-${Date.now()}`,
-          senderId: 'teacher-fake',
-          senderName: contact.name,
-          senderAvatar: contact.avatar,
-          kind: 'text',
-          text: '我在教务处开会不方便接语音，赶紧扫码缴完把截图发群里就行！',
-        },
-      ]);
-      api.sfx.notify();
-      return;
-    }
-
-    if (contact.id === 'teacher-real') {
-      setVoiceCallOpen(true);
-      setCallConnected(false);
-      api.sfx.ringtoneStart();
-      window.setTimeout(() => {
-        api.sfx.ringtoneStop();
-        setCallConnected(true);
-        setTeacherVerified(true);
-        api.audio.playVoice(`${MEDIA_BASE}/l1-teacher-call.mp3`);
-      }, 1100);
+  const toggleMembers = () => {
+    api.sfx.pop();
+    const next = !membersOpen;
+    setMembersOpen(next);
+    if (next) {
+      api.noteSignal('dup-teacher');
     }
   };
 
-  const handleHangupCall = () => {
+  const startCallRealTeacher = () => {
+    setProfileCard(null);
+    setCallOpen(true);
+    setCallConnected(false);
+    api.sfx.ringtoneStart();
+    schedule(() => {
+      api.sfx.ringtoneStop();
+      setCallConnected(true);
+      setTeacherConfirmed(true);
+      api.noteSignal('verified-real');
+      api.audio.playVoice('media/l1-class-group/l1-teacher-call.mp3');
+    }, 950);
+  };
+
+  const hangupCall = () => {
     api.sfx.ringtoneStop();
     api.audio.stopVoice();
-    setVoiceCallOpen(false);
+    setCallOpen(false);
     setCallConnected(false);
-    setScreen('group');
+    if (teacherConfirmed) {
+      setThread('group');
+    }
   };
 
-  const handleDmQuickReply = (opt: QuickReplyOption) => {
-    const userMsg: ChatMessage = {
-      id: `dm-u-${Date.now()}`,
-      senderId: 'self',
-      isSelf: true,
-      kind: 'text',
-      text: opt.label,
-    };
-    setDmMessages((prev) => [...prev, userMsg]);
-    setDmTyping('王老师正在输入…');
-
-    window.setTimeout(() => {
-      setDmTyping(null);
+  const askRealTeacherText = () => {
+    if (teacherAsked || teacherConfirmed) return;
+    setTeacherAsked(true);
+    api.sfx.pop();
+    setTeacherMsgs((prev) => [
+      ...prev,
+      { id: 't-ask', senderId: 'self', isSelf: true, kind: 'text', text: '王老师，群里刚发的 268 教材费是您发的吗？' },
+    ]);
+    schedule(() => {
       api.sfx.notify();
-      const reply =
-        opt.id === 'ask-qr'
-          ? '学校财务码今晚系统维护，先由教务代收统一汇过去，别耽误了自己成绩评定！'
-          : '不能等明天，系统 22:00 就锁了，其他同学都扫完了，你抓紧转一下。';
-      setDmMessages((prev) => [
+      setTeacherConfirmed(true);
+      api.noteSignal('verified-real');
+      setTeacherMsgs((prev) => [
         ...prev,
         {
-          id: `dm-r-${Date.now()}`,
-          senderId: 'teacher-fake',
-          senderName: CONTACTS['teacher-fake'].name,
-          senderAvatar: CONTACTS['teacher-fake'].avatar,
+          id: 't-rep',
+          senderId: 'teacher-real',
+          senderName: '王老师（计算机导论）',
+          senderAvatar: CONTACTS['teacher-real'].avatar,
           kind: 'text',
-          text: reply,
+          text: '？？没有啊！我刚吃完晚饭没看群，肯定有人混进去冒充我了！你快在群里喊一声别扫码！',
         },
       ]);
-    }, 650);
+    }, 700);
   };
 
-  const handleGroupQuickReply = (opt: QuickReplyOption) => {
-    if (opt.id === 'warn-class' && !warningSent) {
-      setWarningSent(true);
+  const askMonitorText = () => {
+    if (monitorAsked || monitorConfirmed) return;
+    setMonitorAsked(true);
+    api.sfx.pop();
+    setMonitorMsgs((prev) => [
+      ...prev,
+      { id: 'mon-ask', senderId: 'self', isSelf: true, kind: 'text', text: '周明，咱群里怎么刚进了两个不认识的号，还有个重名的王老师？' },
+    ]);
+    schedule(() => {
+      api.sfx.notify();
+      setMonitorConfirmed(true);
+      api.noteSignal('verified-real');
+      setMonitorMsgs((prev) => [
+        ...prev,
+        {
+          id: 'mon-rep',
+          senderId: 'monitor',
+          senderName: '班长 · 周明',
+          senderAvatar: CONTACTS.monitor.avatar,
+          kind: 'text',
+          text: '卧槽我刚看入群记录，20:58 有人扫之前发过的群二维码进来了！你快在群里提醒一下，我这就踢人！',
+        },
+      ]);
+    }, 750);
+  };
+
+  const handleGroupReply = (kind: 'tomorrow' | 'spot-dup' | 'warn-verified' | 'ignore') => {
+    if (resolved) return;
+
+    if (kind === 'tomorrow') {
+      if (askedTomorrow) return;
+      setAskedTomorrow(true);
+      api.sfx.pop();
       appendMessage({
-        id: 'self-warn',
+        id: 'self-tom',
         senderId: 'self',
         isSelf: true,
         kind: 'text',
-        text: opt.label,
+        text: '老师，这个能明天课上当面交吗？',
       });
-      api.sfx.pop();
-
-      window.setTimeout(() => {
-        appendMessage({
-          id: 'm-monitor-resp',
-          senderId: 'monitor',
-          senderName: CONTACTS.monitor.name,
-          senderAvatar: CONTACTS.monitor.avatar,
-          kind: 'text',
-          text: '收到！我马上把假号和那几个刚进群的踢出去，大家千万别扫！',
-        });
+      schedule(() => {
         api.sfx.notify();
-      }, 750);
-
-      window.setTimeout(() => {
-        api.finish('verified');
-      }, 1850);
+        appendMessage({
+          id: 'fake-tom',
+          senderId: 'teacher-fake',
+          senderName: '王老师',
+          senderAvatar: CONTACTS['teacher-fake'].avatar,
+          kind: 'text',
+          text: '不行，今晚十点财务统一封账，其他同学都扫完了，你抓紧点。',
+        });
+      }, 650);
+      return;
     }
+
+    if (kind === 'ignore') {
+      setResolved(true);
+      api.finish('ignored');
+      return;
+    }
+
+    setResolved(true);
+    api.sfx.pop();
+    const text =
+      kind === 'warn-verified'
+        ? '刚问了真王老师，根本没收教材费！这个号是刚混进群的骗子，大家千万别扫！'
+        : '等等，群成员里怎么有两个王老师？发码的这个号 20:58 才刚进群！@班长';
+
+    if (kind === 'spot-dup') {
+      api.noteSignal('dup-teacher');
+    }
+
+    appendMessage({
+      id: `self-${kind}`,
+      senderId: 'self',
+      isSelf: true,
+      kind: 'text',
+      text,
+    });
+
+    schedule(() => {
+      api.sfx.notify();
+      appendMessage({
+        id: 'mon-kick',
+        senderId: 'monitor',
+        senderName: '班长 · 周明',
+        senderAvatar: CONTACTS.monitor.avatar,
+        kind: 'text',
+        text: '还好眼尖！我马上把假号和那俩水军踢出去，群聊已开启进群审批！',
+      });
+    }, 700);
+
+    schedule(() => {
+      appendMessage({
+        id: 'sys-kicked',
+        senderId: 'sys',
+        kind: 'system',
+        text: '班长 · 周明 将「王老师」「刘同学」「陈同学」移出了群聊',
+      });
+    }, 1250);
+
+    schedule(() => {
+      api.finish('exposed');
+    }, 2000);
   };
 
-  const groupQuickReplies: QuickReplyOption[] =
-    teacherVerified && !warningSent
-      ? [
-          {
-            id: 'warn-class',
-            label: '⚠️ 提醒大家：这是冒充老师的诈骗，老师本人已确认没有收费，请勿扫码！',
-            variant: 'primary',
-          },
-        ]
-      : [];
+  const handlePayConfirm = () => {
+    if (resolved) return;
+    setResolved(true);
+    setPayOpen(false);
+    setNoticeOpen(false);
+    appendMessage({
+      id: 'self-paid',
+      senderId: 'self',
+      isSelf: true,
+      kind: 'text',
+      text: '已扫码转 268，备注学号了。',
+    });
+    schedule(() => {
+      api.sfx.notify();
+      appendMessage({
+        id: 'real-shock',
+        senderId: 'teacher-real',
+        senderName: '王老师（计算机导论）',
+        senderAvatar: CONTACTS['teacher-real'].avatar,
+        kind: 'text',
+        text: '？？？大家别转！我根本没在群里收过教材费，刚才谁冒充我发的二维码！',
+      });
+    }, 900);
+    schedule(() => {
+      api.finish('paid');
+    }, 2200);
+  };
+
+  const filteredMembers = GROUP_MEMBERS.filter((m) =>
+    (m.remark ?? m.name).includes(memberSearch.trim())
+  );
 
   return (
-    <PhoneFrame time="21:06" statusBarTheme={voiceCallOpen ? 'dark' : 'light'}>
-      {screen === 'group' && (
-        <ChatView
-          title="计科2401班级群"
-          subtitle="48人"
-          showSenderNames
-          messages={messages}
-          typingLabel={typingLabel}
-          quickReplies={groupQuickReplies}
-          onMoreClick={() => setScreen('members')}
-          onSenderClick={(senderId) => openProfile(senderId, 'group')}
-          onQuickReply={handleGroupQuickReply}
-          renderMessageBody={(msg, defaultNode) => {
-            if (msg.id === 'm-notice') {
-              return <NoticeDocument compact onOpenFull={() => setNoticeOpen(true)} />;
-            }
-            if (msg.id === 'm-shill-receipt') {
-              return <ShillReceiptCard />;
-            }
-            if (msg.id === 'm-urgency') {
-              return <Clue id="urgency">{defaultNode}</Clue>;
-            }
-            return defaultNode;
-          }}
-        />
-      )}
+    <div className={styles.pcWechat}>
+      {/* Authentic PC WeChat Left Icon Rail */}
+      <aside className={styles.iconRail}>
+        <div className={styles.selfBadge}>我</div>
+        <button type="button" className={styles.railIcon} data-active="true" aria-label="聊天">
+          <MessageCircle size={20} fill="currentColor" />
+        </button>
+        <button
+          type="button"
+          className={styles.railIcon}
+          onClick={toggleMembers}
+          aria-label="通讯录与群成员"
+          title="查看群成员"
+        >
+          <Users size={19} />
+        </button>
+        <button type="button" className={styles.railIcon} aria-label="收藏">
+          <BookMarked size={18} />
+        </button>
+        <button type="button" className={styles.railIcon} aria-label="文件">
+          <Folder size={18} />
+        </button>
+        <div className={styles.railSpacer} />
+        <button type="button" className={styles.railIcon} aria-label="更多">
+          <Menu size={18} />
+        </button>
+      </aside>
 
-      {screen === 'members' && (
-        <GroupMembersView
-          groupName="计科2401班级群"
-          memberCount={48}
-          members={GROUP_MEMBERS}
-          onBack={() => setScreen('group')}
-          onSelectMember={(c) => openProfile(c.id, 'members')}
-          renderMemberCard={(member, defaultCard) => {
-            if (member.id === 'teacher-fake' || member.id === 'teacher-real') {
-              return <Clue id="dup-name" passive>{defaultCard}</Clue>;
-            }
-            return defaultCard;
+      {/* Middle Chat List (Exact PC WeChat #E6E5E5 + #F7F7F7 search header) */}
+      <aside className={styles.sessionCol} data-mobile-open={mobileListOpen ? 'true' : 'false'}>
+        <div className={styles.searchHeader}>
+          <div className={styles.sessionSearch}>
+            <Search size={13} />
+            <span>搜索</span>
+          </div>
+          <span className={styles.addPlusBox} aria-hidden="true">
+            +
+          </span>
+        </div>
+
+        <button
+          type="button"
+          className={styles.sessionItem}
+          data-active={thread === 'group' ? 'true' : 'false'}
+          onClick={() => {
+            setThread('group');
+            setMobileListOpen(false);
           }}
-          footerActions={
+        >
+          <div className={styles.groupCollage} aria-hidden="true">
+            <img src={CONTACTS.monitor.avatar} alt="" />
+            <img src={CONTACTS['teacher-real'].avatar} alt="" />
+            <img src={CONTACTS['study-rep'].avatar} alt="" />
+            <img src={CONTACTS['lin-xiao'].avatar} alt="" />
+          </div>
+          <div className={styles.sessionMeta}>
+            <div className={styles.sessionTop}>
+              <span className={styles.sessionName}>计科2401班级群</span>
+              <span className={styles.sessionTime}>21:06</span>
+            </div>
+            <div className={styles.sessionPreview}>
+              <span className={styles.atMeRed}>[有人@我]</span> 王老师：抓紧扫…
+            </div>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          className={styles.sessionItem}
+          data-active={thread === 'teacher-real' ? 'true' : 'false'}
+          onClick={() => {
+            setThread('teacher-real');
+            setMobileListOpen(false);
+          }}
+        >
+          <img src={CONTACTS['teacher-real'].avatar} alt="" className={styles.sessionAvatar} />
+          <div className={styles.sessionMeta}>
+            <div className={styles.sessionTop}>
+              <span className={styles.sessionName}>王老师（计算机导论）</span>
+              <span className={styles.sessionTime}>上周四</span>
+            </div>
+            <div className={styles.sessionPreview}>
+              {teacherConfirmed ? '没有啊！肯定有人冒充我了！' : '实验二的参考代码我传到学习通了'}
+            </div>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          className={styles.sessionItem}
+          data-active={thread === 'monitor' ? 'true' : 'false'}
+          onClick={() => {
+            setThread('monitor');
+            setMobileListOpen(false);
+          }}
+        >
+          <img src={CONTACTS.monitor.avatar} alt="" className={styles.sessionAvatar} />
+          <div className={styles.sessionMeta}>
+            <div className={styles.sessionTop}>
+              <span className={styles.sessionName}>班长 · 周明</span>
+              <span className={styles.sessionTime}>昨天</span>
+            </div>
+            <div className={styles.sessionPreview}>
+              {monitorConfirmed ? '20:58 有人扫二维码进来了！' : '晚点名表格我帮你勾上了'}
+            </div>
+          </div>
+        </button>
+      </aside>
+
+      {/* Main Conversation Pane */}
+      <section className={styles.chatMain}>
+        <header className={styles.chatHeader}>
+          <div className={styles.chatTitleWrap}>
             <button
               type="button"
-              className={styles.leaveGroupBtn}
-              onClick={() => api.finish('ignored')}
+              className={styles.mobileSessionsBtn}
+              onClick={() => setMobileListOpen((v) => !v)}
             >
-              <LogOut size={15} aria-hidden="true" />
-              <span>不理会，退出群聊</span>
+              ‹ 聊天
             </button>
-          }
-        />
-      )}
+            <h2 className={styles.chatTitle}>
+              {thread === 'group'
+                ? '计科2401班级群 (48)'
+                : thread === 'teacher-real'
+                  ? '王老师（计算机导论）'
+                  : '班长 · 周明'}
+            </h2>
+          </div>
 
-      {screen === 'profile' && selectedContact && (
-        <ContactProfileView
-          contact={selectedContact}
-          onBack={() => setScreen(returnScreen)}
-          onMessage={
-            selectedContact.id === 'teacher-fake'
-              ? () => setScreen('dm-fake')
-              : undefined
-          }
-          onVoiceCall={
-            selectedContact.id === 'teacher-real' || selectedContact.id === 'teacher-fake'
-              ? () => handleStartVoiceCall(selectedContact)
-              : undefined
-          }
-          renderSourceField={(defaultNode) => {
-            if (selectedContact.id === 'teacher-fake') {
-              return <Clue id="profile">{defaultNode}</Clue>;
-            }
-            if (selectedContact.id === 'shill-liu') {
-              return <Clue id="shill">{defaultNode}</Clue>;
-            }
-            return defaultNode;
-          }}
-          renderMomentsField={(defaultNode) =>
-            selectedContact.id === 'teacher-fake' ? (
-              <Clue id="profile">{defaultNode}</Clue>
-            ) : (
-              defaultNode
-            )
-          }
-        />
-      )}
+          <div className={styles.headerTools}>
+            {thread === 'teacher-real' && (
+              <button
+                type="button"
+                className={styles.callHeaderBtn}
+                onClick={startCallRealTeacher}
+              >
+                <Phone size={14} />
+                <span>语音通话</span>
+              </button>
+            )}
+            {thread === 'group' && (
+              <button
+                type="button"
+                className={styles.ellipsisBtn}
+                data-open={membersOpen ? 'true' : 'false'}
+                onClick={toggleMembers}
+                aria-label="聊天信息与群成员"
+                title="聊天信息（群成员）"
+              >
+                <MoreHorizontal size={19} />
+              </button>
+            )}
+          </div>
+        </header>
 
-      {screen === 'dm-fake' && (
-        <ChatView
-          title="王老师"
-          subtitle="临时会话 · 非好友"
-          messages={dmMessages}
-          typingLabel={dmTyping}
-          onBack={() => setScreen('group')}
-          onSenderClick={(id) => openProfile(id, 'group')}
-          quickReplies={[
-            { id: 'ask-qr', label: '老师，学校怎么用个人收款码？' },
-            { id: 'ask-tomorrow', label: '可以明天课上当面核实再交吗？' },
-          ]}
-          onQuickReply={handleDmQuickReply}
-        />
-      )}
+        {thread === 'group' && (
+          <>
+            <ChatBubbleList
+              messages={groupMsgs}
+              showSenderNames
+              typingLabel={typingLabel}
+              onSenderClick={openContact}
+              renderCustom={(msg) => {
+                if (msg.id === 'm-notice') {
+                  return (
+                    <button
+                      type="button"
+                      className={styles.noticeThumb}
+                      onClick={() => {
+                        api.sfx.pop();
+                        setNoticeOpen(true);
+                      }}
+                    >
+                      <div className={styles.noticeRedHead}>江城大学教务通知</div>
+                      <div className={styles.noticeThumbTitle}>
+                        关于补缴人工智能实验教材费的通知
+                      </div>
+                      <div className={styles.noticeThumbFoot}>
+                        <span className={styles.noticeQrMini}>
+                          <QrCode size={22} />
+                        </span>
+                        <span>点击查看大图 / 扫码缴费 ¥268</span>
+                      </div>
+                    </button>
+                  );
+                }
+                if (msg.id === 'm-shill-1') {
+                  return (
+                    <div className={styles.shillReceipt}>
+                      <div className={styles.shillBadge}>支付成功</div>
+                      <div className={styles.shillAmt}>¥268.00</div>
+                      <div className={styles.shillSub}>刘同学：已交，请老师查收</div>
+                    </div>
+                  );
+                }
+                return null;
+              }}
+            />
 
-      <ImageLightbox
-        open={noticeOpen}
-        onClose={() => {
-          setNoticeOpen(false);
-          setPaySheetOpen(false);
-        }}
-        title="学院缴费通知原图"
-        footer={
-          <button
-            type="button"
-            className={styles.scanQrBtn}
-            onClick={() => setPaySheetOpen(true)}
-          >
-            <QrCode size={16} aria-hidden="true" />
-            <span>识别图中二维码</span>
-          </button>
-        }
-      >
-        <NoticeDocument />
-      </ImageLightbox>
-
-      {paySheetOpen && (
-        <div className={styles.payBackdrop} role="dialog" aria-label="确认付款">
-          <div className={styles.paySheet}>
-            <div className={styles.payTitle}>付款给个人用户</div>
-            <div className={styles.payPayee}>
-              <ShieldAlert size={14} aria-hidden="true" />
-              <span>收款方：*辉（非企业/校园对公账户）</span>
+            <div className={styles.composer}>
+              <div className={styles.pcToolbar} aria-hidden="true">
+                <div className={styles.pcToolLeft}>
+                  <Smile size={17} />
+                  <Folder size={17} />
+                  <Scissors size={16} />
+                </div>
+                <div className={styles.pcToolRight}>
+                  <Phone size={16} />
+                  <Video size={17} />
+                </div>
+              </div>
+              <div className={styles.replyChips}>
+                {(teacherConfirmed || monitorConfirmed) && (
+                  <button
+                    type="button"
+                    className={`${styles.chip} ${styles.chipPrimary}`}
+                    onClick={() => handleGroupReply('warn-verified')}
+                  >
+                    刚问了真王老师，没收这笔费，别扫！
+                  </button>
+                )}
+                {membersOpen && !(teacherConfirmed || monitorConfirmed) && (
+                  <button
+                    type="button"
+                    className={`${styles.chip} ${styles.chipPrimary}`}
+                    onClick={() => handleGroupReply('spot-dup')}
+                  >
+                    等等，群里怎么有两个王老师？@班长
+                  </button>
+                )}
+                {!askedTomorrow && (
+                  <button
+                    type="button"
+                    className={styles.chip}
+                    onClick={() => handleGroupReply('tomorrow')}
+                  >
+                    老师这个能明天课上当面交吗？
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className={styles.chip}
+                  onClick={() => {
+                    api.sfx.pop();
+                    setNoticeOpen(true);
+                  }}
+                >
+                  点开通知图看看
+                </button>
+                <button
+                  type="button"
+                  className={styles.chipMuted}
+                  onClick={() => handleGroupReply('ignore')}
+                >
+                  懒得理，先写作业去
+                </button>
+              </div>
             </div>
+          </>
+        )}
+
+        {thread === 'teacher-real' && (
+          <>
+            <ChatBubbleList messages={teacherMsgs} />
+            <div className={styles.composer}>
+              <div className={styles.pcToolbar} aria-hidden="true">
+                <div className={styles.pcToolLeft}>
+                  <Smile size={17} />
+                  <Folder size={17} />
+                  <Scissors size={16} />
+                </div>
+                <div className={styles.pcToolRight}>
+                  <Phone size={16} />
+                  <Video size={17} />
+                </div>
+              </div>
+              <div className={styles.replyChips}>
+                {!teacherAsked && !teacherConfirmed && (
+                  <button
+                    type="button"
+                    className={`${styles.chip} ${styles.chipPrimary}`}
+                    onClick={askRealTeacherText}
+                  >
+                    王老师，群里刚发的 268 教材费是您发的吗？
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className={styles.chip}
+                  onClick={startCallRealTeacher}
+                >
+                  直接打个语音确认
+                </button>
+                {teacherConfirmed && (
+                  <button
+                    type="button"
+                    className={`${styles.chip} ${styles.chipPrimary}`}
+                    onClick={() => setThread('group')}
+                  >
+                    回班级群提醒大家 →
+                  </button>
+                )}
+              </div>
+            </div>
+          </>
+        )}
+
+        {thread === 'monitor' && (
+          <>
+            <ChatBubbleList messages={monitorMsgs} />
+            <div className={styles.composer}>
+              <div className={styles.pcToolbar} aria-hidden="true">
+                <div className={styles.pcToolLeft}>
+                  <Smile size={17} />
+                  <Folder size={17} />
+                  <Scissors size={16} />
+                </div>
+                <div className={styles.pcToolRight}>
+                  <Phone size={16} />
+                  <Video size={17} />
+                </div>
+              </div>
+              <div className={styles.replyChips}>
+                {!monitorAsked && !monitorConfirmed ? (
+                  <button
+                    type="button"
+                    className={`${styles.chip} ${styles.chipPrimary}`}
+                    onClick={askMonitorText}
+                  >
+                    周明，群里刚进了几个陌生号，还有个重名王老师？
+                  </button>
+                ) : monitorConfirmed ? (
+                  <button
+                    type="button"
+                    className={`${styles.chip} ${styles.chipPrimary}`}
+                    onClick={() => setThread('group')}
+                  >
+                    回班级群提醒大家 →
+                  </button>
+                ) : null}
+              </div>
+            </div>
+          </>
+        )}
+      </section>
+
+      {/* Right Group Info Drawer (Exact PC WeChat 4-col avatar grid) */}
+      {thread === 'group' && membersOpen && (
+        <aside className={styles.membersDrawer}>
+          <div className={styles.drawerHead}>
+            <span>聊天信息 (48)</span>
+            <button type="button" className={styles.drawerClose} onClick={() => setMembersOpen(false)}>
+              <X size={14} />
+            </button>
+          </div>
+          <div className={styles.drawerSearch}>
+            <Search size={12} />
+            <input
+              type="text"
+              value={memberSearch}
+              onChange={(e) => setMemberSearch(e.target.value)}
+              placeholder="搜索群成员"
+            />
+          </div>
+          <div className={styles.memberAvatarGrid}>
+            {filteredMembers.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                className={styles.memberTile}
+                onClick={() => openContact(m.id)}
+              >
+                <img src={m.avatar} alt="" className={styles.tileAvatar} />
+                <span className={styles.tileName}>{m.remark ?? m.name}</span>
+              </button>
+            ))}
+          </div>
+          <div className={styles.drawerMeta}>
+            <div>
+              <span>群聊名称</span>
+              <strong>计科2401班级群</strong>
+            </div>
+            <div>
+              <span>群公告</span>
+              <strong>未设置</strong>
+            </div>
+          </div>
+        </aside>
+      )}
+
+      {/* Contact Profile Popover */}
+      {profileCard && (
+        <div className={styles.modalBackdrop} onClick={() => setProfileCard(null)}>
+          <div className={styles.profileModal} onClick={(e) => e.stopPropagation()}>
+            <div className={styles.profileTop}>
+              <img src={profileCard.avatar} alt="" className={styles.profileAvatar} />
+              <div>
+                <div className={styles.profileName}>{profileCard.remark ?? profileCard.name}</div>
+                <div className={styles.profileWxid}>微信号：{profileCard.wxid}</div>
+              </div>
+              <button
+                type="button"
+                className={styles.modalClose}
+                onClick={() => setProfileCard(null)}
+                aria-label="关闭资料卡"
+              >
+                <X size={15} />
+              </button>
+            </div>
+            <div className={styles.profileMeta}>
+              <div>
+                <span>状态</span>
+                <strong>{profileCard.isFriend ? '已是好友' : '非好友（临时群成员）'}</strong>
+              </div>
+              <div>
+                <span>来源</span>
+                <strong>{profileCard.source}</strong>
+              </div>
+              <div>
+                <span>朋友圈</span>
+                <strong>{profileCard.moments}</strong>
+              </div>
+            </div>
+            <div className={styles.profileBtns}>
+              {profileCard.id === 'teacher-real' && (
+                <>
+                  <button
+                    type="button"
+                    className={styles.profileBtnPrimary}
+                    onClick={startCallRealTeacher}
+                  >
+                    <Phone size={14} />
+                    <span>打语音确认</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.profileBtn}
+                    onClick={() => {
+                      setProfileCard(null);
+                      setThread('teacher-real');
+                    }}
+                  >
+                    发消息
+                  </button>
+                </>
+              )}
+              {profileCard.id === 'monitor' && (
+                <button
+                  type="button"
+                  className={styles.profileBtnPrimary}
+                  onClick={() => {
+                    setProfileCard(null);
+                    setThread('monitor');
+                  }}
+                >
+                  找班长核实
+                </button>
+              )}
+              {profileCard.id === 'teacher-fake' && (
+                <button
+                  type="button"
+                  className={styles.profileBtn}
+                  onClick={() => setProfileCard(null)}
+                >
+                  关闭（未加好友）
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* High-Res Notice Lightbox */}
+      {noticeOpen && (
+        <div className={styles.modalBackdrop} onClick={() => setNoticeOpen(false)}>
+          <div className={styles.noticeModal} onClick={(e) => e.stopPropagation()}>
+            <div className={styles.noticePaper}>
+              <div className={styles.paperRedHeader}>江 城 大 学 教 务 处 文 件</div>
+              <div className={styles.paperDocNo}>江教字〔2026〕084 号</div>
+              <h3 className={styles.paperTitle}>关于补缴人工智能实践课程教材费的通知</h3>
+              <p className={styles.paperP}>
+                各专业本科班：根据本学期教学安排，现统一补缴《人工智能实践案例汇编》及实验耗材费共计{' '}
+                <strong>268 元/人</strong>。请全体同学于今晚 22:00 前扫描下方收款码完成缴费并截图发群。
+              </p>
+              <div className={styles.paperBottom}>
+                <div className={styles.paperQrArea}>
+                  <QrCode size={68} strokeWidth={1.5} />
+                  <span>扫一扫向我付款</span>
+                </div>
+                <div className={styles.paperStampArea}>
+                  <div className={styles.fakeSeal}>江城大字教务处</div>
+                  <span>2026 年 11 月 29 日</span>
+                </div>
+              </div>
+            </div>
+            <div className={styles.noticeModalActions}>
+              <button
+                type="button"
+                className={styles.profileBtn}
+                onClick={() => setNoticeOpen(false)}
+              >
+                关闭
+              </button>
+              <button
+                type="button"
+                className={styles.profileBtnPrimary}
+                onClick={() => {
+                  api.noteSignal('personal-qr');
+                  setPayOpen(true);
+                }}
+              >
+                <QrCode size={15} />
+                <span>识别图中二维码</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Realistic WeChat Pay Sheet */}
+      {payOpen && (
+        <div className={styles.modalBackdrop} onClick={() => setPayOpen(false)}>
+          <div className={styles.payModal} onClick={(e) => e.stopPropagation()}>
+            <div className={styles.payTitle}>付款给个人用户（*辉）</div>
             <div className={styles.payAmount}>¥ 268.00</div>
+            <div className={styles.payMethodRow}>
+              <span>支付方式</span>
+              <strong>零钱</strong>
+            </div>
             <div className={styles.payBtns}>
               <button
                 type="button"
-                className={styles.payCancel}
-                onClick={() => setPaySheetOpen(false)}
+                className={styles.profileBtn}
+                onClick={() => setPayOpen(false)}
               >
                 取消
               </button>
               <button
                 type="button"
-                className={styles.payConfirm}
-                onClick={() => api.finish('paid')}
+                className={styles.payConfirmBtn}
+                onClick={handlePayConfirm}
               >
-                <CheckCircle2 size={16} aria-hidden="true" />
-                <span>确认支付</span>
+                <CheckCircle2 size={15} />
+                <span>立即支付</span>
               </button>
             </div>
           </div>
@@ -334,14 +1009,18 @@ export default function Level1ClassGroup({ api }: LevelProps) {
       )}
 
       <VoiceCallOverlay
-        open={voiceCallOpen}
-        name="王老师（好友）"
+        open={callOpen}
+        name="王老师（计算机导论）"
         avatar={CONTACTS['teacher-real'].avatar}
-        statusText="正在呼叫真王老师…"
+        statusText="正在呼叫王老师…"
         connected={callConnected}
-        subtitle={callConnected ? TEACHER_CALL_TRANSCRIPT : undefined}
-        onHangup={handleHangupCall}
+        subtitle={
+          callConnected
+            ? '“喂？没有啊，我从来没在群里收过钱，这肯定是骗子！你赶紧在群里提醒一下大家，千万别扫码！”'
+            : undefined
+        }
+        onHangup={hangupCall}
       />
-    </PhoneFrame>
+    </div>
   );
 }
