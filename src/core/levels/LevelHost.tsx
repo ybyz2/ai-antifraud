@@ -47,10 +47,6 @@ function LevelHostInner({ levelId }: { levelId: string | undefined }) {
   const phaseRef = useRef<Phase>('intro');
   useEffect(() => {
     phaseRef.current = phase;
-    if (phase !== 'playing') {
-      setClueCards([]);
-      setNotebookOpen(false);
-    }
   }, [phase]);
 
   useEffect(() => {
@@ -67,7 +63,7 @@ function LevelHostInner({ levelId }: { levelId: string | undefined }) {
 
   const dismissCard = useCallback((key: string) => {
     setClueCards((prev) => prev.filter((c) => c.key !== key));
-  }, []);
+  }, [setClueCards]);
 
   useEffect(() => {
     if (!level) return;
@@ -129,7 +125,7 @@ function LevelHostInner({ levelId }: { levelId: string | undefined }) {
         ]);
       }
     },
-    [level, setNotedSignals]
+    [level, setNotedSignals, setClueCards]
   );
 
   const coach = useCallback((text: string, opts: CoachOptions = {}) => {
@@ -142,7 +138,7 @@ function LevelHostInner({ levelId }: { levelId: string | undefined }) {
     fx.whisper();
     setClueCards((prev) => [...prev.slice(-2), { key: `coach-${key}`, kind: 'coach', tone, title, text }]);
     setCoachLog((prev) => [...prev, { key, text, tone }]);
-  }, []);
+  }, [setClueCards, setCoachLog]);
 
   const finish = useCallback(
     (selectedOutcomeId: string) => {

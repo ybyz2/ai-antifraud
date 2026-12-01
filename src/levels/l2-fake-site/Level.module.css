@@ -941,3 +941,63 @@ button.aiLogo[data-spout='1'] svg { animation: spoutB 640ms var(--ease-spring); 
 .searchTabs button:hover {
   color: #4d6bfe;
 }
+
+/* ── 属性对话框内容 ───────── */
+.propList {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  gap: 10px 8px;
+  font-size: 12px;
+}
+
+.propList dt {
+  color: #1b1b1b;
+}
+
+.propList dd {
+  margin: 0;
+  color: #1b1b1b;
+  word-break: break-all;
+}
+
+.propWarn {
+  color: #9a3412 !important;
+}
+
+.sigTab {
+  display: grid;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.sigTable {
+  border: 1px solid #d9d9d9;
+  min-height: 96px;
+}
+
+.sigHead,
+.sigRow {
+  display: grid;
+  grid-template-columns: 1.6fr 0.8fr 1.4fr;
+  gap: 6px;
+  padding: 4px 8px;
+}
+
+.sigHead {
+  border-bottom: 1px solid #e5e5e5;
+  color: #444;
+}
+
+.sigRow {
+  background: #cce8ff;
+}
+
+.sigNote {
+  margin: 4px 0 0;
+  padding: 8px 10px;
+  border-radius: 4px;
+  background: #fff4e5;
+  color: #7c2d12;
+  line-height: 1.6;
+}

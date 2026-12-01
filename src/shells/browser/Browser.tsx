@@ -1,7 +1,9 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { ArrowLeft, ArrowRight, BookOpen, Globe, Heart, Lock, MoreHorizontal, PanelLeft, Plus, RotateCw, Star, X } from 'lucide-react';
 import { fx } from '../../core/audio/sfx';
 import { fun } from '../../core/fun/store';
-import { ArrowLeft, ArrowRight, Lock, RotateCw, Star, X } from 'lucide-react';
+import { WindowControls } from '../desktop/DesktopOS';
 import styles from './Browser.module.css';
 
 export interface BrowserTab {
@@ -9,6 +11,7 @@ export interface BrowserTab {
   title: string;
   url: string;
   secure: boolean;
+  favicon?: ReactNode;
   certIssuer?: string;
   certOrg?: string;
   certIssued?: string;
@@ -25,68 +28,87 @@ interface BrowserProps {
   children: ReactNode;
 }
 
-export function Browser({
-  tabs,
-  activeTabId,
-  onSelectTab,
-  onCloseTab,
-  canBack,
-  onBack,
-  onInspectCert,
-  children,
-}: BrowserProps) {
+function hostOf(url: string) {
+  return url.replace(/^https?:\/\//, '').split('/')[0];
+}
+
+/** Microsoft Edge（Windows 11）：标签页位于标题栏，地址栏圆角，站点信息弹层可查看证书 */
+export function Browser({ tabs, activeTabId, onSelectTab, onCloseTab, canBack, onBack, onInspectCert, children }: BrowserProps) {
   const [certOpen, setCertOpen] = useState(false);
+  const [certDetail, setCertDetail] = useState(false);
   const [starred, setStarred] = useState<Record<string, boolean>>({});
   const [reloadKey, setReloadKey] = useState(0);
+  const [loadedKey, setLoadedKey] = useState('');
   const [nudge, setNudge] = useState(0);
   const activeTab = tabs.find((t) => t.id === activeTabId) ?? tabs[0];
   const isStarred = Boolean(activeTab && starred[activeTab.id]);
 
+  const pageKey = `${activeTabId}-${reloadKey}`;
+  const loading = loadedKey !== pageKey;
+  useEffect(() => {
+    const id = window.setTimeout(() => setLoadedKey(pageKey), 520);
+    return () => window.clearTimeout(id);
+  }, [pageKey]);
+
+  const url = activeTab?.url ?? '';
+  const m = url.match(/^(https?:\/\/)([^/]+)(.*)$/);
+
   return (
     <div className={styles.browser}>
       <div className={styles.tabStrip}>
-        {tabs.map((tab) => {
-          const active = tab.id === activeTabId;
-          return (
-            <div
-              key={tab.id}
-              className={styles.tab}
-              data-active={active ? 'true' : 'false'}
-            >
-              <button
-                type="button"
-                className={styles.tabMain}
-                onClick={() => {
-                  setCertOpen(false);
-                  onSelectTab(tab.id);
-                }}
-              >
-                <span>{tab.title}</span>
-              </button>
-              {onCloseTab && tabs.length > 1 && (
-                <button
-                  type="button"
-                  className={styles.tabClose}
-                  onClick={() => onCloseTab(tab.id)}
-                  aria-label={`关闭 ${tab.title}`}
+        <span className={styles.profile} aria-hidden="true">
+          林
+        </span>
+        <span className={styles.stripIcon} aria-hidden="true">
+          <PanelLeft size={15} />
+        </span>
+        <div className={styles.tabs}>
+          <AnimatePresence initial={false}>
+            {tabs.map((tab) => {
+              const active = tab.id === activeTabId;
+              return (
+                <motion.div
+                  key={tab.id}
+                  layout
+                  className={styles.tab}
+                  data-active={active ? 'true' : 'false'}
+                  initial={{ opacity: 0, width: 0 }}
+                  animate={{ opacity: 1, width: 'auto' }}
+                  exit={{ opacity: 0, width: 0 }}
+                  transition={{ type: 'spring', stiffness: 500, damping: 40 }}
                 >
-                  <X size={11} />
-                </button>
-              )}
-            </div>
-          );
-        })}
+                  <button
+                    type="button"
+                    className={styles.tabMain}
+                    onClick={() => {
+                      setCertOpen(false);
+                      onSelectTab(tab.id);
+                    }}
+                  >
+                    <span className={styles.favicon}>
+                      {active && loading ? <i className={styles.spinner} /> : (tab.favicon ?? <Globe size={14} />)}
+                    </span>
+                    <span className={styles.tabTitle}>{tab.title}</span>
+                  </button>
+                  {onCloseTab && tabs.length > 1 && (
+                    <button type="button" className={styles.tabClose} onClick={() => onCloseTab(tab.id)} aria-label={`关闭 ${tab.title}`}>
+                      <X size={12} />
+                    </button>
+                  )}
+                </motion.div>
+              );
+            })}
+          </AnimatePresence>
+          <span className={styles.newTab} aria-hidden="true">
+            <Plus size={16} />
+          </span>
+        </div>
+        <WindowControls className={styles.controls} />
       </div>
 
-      <div className={styles.addrBar}>
-        <button
-          type="button"
-          className={styles.navBtn}
-          disabled={!canBack}
-          onClick={onBack}
-          aria-label="返回"
-        >
-          <ArrowLeft size={14} />
+      <div className={styles.toolbar}>
+        <button type="button" className={styles.navBtn} disabled={!canBack} onClick={onBack} aria-label="返回">
+          <ArrowLeft size={16} />
         </button>
         <button
           type="button"
@@ -98,7 +120,7 @@ export function Browser({
           }}
           aria-label="前进"
         >
-          <ArrowRight size={14} />
+          <ArrowRight size={16} />
         </button>
         <button
           type="button"
@@ -111,89 +133,114 @@ export function Browser({
           }}
           aria-label="刷新"
         >
-          <RotateCw size={13} />
+          <RotateCw size={15} />
         </button>
 
-        <div className={styles.urlWrap}>
+        <div className={styles.urlWrap} data-focus={certOpen ? 'true' : 'false'}>
           <button
             type="button"
             className={styles.certBtn}
             onClick={() => {
+              fx.tick();
               setCertOpen((v) => !v);
+              setCertDetail(false);
               if (activeTab) onInspectCert?.(activeTab);
             }}
-            title="查看连接与证书信息"
-            aria-label="查看连接与证书信息"
+            title="查看站点信息"
+            aria-label="查看站点信息"
           >
-            <Lock size={12} />
+            <Lock size={13} />
           </button>
           <span className={styles.urlText}>
-            {(() => {
-              const raw = activeTab?.url ?? '';
-              const m = raw.match(/^(https?:\/\/)([^/]+)(.*)$/);
-              if (!m) return raw;
-              return (
-                <>
-                  <span className={styles.urlScheme}>{m[1]}</span>
-                  <strong className={styles.urlHost}>{m[2]}</strong>
-                  <span className={styles.urlPath}>{m[3]}</span>
-                </>
-              );
-            })()}
+            {m ? (
+              <>
+                <strong className={styles.urlHost}>{m[2]}</strong>
+                <span className={styles.urlPath}>{m[3] === '/' ? '' : m[3]}</span>
+              </>
+            ) : (
+              url
+            )}
+          </span>
+          <span className={styles.urlIcon} aria-hidden="true">
+            <BookOpen size={15} />
           </span>
           <button
             type="button"
             className={styles.urlStar}
             data-on={isStarred ? 'true' : 'false'}
-            aria-label={isStarred ? '取消收藏' : '收藏此页'}
+            aria-label={isStarred ? '从收藏夹删除' : '将此页面添加到收藏夹'}
             onClick={() => {
               if (!activeTab) return;
               fx.pop();
               const next = !isStarred;
               setStarred((prev) => ({ ...prev, [activeTab.id]: next }));
-              if (next) {
-                const host = activeTab.url.replace(/^https?:\/\//, '').split('/')[0];
-                fun.whisper(`已收藏 ${host}。收藏前，先确认这真是你要的那个网站。`);
-              }
+              if (next) fun.whisper(`已收藏 ${hostOf(activeTab.url)}。收藏前，先确认这真是你要的那个网站。`);
             }}
           >
-            <Star size={13} fill={isStarred ? 'currentColor' : 'none'} />
+            <Star size={15} fill={isStarred ? 'currentColor' : 'none'} />
           </button>
 
-          {certOpen && activeTab && (
-            <div className={styles.certPopover}>
-              <div className={styles.certTitle}>连接已使用 HTTPS 加密</div>
-              <div className={styles.certRows}>
-                <div>
-                  <span>域名</span>
-                  <strong>{activeTab.url.replace(/^https?:\/\//, '').split('/')[0]}</strong>
+          <AnimatePresence>
+            {certOpen && activeTab && (
+              <motion.div
+                className={styles.certPopover}
+                initial={{ opacity: 0, y: -6, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.16 }}
+              >
+                <div className={styles.certHead}>
+                  <strong>关于 {hostOf(activeTab.url)}</strong>
+                  <button type="button" onClick={() => setCertOpen(false)} aria-label="关闭">
+                    <X size={14} />
+                  </button>
                 </div>
-                <div>
-                  <span>颁发机构</span>
-                  <strong>{activeTab.certIssuer ?? "Let's Encrypt E6 (DV)"}</strong>
-                </div>
-                <div>
-                  <span>组织主体</span>
-                  <strong>{activeTab.certOrg ?? '未包含企业主体信息'}</strong>
-                </div>
-                {activeTab.certIssued && (
-                  <div>
-                    <span>签发时间</span>
-                    <strong>{activeTab.certIssued}</strong>
-                  </div>
+                <button type="button" className={styles.certRow} onClick={() => setCertDetail((v) => !v)}>
+                  <Lock size={15} />
+                  <span>
+                    <strong>连接是安全的</strong>
+                    <small>你的信息在发送到此站点时是安全的。点击查看证书</small>
+                  </span>
+                </button>
+                {certDetail && (
+                  <motion.div className={styles.certRows} initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }}>
+                    <div className={styles.certCaption}>证书查看器</div>
+                    <div>
+                      <span>颁发给 公用名</span>
+                      <strong>{hostOf(activeTab.url)}</strong>
+                    </div>
+                    <div>
+                      <span>颁发给 组织</span>
+                      <strong>{activeTab.certOrg ?? '未包含组织信息'}</strong>
+                    </div>
+                    <div>
+                      <span>颁发者</span>
+                      <strong>{activeTab.certIssuer ?? "Let's Encrypt E6 (DV)"}</strong>
+                    </div>
+                    {activeTab.certIssued && (
+                      <div>
+                        <span>有效期起始</span>
+                        <strong>{activeTab.certIssued}</strong>
+                      </div>
+                    )}
+                  </motion.div>
                 )}
-              </div>
-            </div>
-          )}
+                <div className={styles.certFoot}>此站点的权限 · Cookie 和站点数据</div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
+
+        <span className={styles.toolIcons} aria-hidden="true">
+          <Heart size={15} />
+          <MoreHorizontal size={16} />
+        </span>
+        <span className={styles.copilot} aria-hidden="true" />
       </div>
 
-      <div
-        key={reloadKey}
-        className={styles.viewport}
-        data-reloaded={reloadKey > 0 ? 'true' : 'false'}
-        onClick={() => certOpen && setCertOpen(false)}
-      >
+      {loading && <span className={styles.loadBar} aria-hidden="true" />}
+
+      <div key={`${activeTabId}-${reloadKey}`} className={styles.viewport} onClick={() => certOpen && setCertOpen(false)}>
         {children}
       </div>
     </div>

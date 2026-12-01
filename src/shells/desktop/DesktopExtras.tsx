@@ -1,13 +1,18 @@
 import { useMemo, useState, type ReactNode } from 'react';
+import { motion } from 'motion/react';
+import { ChevronRight, FileText, Power, Trash2, Wifi } from 'lucide-react';
 import {
-  Calculator,
-  FileText,
-  Power,
-  Settings,
-  Trash2,
-  Wifi,
-  X,
-} from 'lucide-react';
+  CalcIcon,
+  EdgeIcon,
+  ExplorerIcon,
+  FluentSearch,
+  GlyphClose,
+  NotepadIcon,
+  RecycleIcon,
+  SettingsIcon,
+  StoreIcon,
+  WeChatIcon,
+} from '../icons/AppIcons';
 import { fun } from '../../core/fun/store';
 import { tipForDay } from '../../core/fun/tips';
 import { fx } from '../../core/audio/sfx';
@@ -219,13 +224,26 @@ const TITLES: Record<MiniAppId, string> = {
   settings: '设置',
 };
 
+const MINI_ICONS: Record<MiniAppId, ReactNode> = {
+  notepad: <NotepadIcon size={16} />,
+  blank: <NotepadIcon size={16} />,
+  calc: <CalcIcon size={16} />,
+  recycle: <RecycleIcon size={16} />,
+  wifi: <Wifi size={14} />,
+  calendar: <SettingsIcon size={16} />,
+  settings: <SettingsIcon size={16} />,
+};
+
 export function MiniAppWindow({ app, onClose }: { app: MiniAppId; onClose: () => void }) {
   return (
     <section className={styles.mini} data-app={app} aria-label={TITLES[app]} onPointerDown={(e) => e.stopPropagation()}>
       <header className={styles.miniBar}>
-        <span>{TITLES[app]}</span>
+        <span className={styles.miniTitle}>
+          {MINI_ICONS[app]}
+          {TITLES[app]}
+        </span>
         <button type="button" onClick={onClose} aria-label={`关闭 ${TITLES[app]}`}>
-          <X size={13} />
+          <GlyphClose />
         </button>
       </header>
       <div className={styles.miniBody}>
@@ -257,32 +275,102 @@ export function MiniAppWindow({ app, onClose }: { app: MiniAppId; onClose: () =>
 }
 
 export function StartMenu({ onOpen, onPower }: { onOpen: (app: MiniAppId) => void; onPower: () => void }) {
-  const apps: Array<{ id: MiniAppId; label: string; icon: ReactNode }> = [
-    { id: 'notepad', label: '记事本', icon: <FileText size={18} /> },
-    { id: 'calc', label: '计算器', icon: <Calculator size={18} /> },
-    { id: 'recycle', label: '回收站', icon: <Trash2 size={18} /> },
-    { id: 'settings', label: '设置', icon: <Settings size={18} /> },
+  const pinned: Array<{ id: MiniAppId | 'edge' | 'store' | 'wechat' | 'explorer'; label: string; icon: ReactNode }> = [
+    { id: 'edge', label: 'Edge', icon: <EdgeIcon /> },
+    { id: 'wechat', label: '微信', icon: <WeChatIcon /> },
+    { id: 'explorer', label: '文件资源管理器', icon: <ExplorerIcon /> },
+    { id: 'store', label: 'Microsoft Store', icon: <StoreIcon /> },
+    { id: 'settings', label: '设置', icon: <SettingsIcon /> },
+    { id: 'calc', label: '计算器', icon: <CalcIcon /> },
+    { id: 'notepad', label: '记事本', icon: <NotepadIcon /> },
+    { id: 'recycle', label: '回收站', icon: <RecycleIcon /> },
   ];
+  const whispers: Record<string, string> = {
+    edge: '浏览器已经开着了。记住：下载软件只认官网。',
+    wechat: '微信里那个班级群，你已经见识过了。',
+    explorer: '下载文件夹里放着什么，你比谁都清楚。',
+    store: '正规软件优先去应用商店下载，签名和来源都有保障。',
+  };
   return (
-    <div className={styles.startMenu} onPointerDown={(e) => e.stopPropagation()}>
-      <div className={styles.startSearch}>在这里输入你要搜索的内容</div>
-      <div className={styles.startLabel}>已固定</div>
-      <div className={styles.startGrid}>
-        {apps.map((a) => (
-          <button key={a.id} type="button" onClick={() => onOpen(a.id)}>
-            <span>{a.icon}</span>
-            <small>{a.label}</small>
+    <motion.div
+      className={styles.startMenu}
+      data-popup-anchor="true"
+      initial={{ opacity: 0, y: 80 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: 80, transition: { duration: 0.16, ease: [0.4, 0, 1, 1] } }}
+      transition={{ type: 'spring', stiffness: 420, damping: 36 }}
+      onPointerDown={(e) => e.stopPropagation()}
+    >
+      <div className={styles.startBody}>
+        <div className={styles.startSearch}>
+          <FluentSearch size={14} />
+          搜索应用、设置和文档
+        </div>
+        <div className={styles.startSection}>
+          <strong>已固定</strong>
+          <span>
+            全部 <ChevronRight size={12} />
+          </span>
+        </div>
+        <div className={styles.startGrid}>
+          {pinned.map((a, i) => (
+            <motion.button
+              key={a.id}
+              type="button"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.04 + i * 0.025 }}
+              onClick={() => {
+                if (a.id in whispers) {
+                  fx.tick();
+                  fun.whisper(whispers[a.id]);
+                } else {
+                  onOpen(a.id as MiniAppId);
+                }
+              }}
+            >
+              {a.icon}
+              <small>{a.label}</small>
+            </motion.button>
+          ))}
+        </div>
+        <div className={styles.startSection}>
+          <strong>推荐的项目</strong>
+          <span>
+            更多 <ChevronRight size={12} />
+          </span>
+        </div>
+        <div className={styles.startRec}>
+          <button type="button" onClick={() => onOpen('notepad')}>
+            <NotepadIcon size={28} />
+            <span>
+              <strong>反诈备忘录.txt</strong>
+              <small>刚刚</small>
+            </span>
           </button>
-        ))}
+          <button
+            type="button"
+            onClick={() => {
+              fx.tick();
+              fun.whisper('期末复习提纲第一条：别在群里乱扫码。');
+            }}
+          >
+            <FileText size={26} color="#c43e1c" />
+            <span>
+              <strong>期末复习提纲.pdf</strong>
+              <small>昨天 22:14</small>
+            </span>
+          </button>
+        </div>
       </div>
       <div className={styles.startFoot}>
         <span className={styles.startUser}>
-          <i>我</i>江城大学 计科2401
+          <i>林</i>江城大学 计科2401
         </span>
         <button type="button" onClick={onPower} aria-label="电源">
-          <Power size={15} />
+          <Power size={16} />
         </button>
       </div>
-    </div>
+    </motion.div>
   );
 }

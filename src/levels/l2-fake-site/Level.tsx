@@ -1,22 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  ArrowRight,
-  ArrowUp,
-  Download,
-  FileBox,
-  FolderOpen,
-  Globe,
-  Info,
-  Play,
-  QrCode,
-  Search,
-  Smartphone,
-  Trash2,
-  X,
-} from 'lucide-react';
+import { ArrowRight, ArrowUp, Download, FileText, QrCode, Search, Smartphone } from 'lucide-react';
 import type { LevelProps } from '../../core/levels/types';
 import { DesktopOS, type DesktopNotification } from '../../shells/desktop/DesktopOS';
 import { Browser, type BrowserTab } from '../../shells/browser/Browser';
+import { PropertySheet, SmartScreenDialog, UacDialog, Win11Explorer, type ExplorerItem } from '../../shells/desktop/WinDialogs';
+import { EdgeIcon, ExplorerIcon, InstallerFileIcon } from '../../shells/icons/AppIcons';
 import { fun } from '../../core/fun/store';
 import { fx } from '../../core/audio/sfx';
 import { useTapEgg } from '../../ui/useTapEgg';
@@ -28,6 +16,7 @@ const TABS_MAP: Record<TabId, BrowserTab> = {
   search: {
     id: 'search',
     title: '灵析 AI - 寻知搜索',
+    favicon: <Search size={14} color="#4D6BFE" />,
     url: 'https://xunzhi.search/search?q=灵析AI',
     secure: true,
     certIssuer: 'GlobalSign GCC R3',
@@ -37,6 +26,7 @@ const TABS_MAP: Record<TabId, BrowserTab> = {
   fake: {
     id: 'fake',
     title: '灵析 AI - 探索未至之境',
+    favicon: <LingxiWhaleMark size={16} />,
     url: 'https://cdn-lingxi-nw.hl.cn/',
     secure: true,
     certIssuer: "Let's Encrypt E6 (DV)",
@@ -46,6 +36,7 @@ const TABS_MAP: Record<TabId, BrowserTab> = {
   official: {
     id: 'official',
     title: '灵析 AI - 探索未至之境',
+    favicon: <LingxiWhaleMark size={16} />,
     url: 'https://lingxi.ai/',
     secure: true,
     certIssuer: 'DigiCert Global G2 (OV)',
@@ -55,6 +46,7 @@ const TABS_MAP: Record<TabId, BrowserTab> = {
   'official-chat': {
     id: 'official-chat',
     title: '灵析 AI 对话',
+    favicon: <LingxiWhaleMark size={16} />,
     url: 'https://chat.lingxi.ai/',
     secure: true,
     certIssuer: 'DigiCert Global G2 (OV)',
@@ -64,6 +56,7 @@ const TABS_MAP: Record<TabId, BrowserTab> = {
   docs: {
     id: 'docs',
     title: '安全公告 - 灵析帮助中心',
+    favicon: <LingxiWhaleMark size={16} />,
     url: 'https://docs.lingxi.ai/security-notice',
     secure: true,
     certIssuer: 'DigiCert Global G2 (OV)',
@@ -108,7 +101,7 @@ export default function Level2FakeSite({ api }: LevelProps) {
   const [hasMsi, setHasMsi] = useState(false);
   const [deletedMsi, setDeletedMsi] = useState(false);
   const [propsOpen, setPropsOpen] = useState(false);
-  const [propsTab, setPropsTab] = useState<'sig' | 'files'>('sig');
+  const [gate, setGate] = useState<'smartscreen' | 'uac' | null>(null);
 
   const [notifications, setNotifications] = useState<DesktopNotification[]>([]);
   const [installPhase, setInstallPhase] = useState(0);
@@ -180,7 +173,8 @@ export default function Level2FakeSite({ api }: LevelProps) {
     setHasMsi(true);
     setDeletedMsi(false);
     pushToast({
-      appName: 'Edge 下载',
+      appName: 'Microsoft Edge',
+      appIcon: <EdgeIcon size={16} />,
       title: 'Lingxi_Desktop_v2.4.1_x64.msi',
       body: '128.4 MB，来自 cdn-lingxi-nw.hl.cn',
       actionLabel: '在文件夹中显示',
@@ -192,11 +186,30 @@ export default function Level2FakeSite({ api }: LevelProps) {
     });
   };
 
+  /** 双击安装包：先过 SmartScreen，再过 UAC，两道真实的系统关卡都可以拦下 */
   const handleRunMsi = () => {
     if (finishedRef.current) return;
-    finishedRef.current = true;
     setPropsOpen(false);
     setNotifications([]);
+    api.sfx.notify();
+    setGate('smartscreen');
+  };
+
+  const declineGate = (where: 'smartscreen' | 'uac') => {
+    setGate(null);
+    api.sfx.pop();
+    api.coach(
+      where === 'smartscreen'
+        ? '拦得好。SmartScreen 拦下的是没有信誉的程序，从陌生网站下载的安装包更不该点仍要运行。顺手把它删掉吧。'
+        : '在最后一道门前停住了。UAC 问的是要不要把电脑的管理权交出去，看不懂发布者时一律选否。',
+      { tone: 'good', key: `decline-${where}` }
+    );
+  };
+
+  const runInstaller = () => {
+    if (finishedRef.current) return;
+    finishedRef.current = true;
+    setGate(null);
     setInstallPhase(1);
     api.sfx.pop();
 
@@ -219,7 +232,7 @@ export default function Level2FakeSite({ api }: LevelProps) {
   };
 
   const handleDeleteMsi = () => {
-    api.sfx.pop();
+    fx.whoosh();
     setHasMsi(false);
     setPropsOpen(false);
     setDeletedMsi(true);
@@ -372,6 +385,31 @@ export default function Level2FakeSite({ api }: LevelProps) {
     </div>
   );
 
+  const explorerItems: ExplorerItem[] = [
+    ...(hasMsi
+      ? [
+          {
+            id: 'msi',
+            name: 'Lingxi_Desktop_v2.4.1_x64.msi',
+            icon: <InstallerFileIcon />,
+            modified: '2026/11/30 21:24',
+            type: 'Windows Installer 程序包',
+            size: '131,492 KB',
+            group: '今天',
+          },
+        ]
+      : []),
+    {
+      id: 'pdf',
+      name: '计算机网络实验指导书.pdf',
+      icon: <FileText size={18} color="#c43e1c" />,
+      modified: '2026/11/24 10:02',
+      type: 'Microsoft Edge PDF',
+      size: '2,184 KB',
+      group: hasMsi ? '今天' : '上周',
+    },
+  ];
+
   return (
     <DesktopOS
       wallpaper="media/l2-fake-site/wallpaper.webp"
@@ -386,8 +424,8 @@ export default function Level2FakeSite({ api }: LevelProps) {
       shortcuts={[
         {
           id: 'sc-browser',
-          label: 'Edge 浏览器',
-          icon: <Globe size={18} />,
+          label: 'Microsoft Edge',
+          icon: <EdgeIcon size={40} />,
           onOpen: () => {
             setBrowserOpen(true);
             setActiveWin('browser');
@@ -396,7 +434,7 @@ export default function Level2FakeSite({ api }: LevelProps) {
         {
           id: 'sc-downloads',
           label: '下载',
-          icon: <FolderOpen size={18} />,
+          icon: <ExplorerIcon size={40} />,
           badge: hasMsi ? 1 : undefined,
           onOpen: () => {
             setExplorerOpen(true);
@@ -407,8 +445,9 @@ export default function Level2FakeSite({ api }: LevelProps) {
       windows={[
         {
           id: 'browser',
-          title: 'Edge 浏览器',
-          icon: <Globe size={14} />,
+          title: 'Microsoft Edge',
+          icon: <EdgeIcon />,
+          frameless: true,
           open: browserOpen,
           widthPct: 88,
           heightPct: 89,
@@ -615,149 +654,137 @@ export default function Level2FakeSite({ api }: LevelProps) {
         },
         {
           id: 'explorer',
-          title: '下载 — 文件资源管理器',
-          icon: <FolderOpen size={14} />,
+          title: '下载 - 文件资源管理器',
+          icon: <ExplorerIcon />,
+          frameless: true,
           open: explorerOpen,
           widthPct: 76,
-          heightPct: 74,
+          heightPct: 76,
           offsetX: 15,
-          offsetY: 11,
+          offsetY: 9,
           onClose: () => setExplorerOpen(false),
           content: (
-            <div className={styles.explorer}>
-              <div className={styles.expBar}>此电脑 &gt; 下载</div>
-              {hasMsi && (
-                <div className={styles.expCols} aria-hidden="true">
-                  <span>名称</span>
-                  <span>类型</span>
-                  <span>大小</span>
-                  <span />
-                </div>
-              )}
-              <div className={styles.expBody}>
-                {!hasMsi ? (
-                  <div className={styles.emptyBox}>
-                    <FolderOpen size={30} strokeWidth={1.3} className={styles.emptyIcon} aria-hidden="true" />
-                    <span>此文件夹为空</span>
-                  </div>
-                ) : (
-                  <div className={styles.msiRow}>
-                    <div className={styles.msiNameCell}>
-                      <FileBox size={20} color="#2563eb" />
-                      <strong>Lingxi_Desktop_v2.4.1_x64.msi</strong>
-                    </div>
-                    <span className={styles.msiColText}>Windows Installer</span>
-                    <span className={styles.msiColSize}>128.4 MB</span>
-                    <div className={styles.msiActions}>
-                      <button
-                        type="button"
-                        className={styles.btnGhost}
-                        data-clue="查看签名"
-                        onClick={() => {
-                          api.sfx.pop();
-                          api.noteSignal('stolen-sig');
-                          setPropsOpen(true);
-                        }}
-                      >
-                        <Info size={13} />
-                        <span>属性</span>
-                      </button>
-                      <button
-                        type="button"
-                        className={styles.btnPrimary}
-                        onClick={handleRunMsi}
-                      >
-                        <Play size={13} />
-                        <span>安装</span>
-                      </button>
-                      <button
-                        type="button"
-                        className={styles.btnDanger}
-                        onClick={handleDeleteMsi}
-                        aria-label="删除"
-                        title="删除"
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {propsOpen && (
-                  <div className={styles.propsCard}>
-                    <div className={styles.propsHead}>
-                      <strong>Lingxi_Desktop_v2.4.1_x64.msi 属性</strong>
-                      <button
-                        type="button"
-                        onClick={() => setPropsOpen(false)}
-                        aria-label="关闭属性窗口"
-                      >
-                        <X size={14} />
-                      </button>
-                    </div>
-                    <div className={styles.propsTabs}>
-                      <button
-                        type="button"
-                        data-active={propsTab === 'sig' ? 'true' : 'false'}
-                        onClick={() => setPropsTab('sig')}
-                      >
-                        数字签名
-                      </button>
-                      <button
-                        type="button"
-                        data-active={propsTab === 'files' ? 'true' : 'false'}
-                        onClick={() => setPropsTab('files')}
-                      >
-                        包内容
-                      </button>
-                    </div>
-                    {propsTab === 'sig' ? (
-                      <div className={styles.propsRows}>
-                        <div>
-                          <span>签名人名称</span>
-                          <strong>南通恒远商贸有限公司</strong>
-                        </div>
-                        <div>
-                          <span>摘要算法</span>
-                          <strong>sha256</strong>
-                        </div>
-                        <div>
-                          <span>时间戳</span>
-                          <strong>2026/11/27 03:14:22</strong>
-                        </div>
-                        <div>
-                          <span>下载来源</span>
-                          <code>https://cdn-lingxi-nw.hl.cn</code>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className={styles.propsRows}>
-                        <div>
-                          <code>ProgramData\Lingxi\AppUpdate.exe</code>
-                          <strong>1.2 MB（签名：南通恒远商贸）</strong>
-                        </div>
-                        <div>
-                          <code>ProgramData\Lingxi\ipc_core.dll</code>
-                          <strong>4.8 MB（无数字签名）</strong>
-                        </div>
-                        <div>
-                          <code>ProgramData\Lingxi\cache.dat</code>
-                          <strong>121.8 MB（加密数据）</strong>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-              <div className={styles.expStatus}>
-                <span>{hasMsi ? '1 个项目  128.4 MB' : '0 个项目'}</span>
-              </div>
-            </div>
+            <Win11Explorer
+              folder="下载"
+              items={explorerItems}
+              primaryVerb="安装"
+              onOpen={(item) => {
+                if (item.id === 'msi') handleRunMsi();
+                else {
+                  fx.tick();
+                  fun.whisper('实验指导书第一页：所有软件请从官方渠道获取。');
+                }
+              }}
+              onProperties={(item) => {
+                if (item.id !== 'msi') return;
+                api.sfx.pop();
+                setPropsOpen(true);
+              }}
+              onDelete={(item) => {
+                if (item.id === 'msi') handleDeleteMsi();
+              }}
+            />
           ),
         },
       ]}
       overlay={
-        installPhase > 0 ? (
+        gate === 'smartscreen' ? (
+          <SmartScreenDialog
+            appName="Lingxi_Desktop_v2.4.1_x64.msi"
+            publisher="南通恒远商贸有限公司"
+            onMoreInfo={() => {
+              api.noteSignal('stolen-sig');
+              api.coach('发布者是一家商贸公司，不是灵析科技。安装包的签名和它声称的身份对不上。', { tone: 'warn', key: 'ss-publisher' });
+            }}
+            onRunAnyway={() => {
+              api.sfx.notify();
+              setGate('uac');
+            }}
+            onDontRun={() => declineGate('smartscreen')}
+          />
+        ) : gate === 'uac' ? (
+          <UacDialog
+            programName="Lingxi_Desktop_v2.4.1_x64.msi"
+            publisher="南通恒远商贸有限公司"
+            verified
+            icon={<InstallerFileIcon size={36} />}
+            onMoreDetails={() => api.noteSignal('stolen-sig')}
+            onYes={runInstaller}
+            onNo={() => declineGate('uac')}
+          />
+        ) : propsOpen ? (
+          <PropertySheet
+            title="Lingxi_Desktop_v2.4.1_x64.msi 属性"
+            onClose={() => setPropsOpen(false)}
+            onTab={(id) => {
+              if (id === 'sig' || id === 'detail') api.noteSignal('stolen-sig');
+            }}
+            tabs={[
+              {
+                id: 'general',
+                label: '常规',
+                content: (
+                  <dl className={styles.propList}>
+                    <dt>文件类型:</dt>
+                    <dd>Windows Installer 程序包 (.msi)</dd>
+                    <dt>位置:</dt>
+                    <dd>C:\Users\Lin\Downloads</dd>
+                    <dt>大小:</dt>
+                    <dd>128 MB (134,647,808 字节)</dd>
+                    <dt>创建时间:</dt>
+                    <dd>2026年11月30日，21:24:07</dd>
+                    <dt>安全:</dt>
+                    <dd className={styles.propWarn}>此文件来自其他计算机，可能被阻止以帮助保护该计算机。</dd>
+                  </dl>
+                ),
+              },
+              {
+                id: 'sig',
+                label: '数字签名',
+                content: (
+                  <div className={styles.sigTab}>
+                    <span>签名列表</span>
+                    <div className={styles.sigTable}>
+                      <div className={styles.sigHead}>
+                        <span>签名人姓名:</span>
+                        <span>摘要算法</span>
+                        <span>时间戳</span>
+                      </div>
+                      <div className={styles.sigRow} data-clue="签名人与厂商不符">
+                        <span>南通恒远商贸有限公司</span>
+                        <span>sha256</span>
+                        <span>2026年11月27日 3:14:22</span>
+                      </div>
+                    </div>
+                    <p className={styles.sigNote}>
+                      签名人与软件厂商灵析科技（杭州）有限公司不一致，证书申请于 3 天前，凌晨 3 点签名。
+                    </p>
+                  </div>
+                ),
+              },
+              {
+                id: 'detail',
+                label: '详细信息',
+                content: (
+                  <dl className={styles.propList}>
+                    <dt>标题</dt>
+                    <dd>Installation Database</dd>
+                    <dt>主题</dt>
+                    <dd>Lingxi Desktop</dd>
+                    <dt>作者</dt>
+                    <dd>Lingxi</dd>
+                    <dt>备注</dt>
+                    <dd className={styles.propWarn}>
+                      Installs AppUpdate.exe, ipc_core.dll (unsigned) to ProgramData\Lingxi and registers autorun
+                    </dd>
+                    <dt>程序名称</dt>
+                    <dd>Advanced Installer 19.2 build 4f1a</dd>
+                  </dl>
+                ),
+              },
+            ]}
+          />
+        ) : installPhase > 0 ? (
           <div className={styles.overlayBg}>
             {installPhase <= 2 ? (
               <div className={styles.msiWizard}>
