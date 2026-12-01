@@ -82,3 +82,48 @@ export function useClock(): string {
   }, []);
   return now;
 }
+
+/** 打字机效果：逐字显示文本；尊重减少动态偏好。文本变化时请给组件换 key 以重新开始。 */
+export function useTypewriter(text: string, { speed = 42, delay = 0 } = {}): string {
+  const reduced = prefersReducedMotion();
+  const [count, setCount] = useState(reduced ? text.length : 0);
+  useEffect(() => {
+    if (reduced) return;
+    let i = 0;
+    let timer = 0;
+    const start = window.setTimeout(() => {
+      timer = window.setInterval(() => {
+        i += 1;
+        setCount(i);
+        if (i >= text.length) window.clearInterval(timer);
+      }, speed);
+    }, delay);
+    return () => {
+      window.clearTimeout(start);
+      window.clearInterval(timer);
+    };
+  }, [text, speed, delay, reduced]);
+  return reduced ? text : text.slice(0, count);
+}
+
+/** 卡片 3D 倾斜：把指针位置写入 --rx/--ry/--mx/--my */
+export function tiltHandlers(strength = 8) {
+  return {
+    onPointerMove(e: React.PointerEvent<HTMLElement>) {
+      if (e.pointerType !== 'mouse') return;
+      const el = e.currentTarget;
+      const r = el.getBoundingClientRect();
+      const px = (e.clientX - r.left) / r.width;
+      const py = (e.clientY - r.top) / r.height;
+      el.style.setProperty('--rx', `${((0.5 - py) * strength).toFixed(2)}deg`);
+      el.style.setProperty('--ry', `${((px - 0.5) * strength).toFixed(2)}deg`);
+      el.style.setProperty('--mx', `${(px * 100).toFixed(1)}%`);
+      el.style.setProperty('--my', `${(py * 100).toFixed(1)}%`);
+    },
+    onPointerLeave(e: React.PointerEvent<HTMLElement>) {
+      const el = e.currentTarget;
+      el.style.setProperty('--rx', '0deg');
+      el.style.setProperty('--ry', '0deg');
+    },
+  };
+}
