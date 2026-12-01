@@ -95,5 +95,9 @@ describe('AI 幻局 7 关与核心契约校验', () => {
     const report = evaluateProgress(levels, mockResults);
     expect(report.totalScore).toBe(100);
     expect(report.grade.letter).toBe('S');
+
+    const empty = evaluateProgress(levels, {});
+    expect(empty.totalScore).toBe(0);
+    expect(empty.commentary).toContain('还没有完成');
   });
 });

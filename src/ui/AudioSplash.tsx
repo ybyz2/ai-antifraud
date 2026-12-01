@@ -5,15 +5,24 @@ import { ScrambleText } from './ScrambleText';
 import styles from './AudioSplash.module.css';
 
 const HOLD_MS = 3200;
-const FADE_MS = 560;
+const FADE_MS = 760;
+const SEEN_KEY = 'ai-huanju:splash-seen';
 
 export function AudioSplash() {
-  const [phase, setPhase] = useState<'visible' | 'exiting' | 'gone'>('visible');
-  const dismissedRef = useRef(false);
+  // 同一会话内只在首次进入时展示，刷新页面不再反复等待 3 秒
+  const [phase, setPhase] = useState<'visible' | 'exiting' | 'gone'>(() =>
+    typeof sessionStorage !== 'undefined' && sessionStorage.getItem(SEEN_KEY) ? 'gone' : 'visible'
+  );
+  const dismissedRef = useRef(phase === 'gone');
 
   const dismiss = useCallback(() => {
     if (dismissedRef.current) return;
     dismissedRef.current = true;
+    try {
+      sessionStorage.setItem(SEEN_KEY, '1');
+    } catch {
+      /* 隐私模式下可能不可用 */
+    }
     setPhase('exiting');
     window.setTimeout(() => setPhase('gone'), FADE_MS);
   }, []);
