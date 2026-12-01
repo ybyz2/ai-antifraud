@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { QrCode, ShieldCheck, ShieldAlert, TrendingUp, Video, FileCode2, ScanFace } from 'lucide-react';
+import { fun } from '../../core/fun/store';
 import styles from './OpticalLoupeStage.module.css';
 
 const BASE_RADIUS = 108;
@@ -30,9 +31,6 @@ export function OpticalLoupeStage() {
     el.style.setProperty('--lx', '52%');
     el.style.setProperty('--ly', '46%');
     el.style.setProperty('--lr', `${BASE_RADIUS}px`);
-
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduced) return;
 
     let raf = 0;
     const start = performance.now();
@@ -81,10 +79,16 @@ export function OpticalLoupeStage() {
     updatePoint(e.clientX, e.clientY);
   };
 
+  const holdTimerRef = useRef(0);
+
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     updatePoint(e.clientX, e.clientY);
     pressingRef.current = true;
     setExpanded(true);
+    window.clearTimeout(holdTimerRef.current);
+    holdTimerRef.current = window.setTimeout(() => {
+      if (pressingRef.current) fun.unlock('loupe');
+    }, 650);
   };
 
   const handlePointerUp = () => {

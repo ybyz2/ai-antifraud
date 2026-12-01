@@ -812,3 +812,427 @@
     box-shadow: -12px 0 32px rgba(0, 0, 0, 0.18);
   }
 }
+
+/* ── 趣味交互 ── */
+button.selfBadge {
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  transition: transform 220ms var(--ease-spring);
+}
+
+button.selfBadge:active {
+  transform: scale(0.86) rotate(-8deg);
+}
+
+.pcToolBtn {
+  border: 0;
+  background: transparent;
+  padding: 2px;
+  border-radius: 4px;
+  color: inherit;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.pcToolBtn:hover {
+  background: rgba(0, 0, 0, 0.06);
+}
+
+.railPanel {
+  position: absolute;
+  left: 62px;
+  bottom: 14px;
+  z-index: 60;
+  width: 260px;
+  padding: 10px;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 1px solid #e5e5e5;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  animation: railPanelIn 220ms var(--ease-out) both;
+}
+
+.railPanelHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 4px 6px;
+  font-size: 13px;
+  color: #191919;
+}
+
+.railPanelHead button {
+  border: 0;
+  background: transparent;
+  color: #888;
+  display: grid;
+  place-items: center;
+}
+
+.railItem {
+  border: 0;
+  background: transparent;
+  text-align: left;
+  padding: 8px;
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: #191919;
+}
+
+.railItem:hover {
+  background: #f2f2f2;
+}
+
+.railItem strong {
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.railItem span {
+  font-size: 11px;
+  color: #8a8a8a;
+}
+
+button.fakeSeal {
+  background: transparent;
+  cursor: zoom-in;
+  transition: transform 240ms var(--ease-spring);
+}
+
+button.fakeSeal:hover {
+  transform: rotate(-6deg) scale(1.06);
+}
+
+.sealLoupe {
+  position: absolute;
+  right: 18px;
+  bottom: 70px;
+  z-index: 5;
+  width: 230px;
+  padding: 14px;
+  border-radius: 12px;
+  background: rgba(255, 252, 248, 0.98);
+  border: 1px solid rgba(194, 31, 31, 0.3);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  cursor: pointer;
+  animation: railPanelIn 260ms var(--ease-spring) both;
+}
+
+.sealLoupe span {
+  font-family: var(--font-serif);
+  font-size: 22px;
+  font-weight: 700;
+  color: rgba(194, 31, 31, 0.9);
+  letter-spacing: 0.1em;
+}
+
+.sealLoupe b {
+  display: inline-block;
+  padding: 0 2px;
+  border-radius: 4px;
+  background: rgba(255, 210, 0, 0.45);
+  animation: sealBlink 1s ease-in-out infinite;
+}
+
+.sealLoupe small {
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: #4b5563;
+}
+
+@keyframes sealBlink {
+  50% { background: rgba(255, 210, 0, 0.12); }
+}
+
+@keyframes railPanelIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.97); }
+}
+
+.noticePaper {
+  position: relative;
+}
+
+/* ════════════════════════════════════════════════════════════
+   微信 4.1 for Windows 浅色主题（2026 版界面）：
+   磨砂侧栏、灰色会话列表、选中项微信绿 #07C160、白色聊天区、
+   浅灰对方气泡、输入框为悬浮卡片且工具栏位于下方、发送按钮右下角。
+   ════════════════════════════════════════════════════════════ */
+.pcWechat {
+  font-family: 'Microsoft YaHei UI', 'PingFang SC', 'Segoe UI', sans-serif;
+  background: #f2f2f2;
+  border-radius: 8px;
+  animation: wxIn 520ms var(--ease-out) both;
+}
+
+@keyframes wxIn {
+  from { opacity: 0; transform: scale(0.97) translateY(10px); }
+}
+
+.winCtl {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 30;
+  display: flex;
+  height: 30px;
+}
+
+.winCtl button {
+  width: 40px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  color: #4d4d4d;
+  transition: background-color 120ms linear, color 120ms linear;
+}
+
+.winCtl button:hover {
+  background: rgba(0, 0, 0, 0.06);
+}
+
+.winCtl button[data-close='true']:hover {
+  background: #e81123;
+  color: #fff;
+  border-top-right-radius: 8px;
+}
+
+.iconRail {
+  width: 64px;
+  padding: 34px 0 14px;
+  gap: 6px;
+  background: rgba(233, 233, 236, 0.78);
+  backdrop-filter: blur(30px) saturate(1.6);
+  border-right: 1px solid rgba(0, 0, 0, 0.05);
+}
+
+.selfBadge {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  margin-bottom: 16px;
+  background: linear-gradient(135deg, #7ba7d8, #3d6fae);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+}
+
+.railIcon {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  color: #525252;
+  transition: background-color 140ms ease, color 140ms ease, transform 200ms var(--ease-spring);
+}
+
+.railIcon svg {
+  stroke-width: 2.2;
+}
+
+.railIcon:hover {
+  background: rgba(0, 0, 0, 0.05);
+  color: #2b2b2b;
+}
+
+.railIcon[data-active='true'] {
+  color: #07c160;
+  background: transparent;
+}
+
+.railIcon:active {
+  transform: scale(0.9);
+}
+
+.sessionCol {
+  width: 272px;
+  background: #f2f2f2;
+  border-right: 0;
+}
+
+.searchHeader {
+  padding: 34px 14px 12px;
+  background: #f2f2f2;
+  border-bottom: 0;
+  gap: 10px;
+}
+
+.sessionSearch {
+  height: 32px;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.05);
+  color: #a6a6a6;
+  font-size: 12.5px;
+}
+
+.addPlusBox {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.05);
+  color: #4d4d4d;
+  font-size: 18px;
+}
+
+.sessionItem {
+  margin: 0 8px 2px;
+  padding: 12px 10px;
+  border-radius: 10px;
+  gap: 12px;
+}
+
+.sessionItem:hover {
+  background: #e7e7e7;
+}
+
+.sessionItem[data-active='true'] {
+  background: #07c160;
+}
+
+.sessionItem[data-active='true'] .sessionName,
+.sessionItem[data-active='true'] .sessionTime,
+.sessionItem[data-active='true'] .sessionPreview,
+.sessionItem[data-active='true'] .atMeRed {
+  color: #ffffff;
+}
+
+.sessionItem[data-active='true'] .sessionTime,
+.sessionItem[data-active='true'] .sessionPreview {
+  opacity: 0.85;
+}
+
+.sessionAvatar,
+.groupCollage {
+  width: 42px;
+  height: 42px;
+  border-radius: 8px;
+}
+
+.groupCollage {
+  background: #e3e3e3;
+}
+
+.sessionName {
+  font-size: 14px;
+}
+
+.chatMain {
+  background: #ffffff;
+  border-top-right-radius: 8px;
+}
+
+.chatHeader {
+  height: 64px;
+  padding: 22px 20px 0 24px;
+  background: #ffffff;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.chatTitle {
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.ellipsisBtn {
+  border-radius: 8px;
+}
+
+.composer {
+  margin: 10px 18px 16px;
+  padding: 10px 12px 8px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid #e6e6e6;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.composer:hover {
+  border-color: #d6d6d6;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.08);
+}
+
+.composer .pcToolbar {
+  order: 2;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.pcToolBtn {
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  color: #4d4d4d;
+}
+
+.pcToolRight > button {
+  display: none;
+}
+
+.sendBtn {
+  height: 30px;
+  padding: 0 16px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  background: #e9e9e9;
+  color: #9a9a9a;
+  font-size: 13px;
+  user-select: none;
+}
+
+.composer:focus-within .sendBtn,
+.composer:hover .sendBtn {
+  background: #07c160;
+  color: #fff;
+}
+
+.composer .replyChips {
+  order: 1;
+  min-height: 64px;
+  padding: 2px 0 0;
+  background: transparent;
+  border: 0;
+  align-content: flex-start;
+}
+
+.chip,
+.chipPrimary,
+.chipMuted {
+  border-radius: 8px;
+  transition: transform 200ms var(--ease-spring), background-color 140ms ease, border-color 140ms ease;
+}
+
+.chip:active,
+.chipPrimary:active,
+.chipMuted:active {
+  transform: scale(0.96);
+}
+
+.chipPrimary {
+  background: #07c160;
+  border-color: #07c160;
+  color: #fff;
+}
+
+.chipPrimary:hover {
+  background: #06ad56;
+}
+
+.membersDrawer,
+.railPanel {
+  padding-top: 26px;
+}

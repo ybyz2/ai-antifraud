@@ -10,10 +10,30 @@ const level: LevelDefinition = {
   backdrop: 'media/l2-fake-site/wallpaper.webp',
   openingLine: '写实验报告要用热门模型灵析 AI，你在浏览器里搜了一下。',
   signals: [
-    { id: 'ad-domain', label: '识破广告域名 cdn-lingxi-nw.hl.cn' },
-    { id: 'dv-cert', label: '查验 HTTPS 锁标证书主体' },
-    { id: 'fake-msi', label: '识破官方并未推出 Windows 安装包' },
-    { id: 'stolen-sig', label: '检查 MSI 异常签名与隐藏 DLL' },
+    {
+      id: 'ad-domain',
+      label: '识破广告域名 cdn-lingxi-nw.hl.cn',
+      tip: '搜索结果最上面带广告角标的，谁都能花钱买。官网域名要看主域名本身，lingxi.ai 之外多出来的后缀都可疑。',
+      hint: '仔细看看搜索结果里的网址。',
+    },
+    {
+      id: 'dv-cert',
+      label: '查验 HTTPS 锁标证书主体',
+      tip: '小锁只代表传输加密，不代表网站是谁。点开证书看颁发对象：仿冒站通常只有免费的域名验证证书，没有公司主体。',
+      hint: '点一下地址栏左边的小锁。',
+    },
+    {
+      id: 'fake-msi',
+      label: '识破官方并未推出 Windows 安装包',
+      tip: '厂商有没有出桌面版，去官网和官方公告核实。官方明确说没有的安装包，无论多像都是假的。',
+      hint: '去官方帮助中心看看公告。',
+    },
+    {
+      id: 'stolen-sig',
+      label: '检查 MSI 异常签名与隐藏 DLL',
+      tip: '数字签名会被盗用或伪造，签名异常、附带隐藏 DLL 的安装包，常见于远控木马。不认识就别运行。',
+      hint: '在下载文件夹里查看安装包的属性。',
+    },
   ],
   outcomes: {
     official: {

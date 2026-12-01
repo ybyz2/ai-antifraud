@@ -35,14 +35,16 @@
 .statusBar {
   position: relative;
   z-index: 25;
-  height: 44px;
+  height: 47px;
   flex-shrink: 0;
-  padding: 0 24px;
+  padding: 2px 28px 0 34px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 13px;
+  font-family: -apple-system, 'SF Pro Text', 'PingFang SC', var(--font-sans);
+  font-size: 15px;
   font-weight: 600;
+  letter-spacing: -0.01em;
   transition: background-color 200ms ease, color 200ms ease;
 }
 
@@ -56,6 +58,21 @@
   color: #f5f5f5;
 }
 
+.statusBar[data-theme='white'] {
+  background: #ffffff;
+  color: #161614;
+}
+
+.statusBar[data-theme='overlay'] {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  background: transparent;
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
 .statusTime {
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
@@ -64,10 +81,10 @@
 .island {
   position: absolute;
   left: 50%;
-  top: 10px;
+  top: 11px;
   transform: translateX(-50%);
-  width: 108px;
-  height: 26px;
+  width: 122px;
+  height: 35px;
   border-radius: 999px;
   background: #0b0b0c;
 }
@@ -76,6 +93,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  color: inherit;
 }
 
 .content {
@@ -105,6 +123,24 @@
   background: #0e0f12;
 }
 
+.homeIndicatorWrap[data-theme='white'] {
+  background: #ffffff;
+  color: #191919;
+}
+
+.homeIndicatorWrap[data-theme='overlay'] {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: transparent;
+  color: #ffffff;
+}
+
+.homeIndicatorWrap[data-theme='overlay'] .homeIndicator {
+  opacity: 0.8;
+}
+
 .homeIndicator {
   width: 120px;
   height: 4px;
@@ -130,4 +166,225 @@
   flex: 1;
   min-height: 0;
   border-radius: 0;
+}
+
+/* ── 可交互的机身与状态栏 ── */
+.statusTime,
+.statusIcons {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  padding: 2px 4px;
+  margin: 0 -4px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+button.island {
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  overflow: hidden;
+  transition: width 420ms var(--ease-spring), height 420ms var(--ease-spring), border-radius 420ms var(--ease-spring);
+}
+
+button.island[data-open='true'] {
+  width: 330px;
+  height: 58px;
+  border-radius: 26px;
+  z-index: 40;
+}
+
+.islandTip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 18px;
+  height: 100%;
+  color: #f5f5f5;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: left;
+  animation: islandText 360ms ease 160ms both;
+}
+
+.islandTip svg {
+  flex-shrink: 0;
+  color: #ff6a4d;
+}
+
+button.homeIndicatorWrap {
+  border: 0;
+  padding: 0;
+  width: 100%;
+  cursor: pointer;
+}
+
+button.homeIndicatorWrap:active .homeIndicator {
+  transform: translateY(-3px);
+}
+
+.homeIndicator {
+  transition: transform 260ms var(--ease-spring);
+}
+
+.sideBtn {
+  position: absolute;
+  width: 4px;
+  border: 0;
+  padding: 0;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #3a3a40, #1a1a1e);
+  cursor: pointer;
+  transition: transform 120ms ease, filter 160ms ease;
+}
+
+.sideBtn:hover {
+  filter: brightness(1.6);
+}
+
+.sideAction,
+.sideVolUp,
+.sideVolDown {
+  left: -4px;
+  border-radius: 2px 0 0 2px;
+}
+
+.sideAction:active,
+.sideVolUp:active,
+.sideVolDown:active {
+  transform: translateX(1.5px);
+}
+
+.sidePower {
+  right: -4px;
+  top: 220px;
+  height: 92px;
+  border-radius: 0 2px 2px 0;
+}
+
+.sidePower:active {
+  transform: translateX(-1.5px);
+}
+
+.sideAction { top: 150px; height: 30px; }
+.sideVolUp { top: 206px; height: 58px; }
+.sideVolDown { top: 276px; height: 58px; }
+
+.volumeHud {
+  position: absolute;
+  left: 14px;
+  top: 120px;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 14px;
+  background: rgba(30, 30, 34, 0.86);
+  backdrop-filter: blur(14px);
+  color: #fff;
+  animation: hudIn 260ms var(--ease-spring) both;
+}
+
+.volumeBar {
+  width: 80px;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.2);
+  overflow: hidden;
+}
+
+.volumeBar i {
+  display: block;
+  height: 100%;
+  background: #fff;
+  transition: width 260ms var(--ease-out);
+}
+
+.lockFlash {
+  position: absolute;
+  inset: 0;
+  z-index: 70;
+  background: #000;
+  pointer-events: none;
+  animation: lockFlash 380ms ease both;
+}
+
+.sosLayer {
+  position: absolute;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 32px;
+  text-align: center;
+  color: #fff;
+  background:
+    radial-gradient(80% 60% at 50% 30%, rgba(255, 60, 40, 0.5), transparent 70%),
+    #1a0605;
+  animation: sosIn 420ms var(--ease-out) both;
+}
+
+.sosLayer strong {
+  font-size: 22px;
+  letter-spacing: 0.2em;
+}
+
+.sosLayer p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.7;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.sosBtns {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  margin-top: 8px;
+}
+
+.sosBtns span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.1);
+  font-weight: 600;
+}
+
+.sosLayer button {
+  margin-top: 10px;
+  border: 0;
+  border-radius: 999px;
+  padding: 10px 26px;
+  background: #fff;
+  color: #1a0605;
+  font-weight: 600;
+}
+
+@keyframes islandText {
+  from { opacity: 0; }
+}
+
+@keyframes hudIn {
+  from { opacity: 0; transform: translateX(-10px); }
+}
+
+@keyframes lockFlash {
+  0%, 100% { opacity: 0; }
+  40% { opacity: 0.92; }
+}
+
+@keyframes sosIn {
+  from { opacity: 0; transform: scale(1.04); }
 }

@@ -10,10 +10,30 @@ const level: LevelDefinition = {
   backdrop: 'media/l6-voice-clone/backdrop.webp',
   openingLine: '一个顶着室友陈宇头像的新微信号请求加好友：“旧号被封了，加一下急事”。',
   signals: [
-    { id: 'new-acct', label: '通过旧号或寝室群联系上真陈宇' },
-    { id: 'refuse-video', label: '识破对方秒挂视频通话' },
-    { id: 'evade-secret', label: '用寝室暗号问住假号' },
-    { id: 'diff-holder', label: '留意到陌生收款人“周海涛”' },
+    {
+      id: 'new-acct',
+      label: '通过旧号或寝室群联系上真陈宇',
+      tip: '对方换了新号就要用旧渠道核实：老号码、共同的群、身边的室友。',
+      hint: '去寝室群或旧号问问。',
+    },
+    {
+      id: 'refuse-video',
+      label: '识破对方秒挂视频通话',
+      tip: '声音可以被 AI 克隆，所以借钱时要求视频，对方总找借口拒绝就很可疑。',
+      hint: '试着给他打个视频。',
+    },
+    {
+      id: 'evade-secret',
+      label: '用寝室暗号问住假号',
+      tip: '问一个只有你们俩知道的问题，冒充者答不上来或者岔开话题。',
+      hint: '问一个只有真室友知道的问题。',
+    },
+    {
+      id: 'diff-holder',
+      label: '留意到陌生收款人“周海涛”',
+      tip: '熟人借钱却让你转给第三个人，收款人姓名对不上，基本可以确定是骗局。',
+      hint: '看清收款卡的户名。',
+    },
   ],
   outcomes: {
     verified: {

@@ -3,3 +3,4 @@
   height: clamp(148px, 24vh, 224px);
   display: block;
 }
+.canvas { cursor: pointer; touch-action: pan-y; }

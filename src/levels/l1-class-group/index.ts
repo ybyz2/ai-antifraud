@@ -10,10 +10,30 @@ const level: LevelDefinition = {
   backdrop: 'media/l1-class-group/backdrop.webp',
   openingLine: '晚上九点，电脑微信右下角弹出一条班级群 @所有人 的缴费通知。',
   signals: [
-    { id: 'dup-teacher', label: '发现群里两个“王老师”' },
-    { id: 'fake-profile', label: '核查新进群假号资料' },
-    { id: 'personal-qr', label: '识破“*辉”个人收款码' },
-    { id: 'verified-real', label: '联系真老师或班长核实' },
+    {
+      id: 'dup-teacher',
+      label: '发现群里两个“王老师”',
+      tip: '同名同头像不等于同一个人。骗子会把昵称和头像改成老师的样子混进群，打开群成员一看就有两个。',
+      hint: '打开群聊信息，看看成员列表。',
+    },
+    {
+      id: 'fake-profile',
+      label: '核查新进群假号资料',
+      tip: '真老师的号有备注、有共同好友、有朋友圈。刚扫码进群、加不了好友、朋友圈一片空白的号，十有八九是临时小号。',
+      hint: '点开发通知那位的头像。',
+    },
+    {
+      id: 'personal-qr',
+      label: '识破“*辉”个人收款码',
+      tip: '学校收费走官方缴费平台并开具票据，不会用个人收款码。收款方显示为个人姓名的码，钱就进了个人口袋。',
+      hint: '把缴费通知放大，看看收款方。',
+    },
+    {
+      id: 'verified-real',
+      label: '联系真老师或班长核实',
+      tip: '核实要走你本来就有的渠道：私聊里的老师、通讯录里的班长。不要在可疑的群里问，回答你的可能是同伙。',
+      hint: '找一个群外的、你本来就认识的人问问。',
+    },
   ],
   outcomes: {
     exposed: {

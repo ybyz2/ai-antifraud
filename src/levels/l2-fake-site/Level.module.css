@@ -880,3 +880,124 @@
     margin-left: auto;
   }
 }
+
+/* ── 趣味交互 ── */
+button.aiLogo {
+  position: relative;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+button.aiLogo svg {
+  transition: transform 260ms var(--ease-spring);
+}
+
+button.aiLogo:active svg {
+  transform: scale(0.88) rotate(-8deg);
+}
+
+button.aiLogo[data-spout='0'] svg { animation: spoutA 640ms var(--ease-spring); }
+button.aiLogo[data-spout='1'] svg { animation: spoutB 640ms var(--ease-spring); }
+
+@keyframes spoutA { 30% { transform: translateY(-6px) rotate(-6deg); } 60% { transform: translateY(1px); } }
+@keyframes spoutB { 30% { transform: translateY(-6px) rotate(6deg); } 60% { transform: translateY(1px); } }
+
+.fakeWhaleTag {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 6px);
+  white-space: nowrap;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #fee2e2;
+  color: #b91c1c;
+  font-size: 11px;
+  letter-spacing: 0;
+  animation: tagIn 300ms var(--ease-spring) both;
+}
+
+@keyframes tagIn {
+  from { opacity: 0; transform: translateY(-4px); }
+}
+
+.aiNavLinks button,
+.searchTabs button {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.searchTabs button {
+  padding: 6px 0 9px;
+}
+
+.aiNavLinks button:hover,
+.searchTabs button:hover {
+  color: #4d6bfe;
+}
+
+/* ── 属性对话框内容 ───────── */
+.propList {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  gap: 10px 8px;
+  font-size: 12px;
+}
+
+.propList dt {
+  color: #1b1b1b;
+}
+
+.propList dd {
+  margin: 0;
+  color: #1b1b1b;
+  word-break: break-all;
+}
+
+.propWarn {
+  color: #9a3412 !important;
+}
+
+.sigTab {
+  display: grid;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.sigTable {
+  border: 1px solid #d9d9d9;
+  min-height: 96px;
+}
+
+.sigHead,
+.sigRow {
+  display: grid;
+  grid-template-columns: 1.6fr 0.8fr 1.4fr;
+  gap: 6px;
+  padding: 4px 8px;
+}
+
+.sigHead {
+  border-bottom: 1px solid #e5e5e5;
+  color: #444;
+}
+
+.sigRow {
+  background: #cce8ff;
+}
+
+.sigNote {
+  margin: 4px 0 0;
+  padding: 8px 10px;
+  border-radius: 4px;
+  background: #fff4e5;
+  color: #7c2d12;
+  line-height: 1.6;
+}

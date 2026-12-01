@@ -3,6 +3,7 @@ import { Outlet, useLocation } from 'react-router';
 import { AudioSplash } from '../ui/AudioSplash';
 import { Cursor } from '../ui/Cursor';
 import { TabLure } from '../ui/TabLure';
+import { FunLayer } from '../ui/FunLayer';
 import { useProgressStore } from '../core/progress/store';
 import { syncAudioMuteState } from '../core/audio/audioManager';
 import { unlockAudio } from '../core/audio/sfx';
@@ -42,6 +43,7 @@ export function RootLayout() {
       <AudioSplash />
       <Cursor />
       <TabLure />
+      <FunLayer />
     </>
   );
 }

@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
+  Aperture,
   BookMarked,
   CheckCircle2,
   Folder,
@@ -23,7 +24,34 @@ import {
   type ChatMessage,
   type ScriptStep,
 } from '../../shells/chat';
+import { fun } from '../../core/fun/store';
+import { fx } from '../../core/audio/sfx';
+import { useTapEgg } from '../../ui/useTapEgg';
+import { GlyphClose, GlyphMaximize, GlyphMinimize } from '../../shells/icons/AppIcons';
 import styles from './Level.module.css';
+
+const TOOL_WHISPERS = {
+  smile: '表情包救不了钱包。',
+  folder: '发文件之前，先确认对方是谁。',
+  cut: '截图留证是好习惯，被骗后报警用得上。',
+  phone: '想核实？去王老师的私聊里打语音。',
+  video: '视频也能换脸，后面几幕你会见到。',
+} as const;
+
+function ToolEgg({ kind, children }: { kind: keyof typeof TOOL_WHISPERS; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      className={styles.pcToolBtn}
+      onClick={() => {
+        fx.tick();
+        fun.whisper(TOOL_WHISPERS[kind]);
+      }}
+    >
+      {children}
+    </button>
+  );
+}
 
 const M = './media/l1-class-group';
 
@@ -196,6 +224,12 @@ export default function Level1ClassGroup({ api }: LevelProps) {
   const [profileCard, setProfileCard] = useState<Contact | null>(null);
   const [noticeOpen, setNoticeOpen] = useState(false);
   const [payOpen, setPayOpen] = useState(false);
+  const [railPanel, setRailPanel] = useState<'fav' | 'files' | 'more' | null>(null);
+  const [sealZoom, setSealZoom] = useState(false);
+  const selfTap = useTapEgg({
+    threshold: 5,
+    onTrigger: () => fun.whisper('你戳了戳自己：冷静，先核实再转账。'),
+  });
 
   const [callOpen, setCallOpen] = useState(false);
   const [callConnected, setCallConnected] = useState(false);
@@ -467,9 +501,27 @@ export default function Level1ClassGroup({ api }: LevelProps) {
 
   return (
     <div className={styles.pcWechat}>
+      <div className={styles.winCtl} aria-hidden="false">
+        <button type="button" aria-label="置顶" onClick={() => fun.whisper('置顶了也没用，骗子的消息照样会来。')}>
+          <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+            <path d="M4 1h4l-.6 3.4L9.5 6.5H6.6V11L6 11.6 5.4 11V6.5H2.5l2.1-2.1Z" fill="none" stroke="currentColor" strokeWidth="1" strokeLinejoin="round" />
+          </svg>
+        </button>
+        <button type="button" aria-label="最小化" onClick={() => fun.whisper('最小化也躲不开群里的 @所有人。')}>
+          <GlyphMinimize />
+        </button>
+        <button type="button" aria-label="最大化" onClick={() => fx.tick()}>
+          <GlyphMaximize />
+        </button>
+        <button type="button" data-close="true" aria-label="关闭" onClick={() => fun.whisper('关掉微信，问题还在。先把这条缴费通知弄清楚。')}>
+          <GlyphClose />
+        </button>
+      </div>
       {/* Authentic PC WeChat Left Icon Rail */}
       <aside className={styles.iconRail}>
-        <div className={styles.selfBadge}>我</div>
+        <button type="button" className={styles.selfBadge} onClick={selfTap} aria-label="我的头像">
+          我
+        </button>
         <button type="button" className={styles.railIcon} data-active="true" aria-label="聊天">
           <MessageCircle size={20} fill="currentColor" />
         </button>
@@ -482,14 +534,44 @@ export default function Level1ClassGroup({ api }: LevelProps) {
         >
           <Users size={19} />
         </button>
-        <button type="button" className={styles.railIcon} aria-label="收藏">
+        <button type="button" className={styles.railIcon} aria-label="朋友圈" onClick={() => fun.whisper('朋友圈里同学都在晒期末复习，没有人晒教材费收据。')}>
+          <Aperture size={19} />
+        </button>
+        <button
+          type="button"
+          className={styles.railIcon}
+          data-active={railPanel === 'fav' ? 'true' : undefined}
+          aria-label="收藏"
+          onClick={() => {
+            fx.tick();
+            setRailPanel((v) => (v === 'fav' ? null : 'fav'));
+          }}
+        >
           <BookMarked size={18} />
         </button>
-        <button type="button" className={styles.railIcon} aria-label="文件">
+        <button
+          type="button"
+          className={styles.railIcon}
+          data-active={railPanel === 'files' ? 'true' : undefined}
+          aria-label="文件"
+          onClick={() => {
+            fx.tick();
+            setRailPanel((v) => (v === 'files' ? null : 'files'));
+          }}
+        >
           <Folder size={18} />
         </button>
         <div className={styles.railSpacer} />
-        <button type="button" className={styles.railIcon} aria-label="更多">
+        <button
+          type="button"
+          className={styles.railIcon}
+          data-active={railPanel === 'more' ? 'true' : undefined}
+          aria-label="更多"
+          onClick={() => {
+            fx.tick();
+            setRailPanel((v) => (v === 'more' ? null : 'more'));
+          }}
+        >
           <Menu size={18} />
         </button>
       </aside>
@@ -535,6 +617,7 @@ export default function Level1ClassGroup({ api }: LevelProps) {
         <button
           type="button"
           className={styles.sessionItem}
+          data-clue="联系真老师"
           data-active={thread === 'teacher-real' ? 'true' : 'false'}
           onClick={() => {
             setThread('teacher-real');
@@ -610,6 +693,7 @@ export default function Level1ClassGroup({ api }: LevelProps) {
               <button
                 type="button"
                 className={styles.ellipsisBtn}
+                data-clue="查看群成员"
                 data-open={membersOpen ? 'true' : 'false'}
                 onClick={toggleMembers}
                 aria-label="聊天信息与群成员"
@@ -624,6 +708,7 @@ export default function Level1ClassGroup({ api }: LevelProps) {
         {thread === 'group' && (
           <>
             <ChatBubbleList
+              variant="pc"
               messages={groupMsgs}
               showSenderNames
               typingLabel={typingLabel}
@@ -666,15 +751,26 @@ export default function Level1ClassGroup({ api }: LevelProps) {
             />
 
             <div className={styles.composer}>
-              <div className={styles.pcToolbar} aria-hidden="true">
+              <div className={styles.pcToolbar}>
                 <div className={styles.pcToolLeft}>
-                  <Smile size={17} />
-                  <Folder size={17} />
-                  <Scissors size={16} />
+                  <ToolEgg kind="smile">
+                    <Smile size={17} />
+                  </ToolEgg>
+                  <ToolEgg kind="folder">
+                    <Folder size={17} />
+                  </ToolEgg>
+                  <ToolEgg kind="cut">
+                    <Scissors size={16} />
+                  </ToolEgg>
                 </div>
                 <div className={styles.pcToolRight}>
-                  <Phone size={16} />
-                  <Video size={17} />
+                  <span className={styles.sendBtn}>发送(S)</span>
+                  <ToolEgg kind="phone">
+                    <Phone size={16} />
+                  </ToolEgg>
+                  <ToolEgg kind="video">
+                    <Video size={17} />
+                  </ToolEgg>
                 </div>
               </div>
               <div className={styles.replyChips}>
@@ -729,15 +825,22 @@ export default function Level1ClassGroup({ api }: LevelProps) {
 
         {thread === 'teacher-real' && (
           <>
-            <ChatBubbleList messages={teacherMsgs} />
+            <ChatBubbleList variant="pc" messages={teacherMsgs} />
             <div className={styles.composer}>
               <div className={styles.pcToolbar}>
-                <div className={styles.pcToolLeft} aria-hidden="true">
-                  <Smile size={17} />
-                  <Folder size={17} />
-                  <Scissors size={16} />
+                <div className={styles.pcToolLeft}>
+                  <ToolEgg kind="smile">
+                    <Smile size={17} />
+                  </ToolEgg>
+                  <ToolEgg kind="folder">
+                    <Folder size={17} />
+                  </ToolEgg>
+                  <ToolEgg kind="cut">
+                    <Scissors size={16} />
+                  </ToolEgg>
                 </div>
                 <div className={styles.pcToolRight}>
+                  <span className={styles.sendBtn}>发送(S)</span>
                   <button
                     type="button"
                     className={styles.pcToolBtn}
@@ -747,9 +850,9 @@ export default function Level1ClassGroup({ api }: LevelProps) {
                   >
                     <Phone size={16} />
                   </button>
-                  <span aria-hidden="true">
+                  <ToolEgg kind="video">
                     <Video size={17} />
-                  </span>
+                  </ToolEgg>
                 </div>
               </div>
               <div className={styles.replyChips}>
@@ -791,17 +894,28 @@ export default function Level1ClassGroup({ api }: LevelProps) {
 
         {thread === 'monitor' && (
           <>
-            <ChatBubbleList messages={monitorMsgs} />
+            <ChatBubbleList variant="pc" messages={monitorMsgs} />
             <div className={styles.composer}>
-              <div className={styles.pcToolbar} aria-hidden="true">
+              <div className={styles.pcToolbar}>
                 <div className={styles.pcToolLeft}>
-                  <Smile size={17} />
-                  <Folder size={17} />
-                  <Scissors size={16} />
+                  <ToolEgg kind="smile">
+                    <Smile size={17} />
+                  </ToolEgg>
+                  <ToolEgg kind="folder">
+                    <Folder size={17} />
+                  </ToolEgg>
+                  <ToolEgg kind="cut">
+                    <Scissors size={16} />
+                  </ToolEgg>
                 </div>
                 <div className={styles.pcToolRight}>
-                  <Phone size={16} />
-                  <Video size={17} />
+                  <span className={styles.sendBtn}>发送(S)</span>
+                  <ToolEgg kind="phone">
+                    <Phone size={16} />
+                  </ToolEgg>
+                  <ToolEgg kind="video">
+                    <Video size={17} />
+                  </ToolEgg>
                 </div>
               </div>
               <div className={styles.replyChips}>
@@ -830,6 +944,67 @@ export default function Level1ClassGroup({ api }: LevelProps) {
         )}
       </section>
 
+      {railPanel && (
+        <div className={styles.railPanel} role="dialog" aria-label="侧栏面板">
+          <div className={styles.railPanelHead}>
+            <strong>{railPanel === 'fav' ? '收藏' : railPanel === 'files' ? '文件' : '更多'}</strong>
+            <button type="button" onClick={() => setRailPanel(null)} aria-label="关闭">
+              <X size={13} />
+            </button>
+          </div>
+          {railPanel === 'fav' && (
+            <button
+              type="button"
+              className={styles.railItem}
+              onClick={() => {
+                fx.tick();
+                fun.whisper('收藏夹里存着一篇反诈文章，可惜很多人收藏了从来不看。');
+              }}
+            >
+              <strong>国家反诈中心｜警惕班级群冒充老师收费</strong>
+              <span>骗子混入家长群、班级群，冒充老师发布缴费通知……</span>
+            </button>
+          )}
+          {railPanel === 'files' &&
+            [
+              ['实验二参考代码.zip', '这是真王老师上周发的，来源可查。'],
+              ['期末复习提纲.pdf', '复习提纲：第一条，别在群里乱扫码。'],
+              ['计科2401通讯录.xlsx', '通讯录要保管好，泄露出去就是骗子的名单。'],
+            ].map(([name, note]) => (
+              <button
+                key={name}
+                type="button"
+                className={styles.railItem}
+                onClick={() => {
+                  fx.tick();
+                  fun.whisper(note);
+                }}
+              >
+                <strong>{name}</strong>
+                <span>文件传输助手</span>
+              </button>
+            ))}
+          {railPanel === 'more' &&
+            [
+              ['设置', '隐私设置里可以关闭通过群聊添加我。'],
+              ['锁定', '锁定了也没用，群里的通知还在等你处理。'],
+              ['关于微信', '版本号：幻局特供版。'],
+            ].map(([name, note]) => (
+              <button
+                key={name}
+                type="button"
+                className={styles.railItem}
+                onClick={() => {
+                  fx.tick();
+                  fun.whisper(note);
+                }}
+              >
+                <strong>{name}</strong>
+              </button>
+            ))}
+        </div>
+      )}
+
       {/* Right Group Info Drawer (Exact PC WeChat 4-col avatar grid) */}
       {thread === 'group' && membersOpen && (
         <aside className={styles.membersDrawer}>
@@ -854,6 +1029,7 @@ export default function Level1ClassGroup({ api }: LevelProps) {
                 key={m.id}
                 type="button"
                 className={styles.memberTile}
+                data-clue={m.isFriend ? undefined : '临时入群的陌生账号'}
                 onClick={() => openContact(m.id)}
               >
                 <img src={m.avatar} alt="" className={styles.tileAvatar} />
@@ -963,6 +1139,14 @@ export default function Level1ClassGroup({ api }: LevelProps) {
             <div className={styles.noticePaper}>
               <div className={styles.paperRedHeader}>江 城 大 学 教 务 处 文 件</div>
               <div className={styles.paperDocNo}>江教字〔2026〕084 号</div>
+              {sealZoom && (
+                <div className={styles.sealLoupe} onClick={() => setSealZoom(false)}>
+                  <span>
+                    江城大<b>字</b>教务处
+                  </span>
+                  <small>公章上把大学刻成了大字。正规公文不会出这种错，更不会附个人收款码。</small>
+                </div>
+              )}
               <h3 className={styles.paperTitle}>关于补缴人工智能实践课程教材费的通知</h3>
               <p className={styles.paperP}>
                 各专业本科班：根据本学期教学安排，现统一补缴《人工智能实践案例汇编》及实验耗材费共计{' '}
@@ -974,7 +1158,20 @@ export default function Level1ClassGroup({ api }: LevelProps) {
                   <span>扫一扫向我付款</span>
                 </div>
                 <div className={styles.paperStampArea}>
-                  <div className={styles.fakeSeal}>江城大字教务处</div>
+                  <button
+                    type="button"
+                    className={styles.fakeSeal}
+                    data-clue="公章错字"
+                    data-zoom={sealZoom ? 'true' : 'false'}
+                    onClick={() => {
+                      fx.pop();
+                      setSealZoom(true);
+                      fun.seal('seal-l1');
+                    }}
+                    aria-label="放大查看公章"
+                  >
+                    江城大字教务处
+                  </button>
                   <span>2026 年 11 月 29 日</span>
                 </div>
               </div>
@@ -993,6 +1190,9 @@ export default function Level1ClassGroup({ api }: LevelProps) {
                 onClick={() => {
                   api.noteSignal('personal-qr');
                   setPayOpen(true);
+                  if (!teacherConfirmed && !monitorConfirmed) {
+                    api.coach('收款方是个人（*辉），不是学校。付钱之前，私聊一下老师或班长再说。', { tone: 'warn', key: 'pre-pay' });
+                  }
                 }}
               >
                 <QrCode size={15} />
@@ -1007,7 +1207,9 @@ export default function Level1ClassGroup({ api }: LevelProps) {
       {payOpen && (
         <div className={styles.modalBackdrop} onClick={() => setPayOpen(false)}>
           <div className={styles.payModal} onClick={(e) => e.stopPropagation()}>
-            <div className={styles.payTitle}>付款给个人用户（*辉）</div>
+            <div className={styles.payTitle} data-clue="个人收款码">
+              付款给个人用户（*辉）
+            </div>
             <div className={styles.payAmount}>¥ 268.00</div>
             <div className={styles.payMethodRow}>
               <span>支付方式</span>

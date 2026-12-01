@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   ChevronLeft,
   Film,
@@ -21,6 +21,9 @@ import {
   type ChatMessage,
   type ScriptStep,
 } from '../../shells/chat';
+import { fun } from '../../core/fun/store';
+import { fx } from '../../core/audio/sfx';
+import { haptic } from '../../core/fun/feedback';
 import styles from './Level.module.css';
 
 const M = './media/l3-parttime';
@@ -112,6 +115,38 @@ const STEPS: ScriptStep[] = [
   },
 ];
 
+function XhsComment({ name, hue, likes, meta, truth, children }: { name: string; hue: number; likes: number; meta: string; truth?: boolean; children: ReactNode }) {
+  const [liked, setLiked] = useState(false);
+  return (
+    <div className={styles.xhsComment} data-truth={truth ? 'true' : 'false'} data-clue={truth ? '被折叠的真话' : undefined}>
+      <span className={styles.xhsCAvatar} style={{ background: `hsl(${hue} 70% 82%)`, color: `hsl(${hue} 50% 35%)` }}>
+        {name.slice(0, 1)}
+      </span>
+      <div className={styles.xhsCBody}>
+        <span className={styles.xhsCName}>{name}</span>
+        <p>{children}</p>
+        <span className={styles.xhsCMeta}>
+          {meta}
+          <b>回复</b>
+        </span>
+      </div>
+      <button
+        type="button"
+        className={styles.xhsCLike}
+        data-on={liked ? 'true' : 'false'}
+        onClick={() => {
+          fx.tick();
+          setLiked((v) => !v);
+        }}
+        aria-label="赞"
+      >
+        <Heart size={14} fill={liked ? '#ff2442' : 'none'} />
+        <span>{likes + (liked ? 1 : 0)}</span>
+      </button>
+    </div>
+  );
+}
+
 export default function Level3Parttime({ api }: LevelProps) {
   const [screen, setScreen] = useState<Screen>('feed');
   const [started, setStarted] = useState(false);
@@ -129,6 +164,13 @@ export default function Level3Parttime({ api }: LevelProps) {
   const [liked, setLiked] = useState(false);
   const [askedFree, setAskedFree] = useState(false);
   const [askedLoan, setAskedLoan] = useState(false);
+  const [slide, setSlide] = useState(0);
+  const [followed, setFollowed] = useState(false);
+  const [starred, setStarred] = useState(false);
+  const [likeBurst, setLikeBurst] = useState(0);
+  const [commentsOpen, setCommentsOpen] = useState(false);
+  const [leaveConfirm, setLeaveConfirm] = useState(false);
+  const [clipError, setClipError] = useState<string | null>(null);
 
   const { messages, typingLabel, appendMessage } = useScriptedConversation({
     initialMessages: INITIAL_MSGS,
@@ -141,6 +183,7 @@ export default function Level3Parttime({ api }: LevelProps) {
       }
       if (msg.id === 'm-reward') {
         api.noteSignal('bait-15');
+        api.coach('15 块来得这么痛快，是为了让你相信下一步。先别急着高兴，看看她接下来要什么。', { key: 'bait-reward' });
       }
       if (msg.id === 'm-offers') {
         setPhase2Done(true);
@@ -179,6 +222,9 @@ export default function Level3Parttime({ api }: LevelProps) {
       }
     } else {
       api.sfx.fail();
+      haptic([20, 30, 20]);
+      setClipError(id);
+      window.setTimeout(() => setClipError((cur) => (cur === id ? null : cur)), 500);
     }
   };
 
@@ -219,7 +265,7 @@ export default function Level3Parttime({ api }: LevelProps) {
   };
 
   return (
-    <PhoneFrame time="15:22">
+    <PhoneFrame time="15:22" statusBarTheme="white">
       {screen === 'feed' && (
         <div className={styles.feed}>
           <header className={styles.feedHead}>
@@ -227,7 +273,10 @@ export default function Level3Parttime({ api }: LevelProps) {
               <button
                 type="button"
                 className={styles.xhsBackBtn}
-                onClick={() => api.finish('walked')}
+                onClick={() => {
+                  api.sfx.pop();
+                  setLeaveConfirm(true);
+                }}
                 aria-label="返回"
               >
                 <ChevronLeft size={21} />
@@ -236,16 +285,64 @@ export default function Level3Parttime({ api }: LevelProps) {
               <span>小雅学姐的副业日记</span>
             </div>
             <div className={styles.xhsHeadRight}>
-              <span className={styles.xhsFollowPill}>关注</span>
-              <Share2 size={17} color="#333333" />
+              <button
+                type="button"
+                className={styles.xhsFollowPill}
+                data-on={followed ? 'true' : 'false'}
+                onClick={() => {
+                  fx.tick();
+                  setFollowed((v) => !v);
+                  if (!followed) fun.whisper('关注了也没关系，别私信转钱就行。');
+                }}
+              >
+                {followed ? '已关注' : '关注'}
+              </button>
+              <button
+                type="button"
+                className={styles.iconPlain}
+                aria-label="分享"
+                onClick={() => {
+                  fx.tick();
+                  fun.whisper('转发给室友之前，先想想会不会害了他。');
+                }}
+              >
+                <Share2 size={17} color="#333333" />
+              </button>
             </div>
           </header>
 
           <div className={styles.feedScroll}>
-            <div className={styles.xhsCoverWrap}>
-              <img src={`${M}/post-cover.webp`} alt="" className={styles.feedCover} />
-              <span className={styles.xhsPagePill}>1/3</span>
-            </div>
+            <button
+              type="button"
+              className={styles.xhsCoverWrap}
+              aria-label="切换图片"
+              onClick={() => {
+                fx.tick();
+                setSlide((n) => (n + 1) % 3);
+              }}
+            >
+              {slide === 0 && <img src={`${M}/post-cover.webp`} alt="" className={styles.feedCover} />}
+              {slide === 1 && (
+                <div className={`${styles.feedCover} ${styles.slideIncome}`}>
+                  <span>今日收益</span>
+                  <strong>+¥ 350.00</strong>
+                  <small>截图可以随手 P，你分辨得出来吗</small>
+                </div>
+              )}
+              {slide === 2 && (
+                <div className={`${styles.feedCover} ${styles.slideDesk}`}>
+                  <span>寝室接单日常</span>
+                  <strong>一部手机 + 三段素材</strong>
+                  <small>真有这么好赚，她为什么要招你</small>
+                </div>
+              )}
+              <span className={styles.xhsPagePill}>{slide + 1}/3</span>
+              <span className={styles.slideDots} aria-hidden="true">
+                {[0, 1, 2].map((i) => (
+                  <i key={i} data-on={i === slide ? 'true' : 'false'} />
+                ))}
+              </span>
+            </button>
             <div className={styles.feedBody}>
               <h2>大学生寝室副业｜帮做 AI 口播短视频，日结 200–350</h2>
               <p>
@@ -256,33 +353,74 @@ export default function Level3Parttime({ api }: LevelProps) {
 
               <div className={styles.comments}>
                 <div className={styles.xhsCommentCount}>共 42 条评论</div>
-                <div className={styles.commentItem}>
-                  <strong>momo：</strong>刚做完首单 15 块秒到账了！冲冲冲
-                </div>
-                <div className={styles.commentItem}>
-                  <strong>甜筒不加冰：</strong>已私信学姐，求带！
-                </div>
+                <XhsComment name="momo" hue={340} likes={56} meta="2小时前 广东">
+                  刚做完首单 15 块秒到账了！冲冲冲
+                </XhsComment>
+                <XhsComment name="甜筒不加冰" hue={30} likes={12} meta="1小时前 湖南">
+                  已私信学姐，求带！
+                </XhsComment>
+                {commentsOpen ? (
+                  <>
+                    <XhsComment name="阿杰今天不熬夜" hue={200} likes={3} meta="40分钟前 湖北">
+                      做完试做她让我签分期，我没签就被拉黑了……
+                    </XhsComment>
+                    <XhsComment name="江城反诈小助手" hue={150} likes={1} meta="10分钟前 湖北" truth>
+                      典型的兼职转培训贷：先给 15 元小甜头，再让你签分期或交押金。正规兼职不收任何费用。
+                    </XhsComment>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    className={styles.moreComments}
+                    onClick={() => {
+                      fx.pop();
+                      setCommentsOpen(true);
+                      fun.seal('seal-l3');
+                    }}
+                  >
+                    展开更多评论（被折叠 40 条）
+                  </button>
+                )}
               </div>
             </div>
           </div>
 
           <footer className={styles.feedBar}>
-            <div className={styles.xhsSayPill}>说点什么…</div>
+            <button
+              type="button"
+              className={styles.xhsSayPill}
+              onClick={() => {
+                fx.tick();
+                fun.whisper('评论区的托会替你说好话，判断还得靠自己。');
+              }}
+            >
+              说点什么…
+            </button>
             <button
               type="button"
               className={styles.feedIconBtn}
+              data-burst={likeBurst ? String(likeBurst % 2) : undefined}
               onClick={() => {
                 api.sfx.pop();
+                haptic(10);
                 setLiked((v) => !v);
+                setLikeBurst((n) => n + 1);
               }}
             >
               <Heart size={18} fill={liked ? '#ff2442' : 'none'} color={liked ? '#ff2442' : '#333333'} />
               <span>{liked ? 329 : 328}</span>
             </button>
-            <span className={styles.feedIconBtn} aria-hidden="true">
-              <Star size={18} color="#333333" />
-              <span>196</span>
-            </span>
+            <button
+              type="button"
+              className={styles.feedIconBtn}
+              onClick={() => {
+                fx.tick();
+                setStarred((v) => !v);
+              }}
+            >
+              <Star size={18} fill={starred ? '#ffb400' : 'none'} color={starred ? '#ffb400' : '#333333'} />
+              <span>{starred ? 197 : 196}</span>
+            </button>
             <button type="button" className={styles.dmCtaBtn} onClick={handleOpenChat}>
               <MessageCircle size={15} />
               <span>私信</span>
@@ -380,6 +518,7 @@ export default function Level3Parttime({ api }: LevelProps) {
                       onClick={() => {
                         api.noteSignal('loan-clause');
                         setScreen('contract');
+                        api.coach('先学后付、月付 332，这是贷款合同的说法。签之前把条款拉到底看清出借方是谁。', { tone: 'warn', key: 'loan-open' });
                       }}
                     >
                       <FileSignature size={16} />
@@ -394,6 +533,7 @@ export default function Level3Parttime({ api }: LevelProps) {
                       onClick={() => {
                         api.noteSignal('deposit-trap');
                         setDepositOpen(true);
+                        api.coach('正规兼职不收任何保证金。收款人是不是公司？看一眼就知道。', { tone: 'warn', key: 'deposit-open' });
                       }}
                     >
                       <Wallet size={16} />
@@ -492,7 +632,10 @@ export default function Level3Parttime({ api }: LevelProps) {
             <span style={{ width: 28 }} />
           </header>
           <div className={styles.trialBody}>
-            <p className={styles.trialHint}>按 01 → 02 → 03 顺序点击素材放进轨道：</p>
+            <p className={styles.trialHint}>
+              按 01 → 02 → 03 顺序点击素材放进轨道：
+              {clipError && <span className={styles.trialErr}> 顺序不对，下一段应该是 {CLIPS[placed.length]?.label.slice(0, 2)}</span>}
+            </p>
             <div className={styles.track}>
               {CLIPS.map((c, idx) => (
                 <div key={c.id} className={styles.slot} data-filled={placed[idx] ? 'true' : undefined}>
@@ -506,6 +649,7 @@ export default function Level3Parttime({ api }: LevelProps) {
                   key={c.id}
                   type="button"
                   className={styles.clipBtn}
+                  data-error={clipError === c.id ? 'true' : 'false'}
                   disabled={placed.includes(c.id)}
                   onClick={() => handlePlaceClip(c.id)}
                 >
@@ -576,7 +720,7 @@ export default function Level3Parttime({ api }: LevelProps) {
             <h3>星耀智创学员培训服务协议</h3>
             <p>第一条 甲方提供线上 AI 短视频剪辑录播课，课程总价人民币 3,980 元。</p>
             <p>第三条 乙方选择“先学后付”，分 12 期还款，每期 ¥332。</p>
-            <div className={styles.finePrint}>
+            <div className={styles.finePrint} data-clue="培训贷条款">
               <strong>第七条（重要声明）：</strong>本协议性质为<strong>教育培训</strong>，甲方不承诺任何兼职派单与收入保障；分期款项由第三方消费金融放款并<strong>上报个人征信</strong>，不得以未接到兼职单为由拒付。
               <br />
               <br />
@@ -614,6 +758,20 @@ export default function Level3Parttime({ api }: LevelProps) {
         </div>
       )}
 
+      {leaveConfirm && (
+        <div className={styles.modalBg} onClick={() => setLeaveConfirm(false)}>
+          <div className={styles.actionSheet} onClick={(e) => e.stopPropagation()}>
+            <div className={styles.sheetTitle}>划走这条笔记，不再理会？</div>
+            <button type="button" className={styles.sheetDanger} onClick={() => api.finish('walked')}>
+              划走，不做了
+            </button>
+            <button type="button" onClick={() => setLeaveConfirm(false)}>
+              再看看
+            </button>
+          </div>
+        </div>
+      )}
+
       {lightbox && (
         <div className={styles.modalBg} onClick={() => setLightbox(null)}>
           <div className={styles.lightCard} onClick={(e) => e.stopPropagation()}>
@@ -633,6 +791,7 @@ export default function Level3Parttime({ api }: LevelProps) {
                 <button
                   type="button"
                   className={styles.verifyBtn}
+                  data-clue="去公示系统查询"
                   onClick={openEnterpriseQuery}
                 >
                   <Search size={14} />
@@ -648,7 +807,7 @@ export default function Level3Parttime({ api }: LevelProps) {
                       <strong>星耀传媒-日结结算</strong>
                       <span>昨天 21:08</span>
                     </div>
-                    <span className={styles.wxFakeNum}>
+                    <span className={styles.wxFakeNum} data-clue="数字字体不一致">
                       +<b>3</b>40<small>.00</small>
                     </span>
                   </div>
@@ -696,7 +855,9 @@ export default function Level3Parttime({ api }: LevelProps) {
           <div className={styles.payBox} onClick={(e) => e.stopPropagation()}>
             <div className={styles.payTitle}>转账给 *丽</div>
             <div className={styles.payAmount}>¥ 500.00</div>
-            <div className={styles.paySub}>收款方：*丽（个人账号）</div>
+            <div className={styles.paySub} data-clue="私人收款">
+              收款方：*丽（个人账号）
+            </div>
             <div className={styles.payBtns}>
               <button
                 type="button"

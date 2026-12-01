@@ -1,7 +1,6 @@
 import { useCallback } from 'react';
 import { flushSync } from 'react-dom';
 import { useNavigate } from 'react-router';
-import { prefersReducedMotion } from './hooks';
 
 type VtKind = 'iris' | 'fade';
 type OriginLike = { clientX: number; clientY: number } | Element | null | undefined;
@@ -40,7 +39,7 @@ function arm(kind: VtKind, origin: OriginLike) {
 }
 
 export function supportsViewTransition(): boolean {
-  return typeof document !== 'undefined' && Boolean((document as DocWithVT).startViewTransition) && !prefersReducedMotion();
+  return typeof document !== 'undefined' && Boolean((document as DocWithVT).startViewTransition);
 }
 
 /** Run a synchronous React state update inside a view transition. */

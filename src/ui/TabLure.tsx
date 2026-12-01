@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
+import { fun } from '../core/fun/store';
 import styles from './TabLure.module.css';
 
 const LURE_TITLE = '(1) 王老师：@所有人 今晚22:00前缴费';
@@ -50,6 +51,7 @@ export function TabLure() {
           if (iconEl) iconEl.href = originalIcon;
           sessionStorage.setItem('ai-huanju:lured', '1');
           setToast(true);
+          fun.unlock('tab-lure');
         }
       }
     };

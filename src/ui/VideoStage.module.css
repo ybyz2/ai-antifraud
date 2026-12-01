@@ -1,0 +1,120 @@
+.stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #050506;
+}
+
+.video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 140ms linear;
+}
+
+.video[data-active='true'] {
+  opacity: 1;
+}
+
+.placeholder {
+  position: absolute;
+  inset: 0;
+  animation: phIn 220ms ease both;
+}
+
+/* 静帧占位：只模拟手持镜头的轻微漂移，不对人脸做任何特效 */
+.still {
+  position: absolute;
+  inset: -3%;
+  width: 106%;
+  height: 106%;
+  max-width: none;
+  object-fit: cover;
+  animation: handheld 9s ease-in-out infinite alternate;
+  user-select: none;
+}
+
+.placeholder::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 90% at 50% 40%, transparent 55%, rgba(0, 0, 0, 0.35) 100%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.18), transparent 20%, transparent 70%, rgba(0, 0, 0, 0.28));
+}
+
+.badge {
+  position: absolute;
+  left: 10px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 20px);
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px dashed rgba(255, 255, 255, 0.32);
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(6px);
+  color: rgba(255, 255, 255, 0.82);
+  font: 500 10px/1.3 var(--font-mono);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.badge[data-pos='bottom'] {
+  bottom: 10px;
+}
+
+.badge[data-pos='top'] {
+  top: var(--badge-top, 10px);
+}
+
+.badge i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #f3b75e;
+  flex-shrink: 0;
+  animation: dot 1.6s ease-in-out infinite;
+}
+
+.progress {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  width: 100%;
+  z-index: 3;
+  background: rgba(243, 183, 94, 0.7);
+  transform-origin: left;
+  animation-name: grow;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+
+@keyframes handheld {
+  0% { transform: translate3d(-0.6%, 0.3%, 0) scale(1); }
+  50% { transform: translate3d(0.4%, -0.4%, 0) scale(1.012); }
+  100% { transform: translate3d(0.7%, 0.5%, 0) scale(1.006); }
+}
+
+@keyframes phIn {
+  from { opacity: 0; }
+}
+
+@keyframes dot {
+  50% { opacity: 0.35; }
+}
+
+@keyframes grow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}

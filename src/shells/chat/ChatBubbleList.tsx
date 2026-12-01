@@ -1,4 +1,7 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
+import { fx } from '../../core/audio/sfx';
+import { fun } from '../../core/fun/store';
+import { haptic } from '../../core/fun/feedback';
 import type { ChatMessage } from './types';
 import styles from './ChatBubbleList.module.css';
 
@@ -10,6 +13,10 @@ interface ChatBubbleListProps {
   onSenderClick?: (senderId: string) => void;
   onVoicePlay?: (msg: ChatMessage) => void;
   renderCustom?: (msg: ChatMessage) => ReactNode;
+  /** ios：手机微信（#EDEDED 底、白气泡）；pc：电脑微信 4.x（白底、浅灰气泡） */
+  variant?: 'ios' | 'pc';
+  /** 自己的头像，不传则显示“我” */
+  selfAvatar?: string;
 }
 
 function WechatVoiceWaves({ playing }: { playing: boolean }) {
@@ -50,21 +57,55 @@ export function ChatBubbleList({
   onSenderClick,
   onVoicePlay,
   renderCustom,
+  variant = 'ios',
+  selfAvatar,
 }: ChatBubbleListProps) {
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const [pats, setPats] = useState<Array<{ id: string; afterId: string; text: string }>>([]);
+  const [shakeId, setShakeId] = useState<string | null>(null);
+  const patCounts = useRef<Record<string, number>>({});
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [messages.length, typingLabel]);
+  }, [messages.length, typingLabel, pats.length]);
+
+  /** 微信同款拍一拍：双击头像触发 */
+  const pat = (msg: ChatMessage, self = false) => {
+    const who = self ? '自己' : msg.senderName ?? '对方';
+    const key = self ? '__self' : msg.senderId;
+    const n = (patCounts.current[key] = (patCounts.current[key] ?? 0) + 1);
+    const text =
+      n >= 3
+        ? `你拍了拍${who}的肩膀，${self ? '冷静一下' : '对方肩膀都麻了'}`
+        : self
+          ? '你拍了拍自己，提醒自己别冲动'
+          : `你拍了拍“${who}”`;
+    fx.tick();
+    haptic([8, 30, 8]);
+    setShakeId(msg.id);
+    window.setTimeout(() => setShakeId((cur) => (cur === msg.id ? null : cur)), 520);
+    setPats((prev) => [...prev, { id: `pat-${Date.now()}`, afterId: messages[messages.length - 1]?.id ?? msg.id, text }]);
+    fun.unlock('pat');
+  };
 
   return (
-    <div className={styles.scroll}>
+    <div className={styles.scroll} data-variant={variant}>
       {messages.map((msg) => {
+        const patRows = pats
+          .filter((p) => p.afterId === msg.id)
+          .map((p) => (
+            <div key={p.id} className={styles.systemRow} data-pat="true">
+              <span className={styles.systemPill}>{p.text}</span>
+            </div>
+          ));
         if (msg.kind === 'system') {
           return (
-            <div key={msg.id} className={styles.systemRow}>
-              <span className={styles.systemPill}>{msg.text}</span>
-            </div>
+            <Fragment key={msg.id}>
+              <div className={styles.systemRow}>
+                <span className={styles.systemPill}>{msg.text}</span>
+              </div>
+              {patRows}
+            </Fragment>
           );
         }
 
@@ -72,14 +113,17 @@ export function ChatBubbleList({
         const playing = playingVoiceId === msg.id;
 
         return (
-          <div key={msg.id} className={styles.msgRow} data-self={isSelf ? 'true' : 'false'}>
+          <Fragment key={msg.id}>
+          <div className={styles.msgRow} data-self={isSelf ? 'true' : 'false'} data-kind={msg.kind}>
             {!isSelf && (
               <button
                 type="button"
                 className={styles.avatarBtn}
+                data-shake={shakeId === msg.id ? 'true' : 'false'}
                 onClick={() => onSenderClick?.(msg.senderId)}
-                disabled={!onSenderClick}
-                aria-label={msg.senderName ? `查看 ${msg.senderName} 资料` : '头像'}
+                onDoubleClick={() => pat(msg)}
+                aria-label={msg.senderName ? `查看 ${msg.senderName} 资料（双击拍一拍）` : '头像（双击拍一拍）'}
+                title="双击拍一拍"
               >
                 {msg.senderAvatar ? (
                   <img src={msg.senderAvatar} alt={msg.senderName ?? ''} className={styles.avatarImg} />
@@ -131,11 +175,19 @@ export function ChatBubbleList({
             </div>
 
             {isSelf && (
-              <div className={styles.selfAvatar} aria-hidden="true">
-                我
-              </div>
+              <button
+                type="button"
+                className={styles.selfAvatar}
+                data-shake={shakeId === msg.id ? 'true' : 'false'}
+                onDoubleClick={() => pat(msg, true)}
+                aria-label="我（双击拍一拍自己）"
+              >
+                {selfAvatar ? <img src={selfAvatar} alt="" className={styles.avatarImg} /> : '我'}
+              </button>
             )}
           </div>
+          {patRows}
+          </Fragment>
         );
       })}
 

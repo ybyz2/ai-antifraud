@@ -1,34 +1,44 @@
-.callScreen {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  background: #0d0f13;
-  color: #ffffff;
-  overflow: hidden;
-}
-
-.callBgBlur {
-  position: absolute;
-  inset: -16px;
-  width: calc(100% + 32px);
-  height: calc(100% + 32px);
-  object-fit: cover;
-  filter: blur(22px) brightness(0.45);
-}
-
-.callDarkMask {
+/* 第七幕：iOS 微信视频来电、通话中界面、聊天、微信支付与 iOS 电话 */
+.incoming,
+.call,
+.dialer {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.78));
+  overflow: hidden;
+  color: #fff;
+  font-family: -apple-system, 'PingFang SC', var(--font-sans);
+}
+
+/* ── 来电 ───────── */
+.incoming {
+  background: #1d1d1f;
+}
+
+.incomingBg {
+  position: absolute;
+  inset: -40px;
+  width: calc(100% + 80px);
+  height: calc(100% + 80px);
+  max-width: none;
+  object-fit: cover;
+  filter: blur(38px) saturate(1.2) brightness(0.62);
+  transform: scale(1.1);
+  animation: bgBreath 6s ease-in-out infinite alternate;
+}
+
+@keyframes bgBreath {
+  to { transform: scale(1.18); }
+}
+
+.incomingShade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.2), rgba(0, 0, 0, 0.05) 40%, rgba(0, 0, 0, 0.5));
 }
 
 .incomingTop {
   position: relative;
-  z-index: 4;
-  padding-top: 72px;
+  margin-top: 120px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -38,611 +48,718 @@
 .incomingAvatar {
   width: 92px;
   height: 92px;
-  border-radius: 22px;
+  border-radius: 10px;
   object-fit: cover;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  animation: avatarRing 1.6s ease-in-out infinite;
+}
+
+@keyframes avatarRing {
+  50% { box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35), 0 0 0 10px rgba(255, 255, 255, 0.08); }
 }
 
 .incomingTop h2 {
-  margin: 6px 0 0;
-  font-size: 24px;
+  margin: 8px 0 0;
+  font-size: 26px;
+  font-weight: 600;
 }
 
 .incomingTop p {
   margin: 0;
-  font-size: 13.5px;
-  opacity: 0.75;
+  font-size: 15px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.incomingBottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 54px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 34px;
+}
+
+.voiceSwitch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 14px;
 }
 
 .incomingBtns {
-  position: relative;
-  z-index: 4;
-  padding: 0 42px 54px;
-  display: flex;
-  justify-content: space-between;
-}
-
-.declineBtn,
-.acceptBtn {
-  border: 0;
-  background: transparent;
-  color: #ffffff;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  font-size: 12.5px;
-}
-
-.declineBtn svg,
-.acceptBtn svg {
-  width: 60px;
-  height: 60px;
-  padding: 17px;
-  border-radius: 50%;
-}
-
-.declineBtn svg {
-  background: #ef4444;
-}
-
-.acceptBtn svg {
-  background: #10b981;
-}
-
-/* Active Deepfake Video */
-.videoBox {
-  position: absolute;
-  inset: 0;
-}
-
-.videoFeed {
   width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.activeTop {
-  position: relative;
-  z-index: 5;
-  padding: 14px;
   display: flex;
-  justify-content: center;
+  justify-content: space-around;
+  padding: 0 34px;
 }
 
-.netPill {
-  padding: 5px 12px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.56);
-  backdrop-filter: blur(8px);
-  font-size: 11.5px;
-}
-
-.activeBottom {
-  position: relative;
-  z-index: 5;
-  padding: 0 16px 26px;
+.roundBtn {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 10px;
-  background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.84) 45%);
+  color: #fff;
+  font-size: 13px;
+}
+
+.redCircle,
+.greenCircle {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  transition: transform 220ms var(--ease-spring), filter 160ms ease;
+}
+
+.redCircle {
+  background: #fa5151;
+}
+
+.greenCircle {
+  background: #07c160;
+  animation: acceptBounce 1.4s var(--ease-spring) infinite;
+}
+
+@keyframes acceptBounce {
+  0%, 60%, 100% { transform: none; }
+  15% { transform: translateY(-6px) rotate(-8deg); }
+  30% { transform: translateY(0) rotate(8deg); }
+  45% { transform: rotate(-4deg); }
+}
+
+.roundBtn:active .redCircle,
+.roundBtn:active .greenCircle,
+.ctrl:active .redCircle {
+  transform: scale(0.9);
+}
+
+.hangGlyph {
+  transform: rotate(135deg);
+}
+
+/* ── 通话中 ───────── */
+.call {
+  background: #000;
+}
+
+.callVideo {
+  z-index: 0;
+  --badge-top: 252px;
+}
+
+.callShadeTop,
+.callShadeBottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.callShadeTop {
+  top: 0;
+  height: 140px;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.45), transparent);
+}
+
+.callShadeBottom {
+  bottom: 0;
+  height: 320px;
+  background: linear-gradient(0deg, rgba(0, 0, 0, 0.62), transparent);
+}
+
+.callTop {
+  position: absolute;
+  top: 54px;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  display: flex;
+  justify-content: center;
+}
+
+.minimize {
+  position: absolute;
+  left: 16px;
+  top: -2px;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+}
+
+.callTimer {
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
+.selfPreview {
+  position: absolute;
+  top: 92px;
+  right: 14px;
+  z-index: 3;
+  width: 96px;
+  height: 150px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #4a4540, #2a2624);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+.selfPreview span {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(30% 20% at 50% 42%, rgba(150, 118, 96, 0.55) 0 80%, transparent 100%),
+    radial-gradient(70% 40% at 50% 100%, rgba(40, 46, 56, 0.9) 0 85%, transparent 100%),
+    linear-gradient(180deg, #3d3935, #262321);
+  filter: blur(6px);
+  animation: selfSway 5s ease-in-out infinite alternate;
+}
+
+@keyframes selfSway {
+  to { transform: translate(2px, -2px) scale(1.02); }
 }
 
 .callSub {
-  width: 100%;
-  padding: 10px 12px;
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  bottom: 352px;
+  z-index: 3;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.42);
+  backdrop-filter: blur(8px);
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.askRow {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 236px;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.askLabel {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: rgba(255, 255, 255, 0.6);
+  text-align: center;
+}
+
+.askRow button {
+  min-height: 38px;
+  padding: 8px 14px;
+  border-radius: 19px;
+  background: rgba(255, 255, 255, 0.18);
+  border: 0.5px solid rgba(255, 255, 255, 0.3);
+  backdrop-filter: blur(14px) saturate(1.4);
+  color: #fff;
+  font-size: 14px;
+  transition: transform 200ms var(--ease-spring), background-color 160ms ease;
+}
+
+.askRow button:hover {
+  background: rgba(255, 255, 255, 0.26);
+}
+
+.askRow button:active {
+  transform: scale(0.96);
+}
+
+.controls {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 34px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 0 26px;
+}
+
+.ctrlRow {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  justify-items: center;
+}
+
+.ctrl {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  color: #fff;
+  font-size: 12px;
+}
+
+.ctrl > span:first-child:not(.redCircle) {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(12px);
+  color: #fff;
+  transition: background-color 160ms ease, color 160ms ease, transform 200ms var(--ease-spring);
+}
+
+.ctrl[data-on='true'] > span:first-child:not(.redCircle) {
+  background: #ffffff;
+  color: #1a1a1a;
+}
+
+.ctrl:active > span:first-child {
+  transform: scale(0.9);
+}
+
+.ctrl small {
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.ctrlGhost {
+  width: 64px;
+}
+
+.shotFlash {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  background: #fff;
+  pointer-events: none;
+  animation: shotFlash 420ms ease-out both;
+}
+
+@keyframes shotFlash {
+  from { opacity: 0.85; }
+  to { opacity: 0; }
+}
+
+.shotThumb {
+  position: absolute;
+  left: 14px;
+  top: 92px;
+  z-index: 6;
+  width: 72px;
+  height: 124px;
   border-radius: 8px;
-  background: rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+  border: 2px solid #fff;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+}
+
+.shotThumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.shotBig {
+  width: 82%;
+  max-height: 80%;
+  object-fit: contain;
+  border-radius: 12px;
+}
+
+.dropToast {
+  position: absolute;
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  top: 46%;
+  z-index: 7;
+  width: fit-content;
+  padding: 12px 18px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.72);
+  font-size: 14px;
+}
+
+/* ── 聊天 ───────── */
+.chatPage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: #ededed;
+  color: #191919;
+}
+
+.callBubble {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 4px;
+  background: #fff;
+  font-size: 15.5px;
+  color: #191919;
+}
+
+.cardBubble {
+  position: relative;
+  padding: 9px 12px;
+  border-radius: 4px;
+  background: #fff;
+  text-align: left;
+  font-size: 15.5px;
+  line-height: 1.5;
+  color: #191919;
+  transition: background-color 140ms ease;
+}
+
+.cardBubble:hover {
+  background: #f4f4f4;
+}
+
+.cardMsg {
+  display: flex;
+  flex-direction: column;
+}
+
+.cardMsg span:first-child {
+  color: #576b95;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ── 底部操作表 ───────── */
+.sheetBg {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.sheet {
+  width: 100%;
+  padding-bottom: 20px;
+  border-radius: 12px 12px 0 0;
+  background: #f7f7f7;
+  overflow: hidden;
+}
+
+.sheet p {
+  margin: 0;
+  padding: 16px 20px;
   font-size: 13px;
   line-height: 1.5;
   text-align: center;
-  text-wrap: pretty;
+  color: #888;
+  background: #fff;
+  border-bottom: 0.5px solid #e5e5e5;
 }
 
-.testChips {
+.sheet button {
   width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
+  height: 56px;
+  background: #fff;
+  font-size: 17px;
+  color: #191919;
+  border-bottom: 0.5px solid #e5e5e5;
 }
 
-.testChip {
-  width: 100%;
-  padding: 9px 12px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.32);
-  background: rgba(255, 255, 255, 0.14);
-  backdrop-filter: blur(10px);
-  color: #ffffff;
-  font-size: 12.5px;
+.sheet button:first-of-type {
+  color: #fa5151;
 }
 
-.testChip:hover {
-  background: rgba(255, 255, 255, 0.24);
+.sheet button:active {
+  background: #ececec;
 }
 
-.hangupSmall {
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  border: 0;
-  background: #ef4444;
-  color: #ffffff;
-  display: grid;
-  place-items: center;
-  margin-top: 4px;
+.sheetCancel {
+  margin-top: 8px;
 }
 
-.dropCurtain {
+/* ── 微信支付 ───────── */
+.payPage {
   position: absolute;
   inset: 0;
   z-index: 10;
-  background: rgba(12, 13, 17, 0.88);
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  font-size: 14px;
-}
-
-.dropCurtain span {
-  font-size: 12px;
-  opacity: 0.7;
-}
-
-/* Chat */
-.chatPage {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  background: #f3f3f3;
-  color: #191919;
-}
-
-.chatBar {
-  height: 46px;
-  flex-shrink: 0;
-  padding: 0 14px;
   background: #ededed;
-  border-bottom: 1px solid #dfdfdf;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  color: #191919;
+  font-family: -apple-system, 'PingFang SC', var(--font-sans);
 }
 
-.chatTitle {
+.payForm {
+  margin-top: 12px;
+  background: #fff;
+}
+
+.payRow {
+  height: 54px;
+  margin-left: 16px;
+  padding-right: 16px;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  border-bottom: 0.5px solid #e5e5e5;
+  font-size: 16px;
+}
+
+.payRow span {
+  width: 56px;
+  color: #191919;
+}
+
+.payRow strong {
+  font-weight: 400;
+}
+
+.payAmountBox {
+  margin-top: 12px;
+  padding: 16px;
+  background: #fff;
+}
+
+.payAmountBox span {
+  font-size: 14px;
+  color: #191919;
+}
+
+.payAmountBox div {
+  margin-top: 14px;
+  padding-bottom: 10px;
+  border-bottom: 0.5px solid #e5e5e5;
+  font-size: 40px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.payAmountBox em {
+  font-style: normal;
+  font-size: 28px;
+  margin-right: 6px;
+}
+
+.payAmountBox small {
+  display: block;
+  margin-top: 10px;
+  font-size: 12px;
+  color: #fa5151;
+}
+
+.payNext {
+  margin: 28px 16px 0;
+  height: 48px;
+  border-radius: 8px;
+  background: #07c160;
+  color: #fff;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.payNext:active {
+  background: #06ad56;
+}
+
+.payBack {
+  margin: 14px auto 0;
   font-size: 15px;
-  font-weight: 600;
+  color: #576b95;
 }
 
-.dialTopBtn {
-  height: 28px;
-  padding: 0 10px;
-  border-radius: 999px;
-  border: 1px solid #157a57;
-  background: #e6f4ee;
-  color: #157a57;
-  font-size: 11.5px;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.dropBubble {
-  padding: 8px 12px;
-  border-radius: 8px;
-  background: #ffffff;
-  font-size: 12.5px;
-  color: #4b5563;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-}
-
-.bankCard {
-  width: 236px;
-  padding: 12px;
-  border-radius: 8px;
-  border: 1px solid #d1d5db;
-  background: #ffffff;
-  color: #191919;
-  text-align: left;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.bankHead {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: #dc2626;
-  font-weight: 600;
-}
-
-.bankName {
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.bankNo {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: #4b5563;
-}
-
-.bankFoot {
-  margin-top: 4px;
-  padding-top: 6px;
-  border-top: 1px solid #f1f1f1;
-  font-size: 11.5px;
-  color: #07c160;
-  font-weight: 600;
-}
-
-.composerWrap {
-  flex-shrink: 0;
-  border-top: 1px solid #e2e2e2;
-  background: #f7f7f7;
-  display: flex;
-  flex-direction: column;
-}
-
-.composerChips {
-  padding: 9px 12px 2px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.wxInputBar {
-  height: 46px;
-  padding: 0 10px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: #3f3f46;
-}
-
-.wxInputIcon {
-  width: 28px;
-  height: 28px;
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  opacity: 0.78;
-}
-
-.wxInputBox {
-  flex: 1;
-  height: 32px;
-  padding: 0 11px;
-  border-radius: 6px;
-  background: #ffffff;
-  border: 1px solid #e5e5e5;
-  display: flex;
-  align-items: center;
-  font-size: 12.5px;
-  color: #9ca3af;
-}
-
-.chip,
-.chipPrimary,
-.chipMuted {
-  padding: 7px 11px;
-  border-radius: 999px;
-  border: 1px solid #d4d4d4;
-  background: #ffffff;
-  font-size: 12px;
-  color: #191919;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.chipPrimary {
-  background: #157a57;
-  border-color: #157a57;
-  color: #ffffff;
-  font-weight: 500;
-}
-
-.chipMuted {
-  background: transparent;
-  border-color: transparent;
-  color: #6b7280;
-}
-
-/* Native System Dialer */
-.dialerScreen {
-  flex: 1;
-  min-height: 0;
-  background: linear-gradient(170deg, #16241f 0%, #0d1210 100%);
-  color: #ffffff;
-  padding: 46px 22px 42px;
+/* ── iOS 电话 ───────── */
+.dialer {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: space-between;
+  background: radial-gradient(120% 80% at 50% 0%, #4a5a6e 0%, #20262f 55%, #0d1015 100%);
 }
 
 .dialTop {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-}
-
-.dialTop h2 {
-  margin: 10px 0 0;
-  font-size: 26px;
-}
-
-.dialNum {
-  font-family: var(--font-mono);
-  font-size: 15px;
-  opacity: 0.8;
-}
-
-.dialStatus {
-  font-size: 13px;
-  color: #6ee7b7;
-}
-
-.dialConnectedWrap {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 28px;
-}
-
-.realDadBox {
-  width: 100%;
-  padding: 16px 18px;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.09);
-  border: 1px solid rgba(110, 231, 183, 0.32);
-  backdrop-filter: blur(12px);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-}
-
-.realDadBox p {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.72;
-  text-align: center;
-  text-wrap: pretty;
-  color: rgba(255, 255, 255, 0.96);
-}
-
-.liveVoiceTag {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  color: #6ee7b7;
-}
-
-.liveWave {
-  display: inline-flex;
-  align-items: center;
-  gap: 2.5px;
-  height: 12px;
-}
-
-.liveWave i {
-  display: block;
-  width: 2px;
-  height: 4px;
-  border-radius: 999px;
-  background: #6ee7b7;
-  animation: dadWave 960ms ease-in-out infinite;
-}
-
-.liveWave i:nth-child(2) { animation-delay: 140ms; }
-.liveWave i:nth-child(3) { animation-delay: 280ms; }
-.liveWave i:nth-child(4) { animation-delay: 180ms; }
-.liveWave i:nth-child(5) { animation-delay: 70ms; }
-
-@keyframes dadWave {
-  0%, 100% { height: 4px; opacity: 0.5; }
-  50% { height: 12px; opacity: 1; }
-}
-
-.iosCompactRow {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 20px;
-  width: 100%;
-  max-width: 256px;
-}
-
-.iosCompactRow > div {
+  margin-top: 96px;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  color: rgba(255, 255, 255, 0.84);
 }
 
-.iosCompactRow span {
-  width: 54px;
-  height: 54px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.14);
-  backdrop-filter: blur(12px);
-  display: grid;
-  place-items: center;
+.dialTop h2 {
+  margin: 0;
+  font-size: 34px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
 }
 
-.iosCompactRow small {
-  font-size: 11px;
-  opacity: 0.8;
+.dialTop span {
+  font-size: 16px;
+  color: rgba(255, 255, 255, 0.72);
+  font-variant-numeric: tabular-nums;
 }
 
-.iosActiveBtn span {
-  background: #ffffff;
-  color: #111827;
-}
-
-.iosCallGrid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 20px 24px;
-  width: 100%;
-  max-width: 268px;
-}
-
-.iosCallGrid > div {
+.realDad {
+  margin: 28px 26px 0;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(16px);
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 7px;
-  color: rgba(255, 255, 255, 0.86);
-}
-
-.iosCallGrid span {
-  width: 60px;
-  height: 60px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.14);
-  backdrop-filter: blur(12px);
-  display: grid;
-  place-items: center;
-}
-
-.iosCallGrid small {
-  font-size: 11px;
-  opacity: 0.8;
-}
-
-.dialBottom {
-  width: 100%;
-  display: flex;
-  justify-content: center;
-}
-
-.hangupDialBtn {
-  border: 0;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.8);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-}
-
-.hangupCircle {
-  width: 62px;
-  height: 62px;
-  border-radius: 50%;
-  background: #ef4444;
-  color: #ffffff;
-  display: grid;
-  place-items: center;
-  box-shadow: 0 10px 26px rgba(239, 68, 68, 0.42);
-  transition: transform 140ms ease, background-color 140ms ease;
-}
-
-.hangupDialBtn:hover .hangupCircle {
-  background: #dc2626;
-  transform: scale(1.04);
-}
-
-/* Modal */
-.modalBg {
-  position: absolute;
-  inset: 0;
-  z-index: 50;
-  background: rgba(0, 0, 0, 0.52);
-  display: flex;
-  align-items: flex-end;
-  padding: 14px;
-}
-
-.payBox {
-  width: 100%;
-  background: #ffffff;
-  color: #191919;
-  border-radius: 14px;
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
   gap: 12px;
+  align-items: flex-start;
 }
 
-.payHead {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+.realDad p {
+  margin: 0;
   font-size: 14.5px;
-  color: #191919;
+  line-height: 1.6;
 }
 
-.payHead button {
-  border: 0;
-  background: transparent;
-  color: #4b5563;
+.liveWave {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 22px;
+  flex-shrink: 0;
 }
 
-.payInfoRows {
+.liveWave i {
+  width: 3px;
+  height: 100%;
+  border-radius: 2px;
+  background: #34c759;
+  animation: wave 900ms ease-in-out infinite;
+}
+
+.liveWave i:nth-child(2) { animation-delay: 120ms; }
+.liveWave i:nth-child(3) { animation-delay: 240ms; }
+.liveWave i:nth-child(4) { animation-delay: 360ms; }
+.liveWave i:nth-child(5) { animation-delay: 480ms; }
+
+@keyframes wave {
+  0%, 100% { transform: scaleY(0.3); }
+  50% { transform: scaleY(1); }
+}
+
+.dialGrid {
+  margin-top: auto;
+  margin-bottom: 40px;
+  display: grid;
+  grid-template-columns: repeat(3, 78px);
+  gap: 22px 30px;
+}
+
+.dialBtn {
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  padding: 10px 0;
-  border-top: 1px solid #eeeeee;
-  border-bottom: 1px solid #eeeeee;
-  font-size: 12.5px;
-}
-
-.payInfoRows > div {
-  display: flex;
-  justify-content: space-between;
-}
-
-.payInfoRows span {
-  color: #6b7280;
-}
-
-.payAmount {
-  font-family: var(--font-mono);
-  font-size: 30px;
-  font-weight: 700;
-  text-align: center;
-}
-
-.payBtns {
-  display: flex;
+  align-items: center;
   gap: 8px;
+  color: #fff;
+  font-size: 13px;
 }
 
-.cancelBtn {
-  flex: 1;
-  height: 38px;
-  border-radius: 8px;
-  border: 1px solid #d1d5db;
-  background: #ffffff;
-  color: #374151;
+.dialBtn span {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(14px);
+  transition: background-color 160ms ease, color 160ms ease, transform 200ms var(--ease-spring);
 }
 
-.confirmBtn {
-  flex: 1.2;
-  height: 38px;
-  border-radius: 8px;
-  border: 0;
-  background: #07c160;
-  color: #ffffff;
+.dialBtn[data-on='true'] span {
+  background: #fff;
+  color: #1c1c1e;
+}
+
+.dialBtn:active span {
+  transform: scale(0.92);
+  background: rgba(255, 255, 255, 0.32);
+}
+
+.keypad {
+  margin-top: auto;
+  margin-bottom: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.keypadDisplay {
+  min-height: 34px;
+  font-size: 30px;
+  letter-spacing: 0.06em;
+}
+
+.keypadGrid {
+  margin-top: 6px;
+  display: grid;
+  grid-template-columns: repeat(3, 76px);
+  gap: 14px 26px;
+}
+
+.keypadGrid button {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 120ms ease;
+}
+
+.keypadGrid button:active {
+  background: rgba(255, 255, 255, 0.42);
+}
+
+.keypadGrid strong {
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.keypadGrid small {
+  font-size: 9.5px;
+  letter-spacing: 0.18em;
   font-weight: 600;
+}
+
+.hideKeypad {
+  margin-top: 8px;
+  align-self: flex-end;
+  margin-right: 42px;
+  font-size: 15px;
+  color: #fff;
+}
+
+.endCall {
+  width: 76px;
+  height: 76px;
+  margin-bottom: 52px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #ff3b30;
+  color: #fff;
+  transition: transform 200ms var(--ease-spring);
+}
+
+.endCall:active {
+  transform: scale(0.92);
 }

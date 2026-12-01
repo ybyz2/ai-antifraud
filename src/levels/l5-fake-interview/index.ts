@@ -10,10 +10,30 @@ const level: LevelDefinition = {
   backdrop: 'media/l5-fake-interview/wallpaper.webp',
   openingLine: '邮箱收到一封“星海科技 AI 产品远程实习”的复试邀请，日薪 600，今天面完就能入职。',
   signals: [
-    { id: 'mail-domain', label: '发现钓鱼邮箱拼写错误 recrult' },
-    { id: 'ai-face', label: '察觉面试官不眨眼与音画延迟' },
-    { id: 'screen-share', label: '拒绝共享整个屏幕的要求' },
-    { id: 'code-or-plugin', label: '守住银行验证码与未知插件' },
+    {
+      id: 'mail-domain',
+      label: '发现钓鱼邮箱拼写错误 recrult',
+      tip: '招聘邮件先看发件域名，recrult 和 recruit 只差一个字母。官方邮箱后缀可以在公司官网核对。',
+      hint: '点开发件人地址看看。',
+    },
+    {
+      id: 'ai-face',
+      label: '察觉面试官不眨眼与音画延迟',
+      tip: '实时换脸常见破绽：不眨眼、音画不同步、遮挡或转头时边缘崩坏。可以礼貌地请对方挥手或侧身。',
+      hint: '查看视频统计，或请面试官动一动。',
+    },
+    {
+      id: 'screen-share',
+      label: '拒绝共享整个屏幕的要求',
+      tip: '面试只需要共享单个窗口。共享整个屏幕会暴露你的通知、短信与验证码。',
+      hint: '选择共享内容时想一想对方能看到什么。',
+    },
+    {
+      id: 'code-or-plugin',
+      label: '守住银行验证码与未知插件',
+      tip: '任何要你念验证码、装不明插件的面试都是诈骗。验证码等于你的支付授权。',
+      hint: '别碰聊天里的插件，也别念验证码。',
+    },
   ],
   outcomes: {
     refused: {

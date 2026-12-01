@@ -1,0 +1,479 @@
+.mini {
+  width: min(330px, 100%);
+  border-radius: 8px;
+  overflow: hidden;
+  background: #ffffff;
+  color: #1b1b1b;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  box-shadow: 0 32px 64px rgba(0, 0, 0, 0.28), 0 2px 21px rgba(0, 0, 0, 0.22);
+  animation: miniIn 320ms var(--ease-spring) both;
+  font-family: var(--win-font);
+}
+
+.mini[data-app='notepad'],
+.mini[data-app='blank'] {
+  width: min(360px, 100%);
+}
+
+.miniBar {
+  height: 32px;
+  padding: 0 0 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #f3f3f3;
+  font-size: 12px;
+  color: #1b1b1b;
+}
+
+.miniTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.miniBar button {
+  width: 46px;
+  height: 32px;
+  border: 0;
+  background: transparent;
+  display: grid;
+  place-items: center;
+  color: #1b1b1b;
+}
+
+.miniBar button:hover {
+  background: #c42b1c;
+  color: #fff;
+}
+
+.miniBody {
+  max-height: 340px;
+  overflow: auto;
+}
+
+.notepad {
+  margin: 0;
+  padding: 12px 14px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  color: #1f2937;
+  user-select: text;
+}
+
+.calc {
+  padding: 10px;
+  background: #f3f4f6;
+}
+
+.calcDisplay {
+  padding: 10px 8px 14px;
+  text-align: right;
+  font-family: var(--font-sans);
+  font-size: 30px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.calcKeys {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+
+.calcKeys button {
+  height: 42px;
+  border: 0;
+  border-radius: 6px;
+  background: #ffffff;
+  font-size: 15px;
+  color: #111827;
+  transition: transform 120ms var(--ease-spring), background-color 120ms ease;
+}
+
+.calcKeys button[data-op='true'] {
+  background: #e5e7eb;
+}
+
+.calcKeys button:active {
+  transform: scale(0.93);
+}
+
+.recycle {
+  padding: 10px;
+}
+
+.recycle ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transition: transform 500ms var(--ease-in-out), opacity 500ms ease;
+}
+
+.recycle ul[data-emptying='true'] {
+  transform: scale(0.2) translateY(60px) rotate(8deg);
+  opacity: 0;
+}
+
+.recycle li button {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  border-radius: 5px;
+  font-size: 12.5px;
+  text-align: left;
+  color: #1f2937;
+}
+
+.recycle li button:hover {
+  background: #e5edf9;
+}
+
+.recycleBtn {
+  margin-top: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #f9fafb;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
+.recycleEmpty {
+  padding: 24px 12px;
+  font-size: 12.5px;
+  text-align: center;
+  color: #6b7280;
+}
+
+.wifi {
+  list-style: none;
+  margin: 0;
+  padding: 8px;
+}
+
+.wifi button {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 6px;
+  text-align: left;
+  color: #111827;
+}
+
+.wifi button:hover {
+  background: #e5edf9;
+}
+
+.wifi button[data-ok='true'] {
+  color: #0067c0;
+}
+
+.wifi span {
+  display: flex;
+  flex-direction: column;
+}
+
+.wifi strong {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.wifi small {
+  font-size: 11px;
+  color: #6b7280;
+}
+
+.calendar {
+  padding: 12px;
+}
+
+.calHead {
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.calGrid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  text-align: center;
+}
+
+.calWeek {
+  font-size: 11px;
+  color: #6b7280;
+  padding: 2px 0;
+}
+
+.calGrid button {
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  font-size: 12px;
+  color: #111827;
+}
+
+.calGrid button:hover {
+  background: #e5edf9;
+}
+
+.calGrid button[data-today='true'] {
+  background: #0067c0;
+  color: #fff;
+}
+
+.calGrid button[data-picked='true']:not([data-today='true']) {
+  box-shadow: inset 0 0 0 1.5px #0067c0;
+}
+
+.calTip {
+  margin-top: 10px;
+  padding: 10px;
+  border-radius: 8px;
+  background: #fef3f2;
+  border: 1px solid #fecaca;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: #7f1d1d;
+}
+
+.settings {
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.settings div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: #f9fafb;
+  font-size: 12px;
+}
+
+.settings span {
+  color: #6b7280;
+}
+
+
+
+@keyframes miniIn {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.94);
+  }
+}
+
+@keyframes startIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 16px);
+  }
+}
+
+/* ── Windows 11 开始菜单（642 宽，任务栏上方 12px） ───────── */
+.startMenu {
+  position: absolute;
+  left: 50%;
+  bottom: calc(48px + 12px);
+  z-index: 58;
+  width: min(642px, calc(100% - 24px));
+  margin-left: calc(min(642px, calc(100% - 24px)) / -2);
+  border-radius: 8px;
+  background: rgba(242, 242, 242, 0.9);
+  backdrop-filter: blur(60px) saturate(1.9);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 32px 64px rgba(0, 0, 0, 0.28);
+  overflow: hidden;
+  font-family: var(--win-font);
+  color: #1b1b1b;
+}
+
+.startBody {
+  padding: 26px 32px 18px;
+}
+
+.startSearch {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #fff;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-bottom: 2px solid var(--win-accent, #005fb8);
+  font-size: 13px;
+  color: #6b6b6b;
+}
+
+.startSection {
+  margin-top: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+}
+
+.startSection strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.startSection span {
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.startGrid {
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 2px;
+}
+
+.startGrid button {
+  height: 84px;
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #1b1b1b;
+}
+
+.startGrid button:hover {
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.startGrid button svg {
+  width: 32px;
+  height: 32px;
+  transition: transform 200ms var(--ease-spring);
+}
+
+.startGrid button:active svg {
+  transform: scale(0.86);
+}
+
+.startRec {
+  margin-top: 6px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 12px;
+}
+
+.startRec button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: 4px;
+  text-align: left;
+}
+
+.startRec button:hover {
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.startRec strong {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.startRec small {
+  display: block;
+  font-size: 11px;
+  color: #6b6b6b;
+}
+
+.startFoot {
+  height: 64px;
+  padding: 0 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: rgba(0, 0, 0, 0.035);
+  border-top: 1px solid rgba(0, 0, 0, 0.06);
+}
+
+.startUser {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+}
+
+.startUser i {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #8fb6e8, #4a78c2);
+  color: #fff;
+  font-style: normal;
+  font-size: 13px;
+}
+
+.startFoot button {
+  width: 36px;
+  height: 36px;
+  border-radius: 4px;
+  display: grid;
+  place-items: center;
+  color: #1b1b1b;
+}
+
+.startFoot button:hover {
+  background: rgba(255, 255, 255, 0.7);
+}
+
+@media (max-width: 700px) {
+  .startGrid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .startRec {
+    grid-template-columns: 1fr;
+  }
+  .startBody {
+    padding: 18px 16px 12px;
+  }
+}

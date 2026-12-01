@@ -1,16 +1,9 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 
-export function prefersReducedMotion(): boolean {
-  if (typeof window === 'undefined') return false;
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
-
 /** Eased number counter */
 export function useCountUp(target: number, { duration = 1400, delay = 0 } = {}): number {
-  const reduced = prefersReducedMotion();
-  const [value, setValue] = useState(reduced ? target : 0);
+  const [value, setValue] = useState(0);
   useEffect(() => {
-    if (reduced) return;
     let raf = 0;
     let start = 0;
     const tick = (now: number) => {
@@ -22,8 +15,8 @@ export function useCountUp(target: number, { duration = 1400, delay = 0 } = {}):
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [target, duration, delay, reduced]);
-  return reduced ? target : value;
+  }, [target, duration, delay]);
+  return value;
 }
 
 /** Element drifts toward the pointer while hovered — a tiny bit of mass. */
@@ -31,7 +24,7 @@ export function useMagnetic<T extends HTMLElement>(strength = 0.28): RefObject<T
   const ref = useRef<T | null>(null);
   useEffect(() => {
     const el = ref.current;
-    if (!el || prefersReducedMotion() || !window.matchMedia('(pointer: fine)').matches) return;
+    if (!el || !window.matchMedia('(pointer: fine)').matches) return;
     let raf = 0;
     const pos = { x: 0, y: 0, tx: 0, ty: 0 };
     const loop = () => {
@@ -81,4 +74,47 @@ export function useClock(): string {
     return () => window.clearInterval(id);
   }, []);
   return now;
+}
+
+/** 打字机效果：逐字显示文本。文本变化时请给组件换 key 以重新开始。 */
+export function useTypewriter(text: string, { speed = 42, delay = 0 } = {}): string {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    let i = 0;
+    let timer = 0;
+    const start = window.setTimeout(() => {
+      timer = window.setInterval(() => {
+        i += 1;
+        setCount(i);
+        if (i >= text.length) window.clearInterval(timer);
+      }, speed);
+    }, delay);
+    return () => {
+      window.clearTimeout(start);
+      window.clearInterval(timer);
+    };
+  }, [text, speed, delay]);
+  return text.slice(0, count);
+}
+
+/** 卡片 3D 倾斜：把指针位置写入 --rx/--ry/--mx/--my */
+export function tiltHandlers(strength = 8) {
+  return {
+    onPointerMove(e: React.PointerEvent<HTMLElement>) {
+      if (e.pointerType !== 'mouse') return;
+      const el = e.currentTarget;
+      const r = el.getBoundingClientRect();
+      const px = (e.clientX - r.left) / r.width;
+      const py = (e.clientY - r.top) / r.height;
+      el.style.setProperty('--rx', `${((0.5 - py) * strength).toFixed(2)}deg`);
+      el.style.setProperty('--ry', `${((px - 0.5) * strength).toFixed(2)}deg`);
+      el.style.setProperty('--mx', `${(px * 100).toFixed(1)}%`);
+      el.style.setProperty('--my', `${(py * 100).toFixed(1)}%`);
+    },
+    onPointerLeave(e: React.PointerEvent<HTMLElement>) {
+      const el = e.currentTarget;
+      el.style.setProperty('--rx', '0deg');
+      el.style.setProperty('--ry', '0deg');
+    },
+  };
 }

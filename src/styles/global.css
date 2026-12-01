@@ -54,6 +54,21 @@ button {
   cursor: pointer;
 }
 
+/* 零特异性按钮重置：组件样式总能覆盖它 */
+:where(button) {
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* 全局按压手感：没有自定义 transform 的按钮按下时轻微回弹 */
+:where(button:not(:disabled):active) {
+  transform: scale(0.97);
+}
+
 button:disabled {
   cursor: not-allowed;
 }
@@ -168,18 +183,44 @@ html[data-vt='fade']::view-transition-new(root) {
   }
 }
 
+/* ── 防频闪保护：全屏闪烁类效果统一不超过每秒 3 次，且无硬切换 ──
+   其余动效一律保留（作者要求不做减少动态降级）。在系统开启“减少动态”时，
+   仅把全屏闪烁层改为一次柔和淡入淡出。 */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+  [data-strobe] {
+    animation: strobeSafe 1.2s ease-in-out both !important;
   }
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
-    animation: none !important;
+}
+
+@keyframes strobeSafe {
+  0%, 100% { opacity: 0; }
+  45% { opacity: 0.55; }
+}
+
+/* ── X 光模式（控制台 huanju.xray()）：高亮关卡中带 data-clue 的破绽元素 ── */
+html[data-xray='on'] [data-clue] {
+  outline: 2px dashed #ff5233 !important;
+  outline-offset: 2px;
+  border-radius: 6px;
+  animation-name: xrayBlink;
+  animation-duration: 1.4s;
+  animation-iteration-count: infinite;
+  animation-timing-function: ease-in-out;
+}
+
+html[data-xray='on'] body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 8000;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 82, 51, 0.035) 0 1px, transparent 1px 3px),
+    radial-gradient(120% 90% at 50% 50%, transparent 55%, rgba(255, 82, 51, 0.12) 100%);
+}
+
+@keyframes xrayBlink {
+  50% {
+    outline-color: rgba(255, 82, 51, 0.35);
   }
 }

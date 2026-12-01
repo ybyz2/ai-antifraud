@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router';
-import { prefersReducedMotion } from './hooks';
 import styles from './Cursor.module.css';
 
 const INTERACTIVE = 'a, button, [role="button"], [data-cursor="link"], label, summary';
@@ -18,8 +17,7 @@ export function Cursor() {
   const enabled =
     typeof window !== 'undefined' &&
     !pathname.startsWith('/play') &&
-    window.matchMedia('(pointer: fine)').matches &&
-    !prefersReducedMotion();
+    window.matchMedia('(pointer: fine)').matches;
 
   useEffect(() => {
     const html = document.documentElement;
