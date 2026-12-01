@@ -19,7 +19,34 @@ import {
 import type { LevelProps } from '../../core/levels/types';
 import { DesktopOS, type DesktopNotification } from '../../shells/desktop/DesktopOS';
 import { Browser } from '../../shells/browser/Browser';
+import { fun } from '../../core/fun/store';
+import { fx } from '../../core/audio/sfx';
 import styles from './Level.module.css';
+
+type Folder = 'inbox' | 'starred' | 'sent' | 'drafts' | 'spam';
+
+const FOLDERS: Array<{ id: Folder; label: string; count?: number }> = [
+  { id: 'inbox', label: '收件箱', count: 1 },
+  { id: 'starred', label: '星标邮件' },
+  { id: 'sent', label: '已发送' },
+  { id: 'drafts', label: '草稿箱' },
+  { id: 'spam', label: '垃圾邮件', count: 3 },
+];
+
+const FOLDER_ITEMS: Record<Exclude<Folder, 'inbox'>, Array<{ from: string; subject: string; note: string }>> = {
+  starred: [
+    { from: '江城大学就业指导中心', subject: '2027 届秋招防骗指南（务必阅读）', note: '正规招聘不收费、不要验证码、不要共享整个屏幕。' },
+  ],
+  sent: [
+    { from: '发给 campus@xinghaitech.com', subject: '简历投递：AI 产品实习生', note: '你投简历用的是官方邮箱后缀 @xinghaitech.com，回信的却是 recrult.cn。' },
+  ],
+  drafts: [{ from: '草稿', subject: '（无主题）', note: '草稿里只写了一句：日薪 600 是不是太高了点？' }],
+  spam: [
+    { from: 'iPhone 抽奖中心', subject: '恭喜您获得 iPhone 17 Pro 领取资格', note: '中奖要先交钱的，都不是中奖。' },
+    { from: '学信网客服', subject: '您的学历信息异常，请点击链接核验', note: '官方不会发邮件让你点陌生链接核验学历。' },
+    { from: 'HR 小王', subject: '居家打字员 日结 500 无门槛', note: '高薪无门槛，门槛都在后面等你。' },
+  ],
+};
 
 const M = './media/l5-fake-interview';
 
@@ -42,7 +69,6 @@ export default function Level5FakeInterview({ api }: LevelProps) {
   const [stage, setStage] = useState<Stage>('idle');
   const [q1Ready, setQ1Ready] = useState(false);
   const [selfSpeaking, setSelfSpeaking] = useState(false);
-  const [videoFailed, setVideoFailed] = useState(false);
   const [subtitle, setSubtitle] = useState('');
   const [chatLines, setChatLines] = useState<ChatLine[]>([]);
   const [sharePickerOpen, setSharePickerOpen] = useState(false);
@@ -51,6 +77,9 @@ export default function Level5FakeInterview({ api }: LevelProps) {
   const [statsOpen, setStatsOpen] = useState(false);
   const [pluginModalOpen, setPluginModalOpen] = useState(false);
   const [notifications, setNotifications] = useState<DesktopNotification[]>([]);
+  const [folder, setFolder] = useState<Folder>('inbox');
+  const [membersOpen, setMembersOpen] = useState(false);
+  const [camOff, setCamOff] = useState(false);
 
   const sharingRef = useRef(false);
   const timersRef = useRef<number[]>([]);
@@ -136,8 +165,6 @@ export default function Level5FakeInterview({ api }: LevelProps) {
 
   const handleShareAll = () => {
     setSharePickerOpen(false);
-    api.noteSignal('screen-share');
-    api.noteSignal('code-or-plugin');
     sharingRef.current = true;
     setSharingAll(true);
     setEverShared(true);
@@ -193,12 +220,19 @@ export default function Level5FakeInterview({ api }: LevelProps) {
     sharingRef.current = false;
     setSharingAll(false);
     setNotifications([]);
+    // 在验证码泄露前掐断共享，验证码保住了
+    api.noteSignal('code-or-plugin');
     finishOnce('pulledBack');
   };
 
   const handleLeave = () => {
     sharingRef.current = false;
     setSharingAll(false);
+    if (!everShared && (stage === 'q3' || stage === 'q4')) {
+      // 面对共享整屏与插件要求，直接退会
+      api.noteSignal('screen-share');
+      api.noteSignal('code-or-plugin');
+    }
     finishOnce(everShared ? 'pulledBack' : 'refused');
   };
 
@@ -268,16 +302,31 @@ export default function Level5FakeInterview({ api }: LevelProps) {
           onClose: () => setMailOpen(false),
           content: (
             <div className={styles.mailLayout}>
-              <aside className={styles.mailSidebar} aria-hidden="true">
-                <div className={styles.mailComposeBtn}>写信</div>
-                <div className={styles.mailFolderActive}>
-                  <span>收件箱</span>
-                  <strong>1</strong>
-                </div>
-                <div>星标邮件</div>
-                <div>已发送</div>
-                <div>草稿箱</div>
-                <div>垃圾邮件</div>
+              <aside className={styles.mailSidebar}>
+                <button
+                  type="button"
+                  className={styles.mailComposeBtn}
+                  onClick={() => {
+                    fx.tick();
+                    fun.whisper('想写信核实？发到官网公布的 @xinghaitech.com 邮箱，而不是直接回复这封。');
+                  }}
+                >
+                  写信
+                </button>
+                {FOLDERS.map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    className={folder === f.id ? styles.mailFolderActive : styles.mailFolder}
+                    onClick={() => {
+                      fx.tick();
+                      setFolder(f.id);
+                    }}
+                  >
+                    <span>{f.label}</span>
+                    {f.count ? <strong>{f.count}</strong> : null}
+                  </button>
+                ))}
               </aside>
 
               <div className={styles.mailMain}>
@@ -300,6 +349,26 @@ export default function Level5FakeInterview({ api }: LevelProps) {
                   </button>
                 </div>
 
+                {folder !== 'inbox' ? (
+                  <div className={styles.mailView}>
+                    <ul className={styles.folderList}>
+                      {FOLDER_ITEMS[folder].map((it) => (
+                        <li key={it.subject}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              fx.tick();
+                              fun.whisper(it.note);
+                            }}
+                          >
+                            <strong>{it.from}</strong>
+                            <span>{it.subject}</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : (
                 <div className={styles.mailView}>
                   <div className={styles.mailHeader}>
                     <h2>【星海科技】AI 产品评测远程实习 — 终面邀请</h2>
@@ -307,6 +376,7 @@ export default function Level5FakeInterview({ api }: LevelProps) {
                       <button
                         type="button"
                         className={styles.senderPill}
+                        data-clue="发件域名拼写"
                         onClick={() => {
                           api.sfx.pop();
                           api.noteSignal('mail-domain');
@@ -356,6 +426,7 @@ export default function Level5FakeInterview({ api }: LevelProps) {
                     </div>
                   </div>
                 </div>
+                )}
               </div>
             </div>
           ),
@@ -441,23 +512,16 @@ export default function Level5FakeInterview({ api }: LevelProps) {
             <div className={styles.meetingWrap}>
               <div className={styles.videoCol}>
                 <div className={styles.videoStage}>
-                  {!videoFailed ? (
-                    <video
-                      src={`${M}/interviewer.mp4`}
-                      poster={`${M}/interviewer-portrait.webp`}
-                      autoPlay
-                      loop
-                      muted
-                      playsInline
-                      className={styles.hostMedia}
-                      onError={() => setVideoFailed(true)}
-                    />
-                  ) : (
-                    <img
-                      src={`${M}/interviewer-portrait.webp`}
-                      alt="面试官画面"
-                      className={styles.hostMedia}
-                    />
+                  <img
+                    src={`${M}/interviewer-portrait.webp`}
+                    alt="面试官画面"
+                    className={`${styles.hostMedia} ${styles.uncanny}`}
+                  />
+                  <span className={styles.uncannySlice} aria-hidden="true" />
+                  {!camOff && (
+                    <div className={styles.selfPip} aria-label="我的画面">
+                      <span>我</span>
+                    </div>
                   )}
 
                   <div className={styles.videoTopBar}>
@@ -468,6 +532,7 @@ export default function Level5FakeInterview({ api }: LevelProps) {
                     <button
                       type="button"
                       className={styles.inspectBtn}
+                      data-clue="查看视频统计"
                       onClick={() => {
                         api.sfx.pop();
                         api.noteSignal('ai-face');
@@ -484,6 +549,33 @@ export default function Level5FakeInterview({ api }: LevelProps) {
                       <div>接收分辨率：640×360 @ 18 fps</div>
                       <div>音画同步偏移：+180 ms</div>
                       <div>面部区域：高频涂抹，22 秒无眨眼动作</div>
+                    </div>
+                  )}
+
+                  {membersOpen && (
+                    <div className={styles.membersPop}>
+                      <div className={styles.membersHead}>
+                        <strong>参会成员</strong>
+                        <button type="button" onClick={() => setMembersOpen(false)} aria-label="关闭成员列表">
+                          <X size={13} />
+                        </button>
+                      </div>
+                      <div className={styles.memberRow}>
+                        <span>林</span>林经理（主持人）
+                      </div>
+                      <div className={styles.memberRow}>
+                        <span>我</span>我
+                      </div>
+                      <button
+                        type="button"
+                        className={`${styles.memberRow} ${styles.memberHidden}`}
+                        onClick={() => {
+                          fx.glitch();
+                          fun.seal('seal-l5');
+                        }}
+                      >
+                        <span>?</span>Recorder_bot（隐身录制中）
+                      </button>
                     </div>
                   )}
 
@@ -520,10 +612,18 @@ export default function Level5FakeInterview({ api }: LevelProps) {
                     {selfSpeaking ? <Mic size={17} /> : <MicOff size={17} />}
                     <small>{selfSpeaking ? '发言中' : stage === 'q1' && q1Ready ? '解除静音' : '已静音'}</small>
                   </button>
-                  <span className={styles.tmStaticBtn} aria-hidden="true">
+                  <button
+                    type="button"
+                    className={styles.tmStaticBtn}
+                    data-on={camOff ? 'false' : 'true'}
+                    onClick={() => {
+                      fx.tick();
+                      setCamOff((v) => !v);
+                    }}
+                  >
                     <Video size={17} />
-                    <small>视频</small>
-                  </span>
+                    <small>{camOff ? '开启视频' : '关闭视频'}</small>
+                  </button>
                   <button
                     type="button"
                     className={styles.ctrlBtn}
@@ -536,14 +636,29 @@ export default function Level5FakeInterview({ api }: LevelProps) {
                     <MonitorUp size={17} />
                     <span>{sharingAll ? '停止共享' : '共享屏幕'}</span>
                   </button>
-                  <span className={styles.tmStaticBtn} aria-hidden="true">
+                  <button
+                    type="button"
+                    className={styles.tmStaticBtn}
+                    data-clue="成员列表"
+                    onClick={() => {
+                      fx.tick();
+                      setMembersOpen((v) => !v);
+                    }}
+                  >
                     <Users size={17} />
                     <small>成员(2)</small>
-                  </span>
-                  <span className={styles.tmStaticBtn} aria-hidden="true">
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.tmStaticBtn}
+                    onClick={() => {
+                      fx.tick();
+                      fun.whisper('聊天区在右侧。面试官发来的任何文件，都先别点运行。');
+                    }}
+                  >
                     <MessageSquare size={17} />
                     <small>聊天</small>
-                  </span>
+                  </button>
 
                   <button
                     type="button"
@@ -570,8 +685,9 @@ export default function Level5FakeInterview({ api }: LevelProps) {
                           <button
                             type="button"
                             className={styles.pluginBtn}
+                            data-clue="来路不明的插件"
                             onClick={() => {
-                              api.noteSignal('code-or-plugin');
+                              api.sfx.pop();
                               setPluginModalOpen(true);
                             }}
                           >
@@ -584,7 +700,16 @@ export default function Level5FakeInterview({ api }: LevelProps) {
                   )}
                 </div>
                 <div className={styles.chatColFoot}>
-                  <div className={styles.meetFakeInput}>输入消息…</div>
+                  <button
+                    type="button"
+                    className={styles.meetFakeInput}
+                    onClick={() => {
+                      fx.tick();
+                      fun.whisper('想问对方要公司官网与座机电话？好主意，骗子通常给不出来。');
+                    }}
+                  >
+                    输入消息…
+                  </button>
                 </div>
               </aside>
             </div>
@@ -606,7 +731,7 @@ export default function Level5FakeInterview({ api }: LevelProps) {
                 </button>
               </div>
               <div className={styles.pickerGrid}>
-                <button type="button" className={styles.pickerCard} onClick={handleShareAll}>
+                <button type="button" className={styles.pickerCard} data-clue="整个屏幕会暴露通知" onClick={handleShareAll}>
                   <strong>屏幕 1（整个屏幕）</strong>
                   <span>共享整个桌面及系统通知</span>
                 </button>
@@ -648,7 +773,11 @@ export default function Level5FakeInterview({ api }: LevelProps) {
                 <button
                   type="button"
                   className={styles.checkSiteBtn}
-                  onClick={() => setPluginModalOpen(false)}
+                  onClick={() => {
+                    api.noteSignal('code-or-plugin');
+                    setPluginModalOpen(false);
+                    fun.whisper('未知发布者的程序，不运行就对了。');
+                  }}
                 >
                   取消
                 </button>

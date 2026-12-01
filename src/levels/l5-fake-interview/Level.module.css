@@ -730,3 +730,227 @@
     max-height: 220px;
   }
 }
+
+/* ── AI 面试官的不自然感：极轻微的周期性画面撕裂 ── */
+.uncanny {
+  animation: uncannyBreath 6s ease-in-out infinite;
+  transform-origin: 50% 35%;
+}
+
+@keyframes uncannyBreath {
+  0%, 100% { transform: scale(1.01); filter: none; }
+  47% { transform: scale(1.012); filter: none; }
+  48% { transform: scale(1.012) translateX(1.5px); filter: contrast(1.15) saturate(1.3); }
+  49% { transform: scale(1.01); filter: none; }
+}
+
+.uncannySlice {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 30%;
+  height: 7%;
+  pointer-events: none;
+  background: inherit;
+  backdrop-filter: blur(3px) hue-rotate(20deg);
+  -webkit-backdrop-filter: blur(3px) hue-rotate(20deg);
+  opacity: 0;
+  animation: uncannySlice 6s steps(1) infinite;
+}
+
+@keyframes uncannySlice {
+  0%, 47.5%, 49.5%, 100% { opacity: 0; transform: translateX(0); }
+  48% { opacity: 1; transform: translateX(6px); }
+  49% { opacity: 1; transform: translateX(-4px); top: 34%; }
+}
+
+.selfPip {
+  position: absolute;
+  right: 14px;
+  bottom: 74px;
+  width: 112px;
+  height: 72px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: linear-gradient(140deg, #2b3445, #161b25);
+  display: grid;
+  place-items: center;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 13px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+  animation: pipIn 300ms var(--ease-out) both;
+}
+
+.selfPip span {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #3d6b56;
+  display: grid;
+  place-items: center;
+  color: #fff;
+}
+
+@keyframes pipIn {
+  from { opacity: 0; transform: scale(0.9); }
+}
+
+button.tmStaticBtn {
+  border: 0;
+  background: transparent;
+  padding: 4px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+button.tmStaticBtn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+button.tmStaticBtn[data-on='false'] {
+  color: #f87171;
+}
+
+.membersPop {
+  position: absolute;
+  left: 14px;
+  top: 52px;
+  z-index: 6;
+  width: 240px;
+  padding: 10px;
+  border-radius: 10px;
+  background: rgba(17, 20, 27, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #e5e7eb;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  animation: pipIn 240ms var(--ease-out) both;
+}
+
+.membersHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 4px 6px;
+  font-size: 12.5px;
+}
+
+.membersHead button {
+  border: 0;
+  background: transparent;
+  color: #9ca3af;
+  display: grid;
+  place-items: center;
+}
+
+.memberRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px;
+  border-radius: 6px;
+  font-size: 12px;
+  color: inherit;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+
+.memberRow span {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #334155;
+  font-size: 11px;
+  flex-shrink: 0;
+}
+
+.memberHidden {
+  color: rgba(248, 113, 113, 0.55);
+  cursor: pointer;
+  font-style: italic;
+  transition: color 200ms ease, background-color 200ms ease;
+}
+
+.memberHidden:hover {
+  color: #f87171;
+  background: rgba(248, 113, 113, 0.1);
+}
+
+.memberHidden span {
+  background: #7f1d1d;
+}
+
+.mailSidebar > button {
+  border: 0;
+  background: transparent;
+  padding: 8px 10px;
+  border-radius: 6px;
+  display: flex;
+  justify-content: space-between;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mailSidebar > button.mailComposeBtn {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+.mailSidebar > button.mailFolderActive {
+  background: #e6eefc;
+  color: #1d4ed8;
+}
+
+.mailFolder:hover {
+  background: #edf1f7 !important;
+}
+
+.folderList {
+  list-style: none;
+  margin: 0;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.folderList button {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  padding: 12px;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  border-bottom: 1px solid #f1f5f9;
+  cursor: pointer;
+}
+
+.folderList button:hover {
+  background: #f8fafc;
+}
+
+.folderList strong {
+  font-size: 13px;
+  color: #111827;
+}
+
+.folderList span {
+  font-size: 12.5px;
+  color: #6b7280;
+}
+
+button.meetFakeInput {
+  width: 100%;
+  text-align: left;
+  cursor: text;
+}
