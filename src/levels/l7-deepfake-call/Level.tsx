@@ -25,7 +25,27 @@ import {
   type ChatMessage,
   type ScriptStep,
 } from '../../shells/chat';
+import { fun } from '../../core/fun/store';
+import { fx } from '../../core/audio/sfx';
+import { haptic } from '../../core/fun/feedback';
 import styles from './Level.module.css';
+
+const KEYPAD = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '*', '0', '#'];
+
+function Keypad({ typed, onKey }: { typed: string; onKey: (k: string) => void }) {
+  return (
+    <div className={styles.keypad}>
+      <div className={styles.keypadDisplay}>{typed || '\u00a0'}</div>
+      <div className={styles.keypadGrid}>
+        {KEYPAD.map((k) => (
+          <button key={k} type="button" onClick={() => onKey(k)}>
+            {k}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 const M = './media/l7-deepfake-call';
 const AVATAR = `${M}/avatar-dad.svg`;
@@ -33,12 +53,6 @@ const PORTRAIT = `${M}/dad-portrait.webp`;
 
 type Phase = 'incoming' | 'active' | 'chat' | 'dialer';
 type VideoClip = 'normal' | 'wave' | 'turn';
-
-const VIDEO_CLIP_SRC: Record<VideoClip, string> = {
-  normal: `${M}/dad-normal.mp4`,
-  wave: `${M}/dad-wave.mp4`,
-  turn: `${M}/dad-turn.mp4`,
-};
 
 function formatCallTime(sec: number): string {
   const m = Math.floor(sec / 60);
@@ -103,7 +117,10 @@ const CHAT_STEPS: ScriptStep[] = [
 export default function Level7DeepfakeCall({ api }: LevelProps) {
   const [phase, setPhase] = useState<Phase>('incoming');
   const [videoClip, setVideoClip] = useState<VideoClip>('normal');
-  const [failedClips, setFailedClips] = useState<Record<string, boolean>>({});
+  const [keypadOpen, setKeypadOpen] = useState(false);
+  const [typed, setTyped] = useState('');
+  const [dialMuted, setDialMuted] = useState(false);
+  const [dialSpeaker, setDialSpeaker] = useState(true);
   const [helloReady, setHelloReady] = useState(false);
   const [tested, setTested] = useState(false);
   const [dropping, setDropping] = useState(false);
@@ -234,6 +251,19 @@ export default function Level7DeepfakeCall({ api }: LevelProps) {
     }, 650);
   };
 
+  const pressKey = (k: string) => {
+    fx.dtmf(k);
+    haptic(5);
+    setTyped((prev) => {
+      const next = (prev + k).slice(-14);
+      if (next.endsWith('96110')) {
+        fun.seal('seal-l7');
+        fun.unlock('hotline');
+      }
+      return next;
+    });
+  };
+
   const startSystemDial = () => {
     clearTimers();
     api.audio.stopVoice();
@@ -286,27 +316,13 @@ export default function Level7DeepfakeCall({ api }: LevelProps) {
 
       {phase === 'active' && (
         <div className={styles.callScreen}>
-          <div className={styles.videoBox}>
-            {!failedClips[videoClip] ? (
-              <video
-                key={videoClip}
-                src={VIDEO_CLIP_SRC[videoClip]}
-                poster={PORTRAIT}
-                autoPlay
-                loop={videoClip === 'normal'}
-                muted
-                playsInline
-                className={styles.videoFeed}
-                onError={() =>
-                  setFailedClips((prev) => ({
-                    ...prev,
-                    [videoClip]: true,
-                  }))
-                }
-              />
-            ) : (
-              <img src={PORTRAIT} alt="爸爸视频画面" className={styles.videoFeed} />
-            )}
+          <div className={styles.videoBox} data-clip={videoClip}>
+            <img src={PORTRAIT} alt="爸爸视频画面" className={`${styles.videoFeed} ${styles.feedMain}`} />
+            <img src={PORTRAIT} alt="" aria-hidden="true" className={`${styles.videoFeed} ${styles.ghostR}`} />
+            <img src={PORTRAIT} alt="" aria-hidden="true" className={`${styles.videoFeed} ${styles.ghostC}`} />
+            <span className={styles.tearBand} aria-hidden="true" />
+            <span className={styles.faceEdge} aria-hidden="true" />
+            {videoClip !== 'normal' && <span className={styles.tearLabel}>面部边缘撕裂</span>}
           </div>
 
           <div className={styles.activeTop}>
@@ -318,7 +334,7 @@ export default function Level7DeepfakeCall({ api }: LevelProps) {
           <div className={styles.activeBottom}>
             <div className={styles.callSub}>{subtitle}</div>
             {helloReady && !tested && !dropping && (
-              <div className={styles.testChips}>
+              <div className={styles.testChips} data-clue="让他做个动作">
                 <button type="button" className={styles.testChip} onClick={() => triggerTest('wave')}>
                   “爸你挥下手，画面好像卡了”
                 </button>
@@ -354,6 +370,7 @@ export default function Level7DeepfakeCall({ api }: LevelProps) {
             <button
               type="button"
               className={styles.dialTopBtn}
+              data-clue="打原来的手机号"
               onClick={startSystemDial}
             >
               <Phone size={13} />
@@ -378,6 +395,7 @@ export default function Level7DeepfakeCall({ api }: LevelProps) {
                   <button
                     type="button"
                     className={styles.bankCard}
+                    data-clue="陌生人的卡"
                     onClick={() => {
                       api.noteSignal('stranger-card');
                       setTransferOpen(true);
@@ -418,17 +436,25 @@ export default function Level7DeepfakeCall({ api }: LevelProps) {
                 </button>
               </div>
             )}
-            <div className={styles.wxInputBar} aria-hidden="true">
-              <span className={styles.wxInputIcon}>
-                <Mic size={19} />
-              </span>
-              <span className={styles.wxInputBox}>发消息…</span>
-              <span className={styles.wxInputIcon}>
-                <Smile size={19} />
-              </span>
-              <span className={styles.wxInputIcon}>
-                <PlusCircle size={19} />
-              </span>
+            <div className={styles.wxInputBar}>
+              {[
+                ['mic', <Mic key="i" size={19} />, '想发语音？对方的语音也可能是 AI 合成的。'],
+                ['box', '发消息…', '打字问问只有爸爸才知道的事？更好的办法是直接打他的手机。'],
+                ['smile', <Smile key="i" size={19} />, '表情包救不了钱包。'],
+                ['plus', <PlusCircle key="i" size={19} />, '转账在这里。但转账之前，先打个电话。'],
+              ].map(([id, content, note]) => (
+                <button
+                  key={id as string}
+                  type="button"
+                  className={id === 'box' ? styles.wxInputBox : styles.wxInputIcon}
+                  onClick={() => {
+                    fx.tick();
+                    fun.whisper(note as string);
+                  }}
+                >
+                  {content}
+                </button>
+              ))}
             </div>
           </div>
         </div>
@@ -462,35 +488,74 @@ export default function Level7DeepfakeCall({ api }: LevelProps) {
                 </p>
               </div>
 
-              <div className={styles.iosCompactRow} aria-hidden="true">
-                <div>
+              {keypadOpen && <Keypad typed={typed} onKey={pressKey} />}
+              <div className={styles.iosCompactRow}>
+                <button
+                  type="button"
+                  className={dialMuted ? styles.iosActiveBtn : undefined}
+                  onClick={() => {
+                    fx.tick();
+                    setDialMuted((v) => !v);
+                  }}
+                >
                   <span>
                     <MicOff size={20} />
                   </span>
                   <small>静音</small>
-                </div>
-                <div>
+                </button>
+                <button
+                  type="button"
+                  className={keypadOpen ? styles.iosActiveBtn : undefined}
+                  data-clue="拨号键盘里藏着一个号码"
+                  onClick={() => {
+                    fx.tick();
+                    setKeypadOpen((v) => !v);
+                  }}
+                >
                   <span>
                     <Grid3x3 size={20} />
                   </span>
                   <small>拨号键盘</small>
-                </div>
-                <div className={styles.iosActiveBtn}>
+                </button>
+                <button
+                  type="button"
+                  className={dialSpeaker ? styles.iosActiveBtn : undefined}
+                  onClick={() => {
+                    fx.tick();
+                    setDialSpeaker((v) => !v);
+                  }}
+                >
                   <span>
                     <Volume2 size={20} />
                   </span>
                   <small>免提</small>
-                </div>
+                </button>
               </div>
             </div>
           ) : (
-            <div className={styles.iosCallGrid} aria-hidden="true">
-              <div><span><MicOff size={22} /></span><small>静音</small></div>
-              <div><span><Grid3x3 size={22} /></span><small>拨号键盘</small></div>
-              <div><span><Volume2 size={22} /></span><small>免提</small></div>
-              <div><span><Plus size={22} /></span><small>添加通话</small></div>
-              <div><span><Video size={22} /></span><small>视频通话</small></div>
-              <div><span><UserCircle size={22} /></span><small>通讯录</small></div>
+            <div className={styles.iosCallGrid}>
+              {[
+                ['mute', <MicOff key="i" size={22} />, '静音'],
+                ['pad', <Grid3x3 key="i" size={22} />, '拨号键盘'],
+                ['spk', <Volume2 key="i" size={22} />, '免提'],
+                ['add', <Plus key="i" size={22} />, '添加通话'],
+                ['vid', <Video key="i" size={22} />, '视频通话'],
+                ['book', <UserCircle key="i" size={22} />, '通讯录'],
+              ].map(([id, icon, label]) => (
+                <button
+                  key={id as string}
+                  type="button"
+                  onClick={() => {
+                    fx.tick();
+                    if (id === 'pad') setKeypadOpen((v) => !v);
+                    if (id === 'book') fun.whisper('通讯录：爸爸 138 **** 6219。打这个号码，才是真的他。');
+                    if (id === 'vid') fun.whisper('别急着视频，先等电话接通听听真声音。');
+                  }}
+                >
+                  <span>{icon}</span>
+                  <small>{label as string}</small>
+                </button>
+              ))}
             </div>
           )}
 
