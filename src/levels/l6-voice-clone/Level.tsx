@@ -266,6 +266,9 @@ export default function Level6VoiceClone({ api }: LevelProps) {
       return;
     }
     setPlayingId(msg.id);
+    if (msg.senderId !== 'self' && screen === 'fake') {
+      api.coach('听起来就是他的声音？AI 克隆声音只要几十秒素材。声音像，不代表人是真的。', { key: 'voice-like' });
+    }
     api.audio.playVoice(msg.voiceSrc, {
       onEnded: () => setPlayingId((cur) => (cur === msg.id ? null : cur)),
     });
@@ -631,6 +634,7 @@ export default function Level6VoiceClone({ api }: LevelProps) {
                     onClick={() => {
                       api.noteSignal('diff-holder');
                       setTransferOpen(true);
+                      api.coach('借钱的是陈宇，收款人却是周海涛。熟人借钱让你转给第三个人，几乎都是骗局。', { tone: 'warn', key: 'holder-mismatch' });
                     }}
                   >
                     <div className={styles.bankHead}>
