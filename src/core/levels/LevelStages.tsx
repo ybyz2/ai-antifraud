@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Monitor, Smartphone } from 'lucide-react';
+import { BookOpen, Monitor, Smartphone } from 'lucide-react';
 import {
   ArrowRight,
   Cpu,
@@ -102,6 +102,11 @@ export function LevelIntro({ level, onStart }: LevelIntroProps) {
             {level.device === 'phone' ? '手机' : '电脑'}
           </span>
           <span>{level.signals.length} 处破绽待发现</span>
+          <span data-note="true" title="游戏中按 N 或点右上角笔记图标翻看线索">
+            <BookOpen size={12} aria-hidden="true" />
+            线索笔记
+            <kbd>N</kbd>
+          </span>
           <span data-seal={sealFound ? 'true' : 'false'}>
             <i aria-hidden="true" />
             {sealFound ? `暗印已得：${seal?.title}` : '本幕藏着一枚暗印'}

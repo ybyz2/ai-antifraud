@@ -778,6 +778,18 @@
   border: 1px dashed var(--ink-3);
 }
 
+.introChips span[data-note='true'] kbd {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 10px;
+  line-height: 1;
+  padding: 2px 5px;
+  border-radius: 4px;
+  border: 1px solid var(--line-2);
+  border-bottom-width: 2px;
+  color: var(--ink-1, inherit);
+  background: rgba(239, 234, 225, 0.06);
+}
+
 .introChips span[data-seal='true'] {
   border-color: rgba(255, 82, 51, 0.4);
   color: #ffb4a6;
