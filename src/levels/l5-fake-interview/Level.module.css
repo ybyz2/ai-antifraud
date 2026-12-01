@@ -1184,7 +1184,7 @@
 
 @media (max-width: 900px) {
   .qm {
-    grid-template-columns: 0 0 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .qmSide,
   .qmList {
@@ -1192,6 +1192,23 @@
   }
   .qmRead {
     padding: 0 16px 20px;
+  }
+  .qmSubject {
+    font-size: 18px;
+  }
+  .qmFromRow {
+    align-items: flex-start;
+  }
+  .qmSender {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .qmSender span {
+    font-size: 12px;
+  }
+  .qmMeetCard button {
+    white-space: nowrap;
+    flex-shrink: 0;
   }
   .tmSelf {
     width: 120px;
@@ -1211,5 +1228,42 @@
   }
   .pickGrid {
     grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* 手机竖屏：聊天/成员面板作为覆盖层，工具栏可横向滑动 */
+@media (max-width: 600px) {
+  .tmSide {
+    left: 0;
+    width: auto;
+    border-left: 0;
+    box-shadow: 0 -12px 30px rgba(0, 0, 0, 0.45);
+  }
+  .tmPanel {
+    width: 100%;
+  }
+  .tmTitle {
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .tmInfo,
+  .tmView {
+    display: none;
+  }
+  .tmBar {
+    padding: 0 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 2px;
+  }
+  .tmBar::-webkit-scrollbar {
+    display: none;
+  }
+  .tmBarGroup {
+    flex-shrink: 0;
+  }
+  .tmBtn {
+    min-width: 46px;
+    padding: 0 2px;
   }
 }

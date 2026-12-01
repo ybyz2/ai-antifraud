@@ -832,3 +832,24 @@ span.winBtn {
     font-size: 10.5px;
   }
 }
+
+/* 窄屏：任务栏改为 Windows 11 的“左对齐”布局，托盘只留时间与通知，避免图标叠在托盘上 */
+@media (max-width: 600px) {
+  .taskbarCenter {
+    margin: 0 0 0 4px;
+    gap: 0;
+  }
+
+  .taskBtn {
+    width: 36px;
+  }
+
+  .trayCluster,
+  .showDesktop {
+    display: none;
+  }
+
+  .winClock small {
+    font-size: 11px;
+  }
+}

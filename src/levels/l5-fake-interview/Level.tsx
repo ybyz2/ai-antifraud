@@ -106,7 +106,8 @@ export default function Level5FakeInterview({ api }: LevelProps) {
   const [statsOpen, setStatsOpen] = useState(false);
   const [notifications, setNotifications] = useState<DesktopNotification[]>([]);
   const [membersOpen, setMembersOpen] = useState(false);
-  const [chatOpen, setChatOpen] = useState(true);
+  // 窄屏上聊天面板会盖住画面，默认收起，由工具栏“聊天”打开
+  const [chatOpen, setChatOpen] = useState(() => typeof window === 'undefined' || window.innerWidth > 600);
   const [camOff, setCamOff] = useState(true);
   const [asked, setAsked] = useState<Record<string, boolean>>({});
   const [elapsed, setElapsed] = useState(0);
