@@ -25,13 +25,17 @@ import {
   type ChatMessage,
   type ScriptStep,
 } from '../../shells/chat';
+import { fun } from '../../core/fun/store';
+import { fx } from '../../core/audio/sfx';
+import { haptic } from '../../core/fun/feedback';
 import styles from './Level.module.css';
 
 const M = './media/l6-voice-clone';
 const AVATAR = `${M}/avatar-chenyu.webp`;
 const DORM_AVATAR = `${M}/avatar-dorm.webp`;
 
-type Screen = 'list' | 'fake' | 'real' | 'dorm';
+type Screen = 'list' | 'fake' | 'real' | 'dorm' | 'ambient' | 'moments';
+type AmbientId = 'amb-class' | 'amb-file' | 'amb-mom' | 'amb-card';
 
 const AMBIENT_SESSIONS = [
   {
@@ -65,21 +69,61 @@ const AMBIENT_SESSIONS = [
 ];
 
 function WxInputBar() {
+  const say = (text: string) => {
+    fx.tick();
+    fun.whisper(text);
+  };
   return (
-    <div className={styles.wxInputBar} aria-hidden="true">
-      <span className={styles.wxInputIcon}>
+    <div className={styles.wxInputBar}>
+      <button type="button" className={styles.wxInputIcon} aria-label="语音" onClick={() => say('按住说话？这一幕里，用上方的快捷回复行动更快。')}>
         <Mic size={19} />
-      </span>
-      <span className={styles.wxInputBox}>发消息…</span>
-      <span className={styles.wxInputIcon}>
+      </button>
+      <button type="button" className={styles.wxInputBox} onClick={() => say('想打字？先想好要问对方什么只有真朋友才知道的事。')}>
+        发消息…
+      </button>
+      <button type="button" className={styles.wxInputIcon} aria-label="表情" onClick={() => say('表情包救不了钱包。')}>
         <Smile size={19} />
-      </span>
-      <span className={styles.wxInputIcon}>
+      </button>
+      <button type="button" className={styles.wxInputIcon} aria-label="更多功能" onClick={() => say('转账和红包都在这里。动钱之前，先换个渠道核实。')}>
         <PlusCircle size={19} />
-      </span>
+      </button>
     </div>
   );
 }
+
+const AMBIENT_THREADS: Record<AmbientId, { title: string; msgs: ChatMessage[] }> = {
+  'amb-class': {
+    title: '计科2401班级群 (48)',
+    msgs: [
+      { id: 'ac0', senderId: 'sys', kind: 'system', text: '21:05' },
+      { id: 'ac1', senderId: 'mon', senderName: '班长周明', kind: 'text', text: '明天上午实验课改在 405 机房，别跑错了。' },
+      { id: 'ac2', senderId: 'mon', senderName: '班长周明', kind: 'text', text: '另外提醒：群已开进群审批，任何人在群里收钱，先私聊老师确认！' },
+    ],
+  },
+  'amb-file': {
+    title: '文件传输助手',
+    msgs: [
+      { id: 'af0', senderId: 'sys', kind: 'system', text: '19:32' },
+      { id: 'af1', senderId: 'self', isSelf: true, kind: 'text', text: '[文件] 计网实验三拓扑图.pkt' },
+      { id: 'af2', senderId: 'self', isSelf: true, kind: 'text', text: '备忘：陈宇的手机号存在通讯录里，有事打电话最靠谱。' },
+    ],
+  },
+  'amb-mom': {
+    title: '妈妈',
+    msgs: [
+      { id: 'am0', senderId: 'sys', kind: 'system', text: '昨天 22:10' },
+      { id: 'am1', senderId: 'mom', senderName: '妈妈', kind: 'text', text: '降温了记得添件外套，别熬太晚' },
+    ],
+  },
+  'amb-card': {
+    title: '校园卡服务号',
+    msgs: [
+      { id: 'ak0', senderId: 'sys', kind: 'system', text: '昨天 12:21' },
+      { id: 'ak1', senderId: 'card', senderName: '校园卡服务号', kind: 'text', text: '消费提醒：二食堂二楼 14.50 元，余额 86.20 元。' },
+      { id: 'ak2', senderId: 'card', senderName: '校园卡服务号', kind: 'text', text: '温馨提示：校园卡充值请认准官方服务号，任何自称客服要求转账解冻的都是诈骗。' },
+    ],
+  },
+};
 
 const FAKE_INIT: ChatMessage[] = [
   { id: 'f0', senderId: 'sys', kind: 'system', text: '你已添加了陈宇，现在可以开始聊天了。' },
@@ -159,6 +203,11 @@ export default function Level6VoiceClone({ api }: LevelProps) {
   const [callConnected, setCallConnected] = useState(false);
   const [dormAsked, setDormAsked] = useState(false);
   const [dormReplied, setDormReplied] = useState(false);
+  const [ambientId, setAmbientId] = useState<AmbientId>('amb-mom');
+  const [momMsgs, setMomMsgs] = useState<ChatMessage[]>(AMBIENT_THREADS['amb-mom'].msgs);
+  const [momReplied, setMomReplied] = useState(false);
+  const [momentLikes, setMomentLikes] = useState<Record<string, boolean>>({});
+  const [photoOpen, setPhotoOpen] = useState(false);
 
   const [realMsgs, setRealMsgs] = useState<ChatMessage[]>([
     { id: 'r0', senderId: 'sys', kind: 'system', text: '上周五 18:10' },
@@ -380,9 +429,27 @@ export default function Level6VoiceClone({ api }: LevelProps) {
         <div className={styles.page}>
           <header className={styles.bar}>
             <span className={styles.barTitle}>微信</span>
-            <div className={styles.wxTopIcons} aria-hidden="true">
-              <Search size={18} />
-              <PlusCircle size={18} />
+            <div className={styles.wxTopIcons}>
+              <button
+                type="button"
+                aria-label="搜索"
+                onClick={() => {
+                  fx.tick();
+                  fun.whisper('搜一下陈宇？通讯录里那个寝室302的，才是你原来存的号。');
+                }}
+              >
+                <Search size={18} />
+              </button>
+              <button
+                type="button"
+                aria-label="添加"
+                onClick={() => {
+                  fx.tick();
+                  fun.whisper('加好友前想一想：旧号真的被封了吗？');
+                }}
+              >
+                <PlusCircle size={18} />
+              </button>
             </div>
           </header>
 
@@ -397,7 +464,7 @@ export default function Level6VoiceClone({ api }: LevelProps) {
                 <img src={AVATAR} alt="" className={styles.reqAvatar} />
                 <div className={styles.reqMeta}>
                   <strong>陈宇</strong>
-                  <span>“旧号被封了，加一下急事”</span>
+                  <span data-clue="新号自称旧号被封">“旧号被封了，加一下急事”</span>
                 </div>
                 <button
                   type="button"
@@ -435,8 +502,9 @@ export default function Level6VoiceClone({ api }: LevelProps) {
             <button
               type="button"
               className={styles.sessionRow}
+              data-clue="原来的旧号"
               onClick={() => {
-                api.noteSignal('new-acct');
+                api.sfx.pop();
                 setScreen('real');
               }}
             >
@@ -453,8 +521,9 @@ export default function Level6VoiceClone({ api }: LevelProps) {
             <button
               type="button"
               className={styles.sessionRow}
+              data-clue="寝室群里问问"
               onClick={() => {
-                api.noteSignal('new-acct');
+                api.sfx.pop();
                 setScreen('dorm');
               }}
             >
@@ -469,7 +538,16 @@ export default function Level6VoiceClone({ api }: LevelProps) {
             </button>
 
             {AMBIENT_SESSIONS.map((s) => (
-              <div key={s.id} className={styles.sessionRowStatic} aria-hidden="true">
+              <button
+                key={s.id}
+                type="button"
+                className={styles.sessionRowStatic}
+                onClick={() => {
+                  api.sfx.pop();
+                  setAmbientId(s.id as AmbientId);
+                  setScreen('ambient');
+                }}
+              >
                 <div className={styles.ambAvatar} data-kind={s.kind}>
                   {s.kind === 'group' && <Users size={19} />}
                   {s.kind === 'file' && <FileText size={19} />}
@@ -481,29 +559,48 @@ export default function Level6VoiceClone({ api }: LevelProps) {
                     <strong>{s.name}</strong>
                     <span>{s.time}</span>
                   </div>
-                  <div className={styles.sessPreview}>{s.preview}</div>
+                  <div className={styles.sessPreview}>{s.id === 'amb-mom' && momReplied ? '好，有事打电话，别信陌生人借钱' : s.preview}</div>
                 </div>
-              </div>
+              </button>
             ))}
           </div>
 
-          <nav className={styles.wxTabBar} aria-hidden="true">
-            <div className={styles.wxTabActive}>
+          <nav className={styles.wxTabBar}>
+            <button type="button" className={styles.wxTabActive} onClick={() => fx.tick()}>
               <MessageCircle size={20} fill="currentColor" />
               <span>微信</span>
-            </div>
-            <div>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                fx.tick();
+                fun.whisper('通讯录里只有一个陈宇：寝室302，手机号 139 **** 0302。');
+              }}
+            >
               <Users size={20} />
               <span>通讯录</span>
-            </div>
-            <div>
+            </button>
+            <button
+              type="button"
+              data-clue="去朋友圈看看"
+              onClick={() => {
+                api.sfx.pop();
+                setScreen('moments');
+              }}
+            >
               <Compass size={20} />
               <span>发现</span>
-            </div>
-            <div>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                fx.tick();
+                fun.whisper('这是你。今晚也要保持清醒。');
+              }}
+            >
               <User size={20} />
               <span>我</span>
-            </div>
+            </button>
           </nav>
         </div>
       )}
@@ -544,6 +641,7 @@ export default function Level6VoiceClone({ api }: LevelProps) {
                   <button
                     type="button"
                     className={styles.bankCard}
+                    data-clue="收款人不是陈宇"
                     onClick={() => {
                       api.noteSignal('diff-holder');
                       setTransferOpen(true);
@@ -564,7 +662,7 @@ export default function Level6VoiceClone({ api }: LevelProps) {
           />
 
           <div className={styles.composerWrap}>
-            {isComplete && !fakeReplyPending && (realVerified || !videoAsked || !bbqAsked) && (
+            {isComplete && !fakeReplyPending && (
               <div className={styles.composerChips}>
                 {realVerified && (
                   <button
@@ -584,6 +682,20 @@ export default function Level6VoiceClone({ api }: LevelProps) {
                 {!bbqAsked && (
                   <button type="button" className={styles.chip} onClick={askBbq}>
                     咱上周五宿舍聚餐吃的啥？
+                  </button>
+                )}
+                {!realVerified && videoAsked && bbqAsked && (
+                  <button
+                    type="button"
+                    className={styles.chipPrimary}
+                    onClick={() => {
+                      api.audio.stopVoice();
+                      setPlayingId(null);
+                      setScreen('list');
+                      fun.whisper('回到聊天列表，找原来的陈宇或寝室群核实一下。');
+                    }}
+                  >
+                    先不回他，去找原来的陈宇核实
                   </button>
                 )}
               </div>
@@ -676,6 +788,137 @@ export default function Level6VoiceClone({ api }: LevelProps) {
             )}
             <WxInputBar />
           </div>
+        </div>
+      )}
+
+      {screen === 'ambient' && (
+        <div className={styles.page}>
+          <header className={styles.bar}>
+            <button type="button" className={styles.iconBtn} onClick={() => setScreen('list')} aria-label="返回">
+              <ChevronLeft size={20} />
+            </button>
+            <span className={styles.barTitle}>{AMBIENT_THREADS[ambientId].title}</span>
+            <span style={{ width: 28 }} />
+          </header>
+          <ChatBubbleList
+            messages={ambientId === 'amb-mom' ? momMsgs : AMBIENT_THREADS[ambientId].msgs}
+            showSenderNames={ambientId === 'amb-class'}
+          />
+          <div className={styles.composerWrap}>
+            {ambientId === 'amb-mom' && !momReplied && (
+              <div className={styles.composerChips}>
+                <button
+                  type="button"
+                  className={styles.chipPrimary}
+                  onClick={() => {
+                    api.sfx.pop();
+                    setMomReplied(true);
+                    setMomMsgs((prev) => [
+                      ...prev,
+                      { id: 'am-u', senderId: 'self', isSelf: true, kind: 'text', text: '知道啦妈，你也早点睡' },
+                    ]);
+                    schedule(() => {
+                      api.sfx.notify();
+                      setMomMsgs((prev) => [
+                        ...prev,
+                        {
+                          id: 'am-r',
+                          senderId: 'mom',
+                          senderName: '妈妈',
+                          kind: 'text',
+                          text: '好，有事打电话，别信陌生人借钱啊。就算是熟人借钱，也先打个电话问清楚。',
+                        },
+                      ]);
+                      fun.unlock('mom');
+                    }, 900);
+                  }}
+                >
+                  知道啦妈，你也早点睡
+                </button>
+              </div>
+            )}
+            <WxInputBar />
+          </div>
+        </div>
+      )}
+
+      {screen === 'moments' && (
+        <div className={styles.page}>
+          <header className={styles.bar}>
+            <button type="button" className={styles.iconBtn} onClick={() => setScreen('list')} aria-label="返回">
+              <ChevronLeft size={20} />
+            </button>
+            <span className={styles.barTitle}>朋友圈</span>
+            <span style={{ width: 28 }} />
+          </header>
+          <div className={styles.moments}>
+            <div className={styles.momentsCover}>
+              <span className={styles.momentsMe}>我</span>
+            </div>
+            {[
+              {
+                id: 'mo-chenyu',
+                name: '陈宇（寝室302）',
+                avatar: AVATAR,
+                text: '图书馆四楼，计网实验写不完了，十点半回寝。',
+                time: '21:38',
+                photo: true,
+              },
+              { id: 'mo-peng', name: '大鹏', avatar: '', text: '宇哥说今晚带宵夜，爱了。', time: '20:02', photo: false },
+              { id: 'mo-mom', name: '妈妈', avatar: '', text: '转发：警惕 AI 换脸、声音克隆新骗局，接到熟人借钱一定先打电话核实！', time: '昨天', photo: false },
+            ].map((p) => (
+              <article key={p.id} className={styles.momentPost}>
+                {p.avatar ? (
+                  <img src={p.avatar} alt="" className={styles.momentAvatar} />
+                ) : (
+                  <span className={styles.momentAvatarFallback}>{p.name.slice(0, 1)}</span>
+                )}
+                <div className={styles.momentMain}>
+                  <strong>{p.name}</strong>
+                  <p>{p.text}</p>
+                  {p.photo && (
+                    <button
+                      type="button"
+                      className={styles.momentPhoto}
+                      data-clue="不在场证明"
+                      onClick={() => {
+                        fx.pop();
+                        setPhotoOpen(true);
+                        fun.seal('seal-l6');
+                      }}
+                    >
+                      <span>江城大学图书馆 4F</span>
+                    </button>
+                  )}
+                  <div className={styles.momentFoot}>
+                    <span>{p.time}</span>
+                    <button
+                      type="button"
+                      data-on={momentLikes[p.id] ? 'true' : 'false'}
+                      onClick={() => {
+                        fx.tick();
+                        haptic(6);
+                        setMomentLikes((prev) => ({ ...prev, [p.id]: !prev[p.id] }));
+                      }}
+                    >
+                      {momentLikes[p.id] ? '已赞' : '赞'}
+                    </button>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+          {photoOpen && (
+            <div className={styles.modalBg} onClick={() => setPhotoOpen(false)}>
+              <div className={styles.photoView}>
+                <div className={styles.photoBig}>
+                  <span>江城大学图书馆 4F 自习区</span>
+                  <small>21:38 拍摄</small>
+                </div>
+                <p>真陈宇 21:38 还在图书馆发朋友圈，22:15 却在外地撞了人？动钱之前，翻翻对方最近的动态。</p>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
