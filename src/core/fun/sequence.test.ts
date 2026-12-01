@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createSequenceMatcher, KONAMI, registerTap } from './sequence';
+import { createSequenceMatcher, registerTap } from './sequence';
 import { achievementsForResult, achievementsForSeals, isNightOwl } from './rules';
 import { ACHIEVEMENTS, SEALS } from './achievements';
 import { getAllLevels } from '../levels/registry';
@@ -8,9 +8,10 @@ import type { LevelResult } from '../levels/types';
 const FORBIDDEN_PUNCT = /[「」·]/;
 
 describe('按键序列匹配', () => {
-  it('完整输入 Konami 码时触发，且只在最后一键触发', () => {
-    const feed = createSequenceMatcher(KONAMI);
-    const hits = KONAMI.map((k) => feed(k));
+  it('完整输入 96110 时触发，且只在最后一键触发', () => {
+    const seq = ['9', '6', '1', '1', '0'];
+    const feed = createSequenceMatcher(seq);
+    const hits = seq.map((k) => feed(k));
     expect(hits.slice(0, -1).every((h) => !h)).toBe(true);
     expect(hits[hits.length - 1]).toBe(true);
   });
@@ -19,9 +20,10 @@ describe('按键序列匹配', () => {
     const feed = createSequenceMatcher(['9', '6', '1', '1', '0']);
     for (const k of ['9', '9', '6', '1', '1']) expect(feed(k)).toBe(false);
     expect(feed('0')).toBe(true);
-    const konami = createSequenceMatcher(KONAMI);
-    for (const k of ['x', ...KONAMI.slice(0, -2), 'B']) konami(k);
-    expect(konami('A')).toBe(true);
+    const word = createSequenceMatcher(['a', 'b', 'c']);
+    for (const k of ['x', 'A']) word(k);
+    expect(word('B')).toBe(false);
+    expect(word('C')).toBe(true);
   });
 
   it('连点计数在时间窗内累加，超时归一', () => {

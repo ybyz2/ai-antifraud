@@ -1,17 +1,4 @@
-/** 纯函数：按键序列匹配器（Konami 码、数字口令等） */
-
-export const KONAMI = [
-  'ArrowUp',
-  'ArrowUp',
-  'ArrowDown',
-  'ArrowDown',
-  'ArrowLeft',
-  'ArrowRight',
-  'ArrowLeft',
-  'ArrowRight',
-  'b',
-  'a',
-];
+/** 纯函数：按键序列匹配器（数字口令等） */
 
 function normalize(key: string): string {
   return key.length === 1 ? key.toLowerCase() : key;

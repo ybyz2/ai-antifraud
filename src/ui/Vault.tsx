@@ -12,8 +12,6 @@ export function Vault({ onClose }: { onClose: () => void }) {
   const unlocked = useFunStore((s) => s.unlocked);
   const seals = useFunStore((s) => s.seals);
   const resetFun = useFunStore((s) => s.resetFun);
-  const xray = useFunStore((s) => s.xray);
-  const setXray = useFunStore((s) => s.setXray);
   const [tab, setTab] = useState<'seals' | 'achievements'>('seals');
   const [confirmReset, setConfirmReset] = useState(false);
 
@@ -123,19 +121,6 @@ export function Vault({ onClose }: { onClose: () => void }) {
 
         <footer className={styles.foot}>
           <span>提示：试试 F12 控制台里的 huanju.help()，或按 V 随时打开收藏柜。</span>
-          {unlocked.konami && (
-            <button
-              type="button"
-              className={styles.reset}
-              data-armed={xray ? 'true' : 'false'}
-              onClick={() => {
-                fx.tick();
-                setXray(!xray);
-              }}
-            >
-              X 光模式：{xray ? '开' : '关'}
-            </button>
-          )}
           <button
             type="button"
             className={styles.reset}

@@ -29,7 +29,7 @@ const NOTEPAD_TEXT = `反诈备忘录.txt
 
 ————————————————
 PS：听说首页敲 110 会有警灯。
-PPS：上上下下左右左右 BA。`;
+PPS：开发者工具的控制台里，有人留了一句 huanju.help()。`;
 
 const RECYCLE_FILES = [
   { name: '恭喜中奖_领取页面.html', note: '中奖要先交手续费的，都不是中奖。' },

@@ -184,7 +184,7 @@ html[data-vt='fade']::view-transition-new(root) {
   }
 }
 
-/* ── X 光模式（Konami 彩蛋）：高亮关卡中带 data-clue 的破绽元素 ── */
+/* ── X 光模式（控制台 huanju.xray()）：高亮关卡中带 data-clue 的破绽元素 ── */
 html[data-xray='on'] [data-clue] {
   outline: 2px dashed #ff5233 !important;
   outline-offset: 2px;

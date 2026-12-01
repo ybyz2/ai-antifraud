@@ -40,7 +40,6 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'archivist', title: '档案管理员', desc: '翻阅全部 16 份真实档案。', hint: '读完档案馆。', tier: 'silver' },
   { id: 'loupe', title: '透视眼', desc: '在首页按住光学透视镜。', hint: '首页那块展台，按住试试。', tier: 'bronze' },
   { id: 'wordmark', title: '粒子风暴', desc: '连续点击首页标题。', hint: '标题好像能被点散。', tier: 'secret' },
-  { id: 'konami', title: '作弊码？', desc: '输入了上上下下左右左右 BA，开启 X 光模式。骗子可不会给你作弊码。', hint: '一段经典的按键序列。', tier: 'secret' },
   { id: 'console', title: '开发者之眼', desc: '在控制台里调用了 huanju.inspect()。', hint: 'F12 打开控制台看看。', tier: 'secret' },
   { id: 'tab-lure', title: '被标签页钓到', desc: '切走再回来，看见了标签页上的假缴费通知。', hint: '离开一下这个页面再回来。', tier: 'secret' },
   { id: 'night-owl', title: '深夜清醒', desc: '在凌晨 0 点到 5 点之间游玩。骗子最爱这个时段。', hint: '夜深人静的时候。', tier: 'secret' },

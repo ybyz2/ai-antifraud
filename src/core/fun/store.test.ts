@@ -8,8 +8,8 @@ describe('成就与暗印 store', () => {
   });
 
   it('成就只解锁一次并产生一条提示', () => {
-    expect(useFunStore.getState().unlock('konami')).toBe(true);
-    expect(useFunStore.getState().unlock('konami')).toBe(false);
+    expect(useFunStore.getState().unlock('hotline')).toBe(true);
+    expect(useFunStore.getState().unlock('hotline')).toBe(false);
     expect(useFunStore.getState().toasts.filter((t) => t.kind === 'achievement')).toHaveLength(1);
     expect(useFunStore.getState().unlock('not-a-real-id')).toBe(false);
   });

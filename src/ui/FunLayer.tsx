@@ -3,7 +3,7 @@ import { useLocation } from 'react-router';
 import { Eye, Sparkles, Trophy } from 'lucide-react';
 import { useFunStore, setRewardFx, fun, type FunToast } from '../core/fun/store';
 import { getAchievement, getSeal, SEALS } from '../core/fun/achievements';
-import { createSequenceMatcher, KONAMI } from '../core/fun/sequence';
+import { createSequenceMatcher } from '../core/fun/sequence';
 import { isNightOwl } from '../core/fun/rules';
 import { haptic } from '../core/fun/feedback';
 import { fx, unlockAudio } from '../core/audio/sfx';
@@ -127,7 +127,6 @@ export function FunLayer() {
   const { pathname } = useLocation();
   const toasts = useFunStore((s) => s.toasts);
   const xray = useFunStore((s) => s.xray);
-  const setXray = useFunStore((s) => s.setXray);
   const vaultOpen = useFunStore((s) => s.vaultOpen);
   const setVaultOpen = useFunStore((s) => s.setVaultOpen);
   const [police, setPolice] = useState(false);
@@ -157,21 +156,11 @@ export function FunLayer() {
   }, [xray]);
 
   useEffect(() => {
-    const konami = createSequenceMatcher(KONAMI);
     const hotline = createSequenceMatcher(['9', '6', '1', '1', '0']);
     const police110 = createSequenceMatcher(['1', '1', '0']);
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (isTyping(e.target)) return;
-
-      if (konami(e.key)) {
-        unlockAudio();
-        const next = !useFunStore.getState().xray;
-        setXray(next);
-        fun.unlock('konami');
-        fun.whisper(next ? 'X 光模式开启：关卡里的破绽会被红框标出。再输一次关闭。' : 'X 光模式已关闭。', next ? 'warn' : 'info');
-        return;
-      }
 
       const isHotline = hotline(e.key);
       const is110 = police110(e.key);
@@ -199,7 +188,7 @@ export function FunLayer() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [setXray, setVaultOpen]);
+  }, [setVaultOpen]);
 
   useEffect(() => {
     if (pathname.startsWith('/play/')) fun.unlock('first-step');
