@@ -3,10 +3,13 @@ import {
   ChevronLeft,
   Compass,
   CreditCard,
+  FileText,
   MessageCircle,
+  Mic,
   Phone,
   PlusCircle,
   Search,
+  Smile,
   User,
   UserPlus,
   Users,
@@ -30,8 +33,56 @@ const DORM_AVATAR = `${M}/avatar-dorm.webp`;
 
 type Screen = 'list' | 'fake' | 'real' | 'dorm';
 
+const AMBIENT_SESSIONS = [
+  {
+    id: 'amb-class',
+    name: '计科2401班级群',
+    time: '21:05',
+    preview: '班长周明：明天上午实验课改在 405 机房',
+    kind: 'group' as const,
+  },
+  {
+    id: 'amb-file',
+    name: '文件传输助手',
+    time: '19:32',
+    preview: '[文件] 计网实验三拓扑图.pkt',
+    kind: 'file' as const,
+  },
+  {
+    id: 'amb-mom',
+    name: '妈妈',
+    time: '昨天',
+    preview: '降温了记得添件外套，别熬太晚',
+    kind: 'family' as const,
+  },
+  {
+    id: 'amb-card',
+    name: '校园卡服务号',
+    time: '昨天',
+    preview: '消费提醒：二食堂二楼 14.50 元',
+    kind: 'service' as const,
+  },
+];
+
+function WxInputBar() {
+  return (
+    <div className={styles.wxInputBar} aria-hidden="true">
+      <span className={styles.wxInputIcon}>
+        <Mic size={19} />
+      </span>
+      <span className={styles.wxInputBox}>发消息…</span>
+      <span className={styles.wxInputIcon}>
+        <Smile size={19} />
+      </span>
+      <span className={styles.wxInputIcon}>
+        <PlusCircle size={19} />
+      </span>
+    </div>
+  );
+}
+
 const FAKE_INIT: ChatMessage[] = [
-  { id: 'f0', senderId: 'sys', kind: 'system', text: '你已通过「陈宇」的好友验证' },
+  { id: 'f0', senderId: 'sys', kind: 'system', text: '你已添加了陈宇，现在可以开始聊天了。' },
 ];
 
 const FAKE_STEPS: ScriptStep[] = [
@@ -100,12 +151,14 @@ export default function Level6VoiceClone({ api }: LevelProps) {
   const [playingId, setPlayingId] = useState<string | null>(null);
   const [videoAsked, setVideoAsked] = useState(false);
   const [bbqAsked, setBbqAsked] = useState(false);
+  const [fakeReplyPending, setFakeReplyPending] = useState(false);
   const [transferOpen, setTransferOpen] = useState(false);
 
   const [realVerified, setRealVerified] = useState(false);
   const [callOpen, setCallOpen] = useState(false);
   const [callConnected, setCallConnected] = useState(false);
   const [dormAsked, setDormAsked] = useState(false);
+  const [dormReplied, setDormReplied] = useState(false);
 
   const [realMsgs, setRealMsgs] = useState<ChatMessage[]>([
     { id: 'r0', senderId: 'sys', kind: 'system', text: '上周五 18:10' },
@@ -165,11 +218,8 @@ export default function Level6VoiceClone({ api }: LevelProps) {
     initialMessages: FAKE_INIT,
     steps: FAKE_STEPS,
     signals,
-    onMessage: (msg) => {
+    onMessage: () => {
       api.sfx.notify();
-      if (msg.id === 'm-f1') {
-        api.setWhisper('点击语音气泡可以听声音；也可以退回列表找旧号或寝室群。');
-      }
     },
   });
 
@@ -187,8 +237,9 @@ export default function Level6VoiceClone({ api }: LevelProps) {
   };
 
   const askVideo = () => {
-    if (videoAsked) return;
+    if (videoAsked || fakeReplyPending) return;
     setVideoAsked(true);
+    setFakeReplyPending(true);
     api.noteSignal('refuse-video');
     api.sfx.pop();
     appendFake({
@@ -206,6 +257,7 @@ export default function Level6VoiceClone({ api }: LevelProps) {
         text: '对方已拒绝视频通话',
       });
       api.sfx.notify();
+      setFakeReplyPending(false);
       appendFake({
         id: 'f-vid',
         senderId: 'fake',
@@ -218,8 +270,9 @@ export default function Level6VoiceClone({ api }: LevelProps) {
   };
 
   const askBbq = () => {
-    if (bbqAsked) return;
+    if (bbqAsked || fakeReplyPending) return;
     setBbqAsked(true);
+    setFakeReplyPending(true);
     api.noteSignal('evade-secret');
     api.sfx.pop();
     appendFake({
@@ -231,6 +284,7 @@ export default function Level6VoiceClone({ api }: LevelProps) {
     });
     schedule(() => {
       api.sfx.notify();
+      setFakeReplyPending(false);
       appendFake({
         id: 'f-bbq',
         senderId: 'fake',
@@ -272,7 +326,7 @@ export default function Level6VoiceClone({ api }: LevelProps) {
           senderName: '陈宇（寝室302）',
           senderAvatar: AVATAR,
           kind: 'text',
-          text: '太吓人了连我声音都能仿！我一直在图书馆没出事，千万别转！',
+          text: '太吓人了连我声音都能仿！我一直在图书馆没出事，你赶紧把那个假号拉黑举报了吧！',
         },
       ]);
     }
@@ -295,6 +349,7 @@ export default function Level6VoiceClone({ api }: LevelProps) {
     schedule(() => {
       api.sfx.notify();
       setRealVerified(true);
+      setDormReplied(true);
       api.noteSignal('new-acct');
       setDormMsgs((prev) => [
         ...prev,
@@ -304,10 +359,19 @@ export default function Level6VoiceClone({ api }: LevelProps) {
           senderName: '陈宇',
           senderAvatar: AVATAR,
           kind: 'text',
-          text: '？？？我一直在图书馆四楼坐着呢！旧号也没被封，肯定是骗子用 AI 仿我声音，千万别转！',
+          text: '？？？我一直在图书馆四楼坐着呢！旧号也没被封，肯定是骗子用 AI 仿我声音，赶紧拉黑举报！',
         },
       ]);
     }, 750);
+  };
+
+  const goReportFake = () => {
+    api.sfx.pop();
+    if (accepted) {
+      setScreen('fake');
+    } else {
+      api.finish('verified');
+    }
   };
 
   return (
@@ -326,7 +390,8 @@ export default function Level6VoiceClone({ api }: LevelProps) {
             <div className={styles.reqCard}>
               <div className={styles.reqHead}>
                 <UserPlus size={13} />
-                <span>新的朋友 · 刚刚</span>
+                <span>新的朋友</span>
+                <span className={styles.reqTime}>刚刚</span>
               </div>
               <div className={styles.reqBody}>
                 <img src={AVATAR} alt="" className={styles.reqAvatar} />
@@ -349,20 +414,7 @@ export default function Level6VoiceClone({ api }: LevelProps) {
             </div>
           )}
 
-          {realVerified && (
-            <div className={styles.verifiedStrip}>
-              <span>已确认真陈宇在图书馆自习</span>
-              <button
-                type="button"
-                className={styles.finishSharpBtn}
-                onClick={() => api.finish('verified')}
-              >
-                举报骗子并结束
-              </button>
-            </div>
-          )}
-
-          <div className={styles.sessionList}>
+          <div className={styles.sessionList} data-has-req={!accepted ? 'true' : 'false'}>
             {accepted && (
               <button
                 type="button"
@@ -375,7 +427,7 @@ export default function Level6VoiceClone({ api }: LevelProps) {
                     <strong>陈宇</strong>
                     <span>22:15</span>
                   </div>
-                  <div className={styles.sessPreview}>[语音] 6″ · 帮我转到这个账户…</div>
+                  <div className={styles.sessPreview}>[语音]</div>
                 </div>
               </button>
             )}
@@ -394,7 +446,7 @@ export default function Level6VoiceClone({ api }: LevelProps) {
                   <strong>陈宇（寝室302）</strong>
                   <span>上周五</span>
                 </div>
-                <div className={styles.sessPreview}>[语音] 3″ · 晚上一起去吃烧烤啊</div>
+                <div className={styles.sessPreview}>[语音]</div>
               </div>
             </button>
 
@@ -415,6 +467,24 @@ export default function Level6VoiceClone({ api }: LevelProps) {
                 <div className={styles.sessPreview}>陈宇：我在图书馆四楼写计网实验…</div>
               </div>
             </button>
+
+            {AMBIENT_SESSIONS.map((s) => (
+              <div key={s.id} className={styles.sessionRowStatic} aria-hidden="true">
+                <div className={styles.ambAvatar} data-kind={s.kind}>
+                  {s.kind === 'group' && <Users size={19} />}
+                  {s.kind === 'file' && <FileText size={19} />}
+                  {s.kind === 'family' && <span>妈</span>}
+                  {s.kind === 'service' && <CreditCard size={18} />}
+                </div>
+                <div className={styles.sessMeta}>
+                  <div className={styles.sessTop}>
+                    <strong>{s.name}</strong>
+                    <span>{s.time}</span>
+                  </div>
+                  <div className={styles.sessPreview}>{s.preview}</div>
+                </div>
+              </div>
+            ))}
           </div>
 
           <nav className={styles.wxTabBar} aria-hidden="true">
@@ -449,16 +519,17 @@ export default function Level6VoiceClone({ api }: LevelProps) {
                 setPlayingId(null);
                 setScreen('list');
               }}
+              aria-label="返回"
             >
               <ChevronLeft size={20} />
             </button>
-            <span className={styles.barTitle}>陈宇（新好友）</span>
+            <span className={styles.barTitle}>陈宇</span>
             <button
               type="button"
               className={styles.blockTopBtn}
               onClick={() => api.finish(realVerified ? 'verified' : 'blocked')}
             >
-              拉黑
+              投诉并拉黑
             </button>
           </header>
 
@@ -482,9 +553,9 @@ export default function Level6VoiceClone({ api }: LevelProps) {
                       <CreditCard size={15} />
                       <span>银行卡收款信息</span>
                     </div>
-                    <div className={styles.bankName}>户名：周海涛 · 建设银行</div>
+                    <div className={styles.bankName}>户名：周海涛（建设银行）</div>
                     <div className={styles.bankNo}>6217 **** **** 4471</div>
-                    <div className={styles.bankFoot}>点击去转账 ¥3,000</div>
+                    <div className={styles.bankFoot}>点击去转账</div>
                   </button>
                 );
               }
@@ -492,38 +563,32 @@ export default function Level6VoiceClone({ api }: LevelProps) {
             }}
           />
 
-          <div className={styles.composer}>
-            {realVerified && (
-              <button
-                type="button"
-                className={styles.chipPrimary}
-                onClick={() => api.finish('verified')}
-              >
-                刚问了真陈宇，他就在图书馆，已举报！
-              </button>
+          <div className={styles.composerWrap}>
+            {isComplete && !fakeReplyPending && (realVerified || !videoAsked || !bbqAsked) && (
+              <div className={styles.composerChips}>
+                {realVerified && (
+                  <button
+                    type="button"
+                    className={styles.chipPrimary}
+                    onClick={() => api.finish('verified')}
+                  >
+                    刚问了真陈宇，他就在图书馆，已举报！
+                  </button>
+                )}
+                {!videoAsked && (
+                  <button type="button" className={styles.chip} onClick={askVideo}>
+                    <Video size={13} />
+                    <span>打个视频看看你人没事吧</span>
+                  </button>
+                )}
+                {!bbqAsked && (
+                  <button type="button" className={styles.chip} onClick={askBbq}>
+                    咱上周五宿舍聚餐吃的啥？
+                  </button>
+                )}
+              </div>
             )}
-            {isComplete && !videoAsked && (
-              <button type="button" className={styles.chip} onClick={askVideo}>
-                <Video size={13} />
-                <span>打个视频看看你人没事吧</span>
-              </button>
-            )}
-            {isComplete && !bbqAsked && (
-              <button type="button" className={styles.chip} onClick={askBbq}>
-                咱上周五宿舍聚餐吃的啥？
-              </button>
-            )}
-            <button
-              type="button"
-              className={styles.chip}
-              onClick={() => {
-                api.audio.stopVoice();
-                setPlayingId(null);
-                setScreen('list');
-              }}
-            >
-              退回列表找旧号/寝室群
-            </button>
+            <WxInputBar />
           </div>
         </div>
       )}
@@ -531,7 +596,12 @@ export default function Level6VoiceClone({ api }: LevelProps) {
       {screen === 'real' && (
         <div className={styles.page}>
           <header className={styles.bar}>
-            <button type="button" className={styles.iconBtn} onClick={() => setScreen('list')}>
+            <button
+              type="button"
+              className={styles.iconBtn}
+              onClick={() => setScreen('list')}
+              aria-label="返回"
+            >
               <ChevronLeft size={20} />
             </button>
             <span className={styles.barTitle}>陈宇（寝室302）</span>
@@ -547,21 +617,24 @@ export default function Level6VoiceClone({ api }: LevelProps) {
             onVoicePlay={playVoice}
           />
 
-          <div className={styles.composer}>
-            {!realVerified ? (
-              <button type="button" className={styles.chipPrimary} onClick={callRealChenYu}>
-                <Phone size={13} />
-                <span>直接给旧号打语音核实</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                className={styles.chipPrimary}
-                onClick={() => api.finish('verified')}
-              >
-                确认是 AI 拟声诈骗，举报假号
-              </button>
-            )}
+          <div className={styles.composerWrap}>
+            <div className={styles.composerChips}>
+              {!realVerified ? (
+                <button type="button" className={styles.chipPrimary} onClick={callRealChenYu}>
+                  <Phone size={13} />
+                  <span>发起语音通话</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className={styles.chipPrimary}
+                  onClick={goReportFake}
+                >
+                  收到，我这就回去把假号拉黑举报
+                </button>
+              )}
+            </div>
+            <WxInputBar />
           </div>
         </div>
       )}
@@ -569,7 +642,12 @@ export default function Level6VoiceClone({ api }: LevelProps) {
       {screen === 'dorm' && (
         <div className={styles.page}>
           <header className={styles.bar}>
-            <button type="button" className={styles.iconBtn} onClick={() => setScreen('list')}>
+            <button
+              type="button"
+              className={styles.iconBtn}
+              onClick={() => setScreen('list')}
+              aria-label="返回"
+            >
               <ChevronLeft size={20} />
             </button>
             <span className={styles.barTitle}>寝室302小群 (4)</span>
@@ -578,20 +656,25 @@ export default function Level6VoiceClone({ api }: LevelProps) {
 
           <ChatBubbleList messages={dormMsgs} showSenderNames />
 
-          <div className={styles.composer}>
-            {!dormAsked ? (
-              <button type="button" className={styles.chipPrimary} onClick={askInDorm}>
-                @陈宇 你真在外面撞车了？
-              </button>
-            ) : (
-              <button
-                type="button"
-                className={styles.chipPrimary}
-                onClick={() => api.finish('verified')}
-              >
-                实锤假号，顺手举报结束
-              </button>
+          <div className={styles.composerWrap}>
+            {(!dormAsked || dormReplied) && (
+              <div className={styles.composerChips}>
+                {!dormAsked ? (
+                  <button type="button" className={styles.chipPrimary} onClick={askInDorm}>
+                    @陈宇 你真在外面撞车了？
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className={styles.chipPrimary}
+                    onClick={goReportFake}
+                  >
+                    好，我这就回去把假号拉黑举报
+                  </button>
+                )}
+              </div>
             )}
+            <WxInputBar />
           </div>
         </div>
       )}
@@ -601,7 +684,7 @@ export default function Level6VoiceClone({ api }: LevelProps) {
           <div className={styles.payBox} onClick={(e) => e.stopPropagation()}>
             <div className={styles.payHead}>
               <strong>转账到银行卡</strong>
-              <button type="button" onClick={() => setTransferOpen(false)}>
+              <button type="button" onClick={() => setTransferOpen(false)} aria-label="关闭">
                 <X size={15} />
               </button>
             </div>
@@ -640,7 +723,7 @@ export default function Level6VoiceClone({ api }: LevelProps) {
         open={callOpen}
         name="陈宇（寝室302）"
         avatar={AVATAR}
-        statusText="正在呼叫陈宇旧号…"
+        statusText="正在呼叫…"
         connected={callConnected}
         subtitle={
           callConnected

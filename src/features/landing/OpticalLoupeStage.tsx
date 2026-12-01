@@ -57,7 +57,7 @@ export function OpticalLoupeStage() {
         const rx = currentRef.current.x.toFixed(1).padStart(4, '0');
         const ry = currentRef.current.y.toFixed(1).padStart(4, '0');
         const dia = Math.round(currentRef.current.r * 2);
-        readRef.current.textContent = `X ${rx} · Y ${ry} · Ø ${dia}`;
+        readRef.current.textContent = `X ${rx}  Y ${ry}  Ø ${dia}`;
       }
 
       raf = window.requestAnimationFrame(loop);
@@ -111,77 +111,83 @@ export function OpticalLoupeStage() {
   const renderArtifacts = (xray: boolean) => (
     <div className={styles.grid} data-xray={xray ? 'true' : 'false'}>
       <div className={`${styles.card} ${styles.cardNotice}`}>
-        <div className={styles.cardTop}>
-          <span className={styles.cardCode}>01 · 班级群</span>
-          <span className={styles.cardTime}>21:06</span>
-        </div>
         {!xray ? (
           <div className={styles.noticeBody}>
-            <div className={styles.noticeHeader}>补交实验教材费</div>
+            <div className={styles.noticeHeader}>
+              <span>补交实验教材费</span>
+              <span className={styles.inlineMeta}>21:06</span>
+            </div>
             <div className={styles.noticeRow}>
               <div className={styles.qrBox}>
                 <QrCode size={28} strokeWidth={1.6} />
               </div>
-              <div>
+              <div className={styles.noticeMetaCol}>
                 <div className={styles.noticeAmount}>¥ 268.00</div>
-                <div className={styles.noticeSub}>王老师 · 今晚 22:00 前</div>
+                <div className={styles.noticeSub}>王老师 今晚 22:00 前</div>
               </div>
             </div>
           </div>
         ) : (
           <div className={styles.xrayBody}>
-            <div className={styles.xrayStamp}>冒充重名</div>
-            <div className={styles.xrayLine}>群内两个「王老师」</div>
+            <div className={styles.xrayHead}>
+              <span className={styles.xrayStamp}>冒充重名</span>
+              <span className={styles.inlineMeta}>21:06</span>
+            </div>
+            <div className={styles.xrayLine}>群内两个“王老师”</div>
             <div className={styles.xrayMono}>收款：*辉（个人）</div>
           </div>
         )}
       </div>
 
       <div className={`${styles.card} ${styles.cardSilverfox}`}>
-        <div className={styles.cardTop}>
-          <span className={styles.cardCode}>02 · 安装包</span>
-          <span className={styles.cardTime}>128.4 MB</span>
-        </div>
         {!xray ? (
           <div className={styles.fileBody}>
             <div className={styles.fileRow}>
-              <ShieldCheck size={16} className={styles.okIcon} />
-              <span className={styles.fileName}>Lingxi_Desktop.msi</span>
+              <div className={styles.fileTitleGroup}>
+                <ShieldCheck size={16} className={styles.okIcon} />
+                <span className={styles.fileName}>Lingxi_Desktop.msi</span>
+              </div>
+              <span className={styles.inlineMeta}>128.4 MB</span>
             </div>
             <div className={styles.fileMeta}>HTTPS 安全连接</div>
             <div className={styles.fileNote}>Windows 64-bit 官方版</div>
           </div>
         ) : (
           <div className={styles.xrayBody}>
-            <div className={styles.xrayRow}>
-              <FileCode2 size={14} />
-              <span>1:1 仿冒 · 银狐木马</span>
+            <div className={styles.xrayHead}>
+              <div className={styles.xrayRow}>
+                <FileCode2 size={14} />
+                <span>1:1 仿冒官网</span>
+              </div>
+              <span className={styles.xrayStamp}>银狐木马</span>
             </div>
             <div className={styles.xrayMono}>cdn-lingxi-nw.hl.cn</div>
-            <div className={styles.xrayMono}>ipc_core.dll · 空闲劫持</div>
+            <div className={styles.xrayMono}>ipc_core.dll 空闲劫持</div>
           </div>
         )}
       </div>
 
       <div className={`${styles.card} ${styles.cardHost}`}>
-        <div className={styles.cardTop}>
-          <span className={styles.cardCode}>04 · 算力主机</span>
-          <span className={styles.liveBadge}>LIVE</span>
-        </div>
         {!xray ? (
           <div className={styles.hostBody}>
-            <div className={styles.hostLabel}>今日 Token 收益</div>
+            <div className={styles.hostHead}>
+              <span className={styles.hostLabel}>今日 Token 收益</span>
+              <span className={styles.liveBadge}>LIVE</span>
+            </div>
             <div className={styles.hostNum}>
               <span>¥ {ticker.toFixed(2)}</span>
               <TrendingUp size={16} />
             </div>
-            <div className={styles.hostSub}>插电回本 · ¥2,780</div>
+            <div className={styles.hostSub}>¥2,780 插电回本</div>
           </div>
         ) : (
           <div className={styles.xrayBody}>
-            <div className={styles.xrayStamp}>前端写死</div>
-            <div className={styles.xrayMono}>setInterval(y += 0.03)</div>
-            <div className={styles.xrayLine}>2014 旧 i5 + 暗装远控</div>
+            <div className={styles.xrayHead}>
+              <span className={styles.xrayStamp}>虚假收益</span>
+              <span className={styles.liveBadge}>LIVE</span>
+            </div>
+            <div className={styles.xrayMono}>首月限提 ¥120，续提 ¥6,980</div>
+            <div className={styles.xrayLine}>白牌旧办公机，拆封不退换</div>
           </div>
         )}
       </div>
@@ -200,22 +206,29 @@ export function OpticalLoupeStage() {
           )}
         </div>
         <div className={styles.callInfo}>
-          <div className={styles.cardTop}>
-            <span className={styles.cardCode}>07 · 视频来电</span>
-            <Video size={13} />
-          </div>
           {!xray ? (
             <>
-              <div className={styles.callName}>爸爸 · 00:12</div>
+              <div className={styles.callHead}>
+                <span className={styles.callName}>爸爸</span>
+                <Video size={13} className={styles.callIcon} />
+              </div>
               <div className={styles.callSub}>“先转住院押金”</div>
+              <div className={styles.callFoot}>
+                <i className={styles.callLiveDot} aria-hidden="true" />
+                <span>视频通话 00:12</span>
+              </div>
             </>
           ) : (
             <div className={styles.xrayBody}>
-              <div className={styles.xrayRow}>
-                <ShieldAlert size={14} />
-                <span>AI 实时换脸</span>
+              <div className={styles.xrayHead}>
+                <div className={styles.xrayRow}>
+                  <ShieldAlert size={14} />
+                  <span>AI 实时换脸</span>
+                </div>
+                <Video size={13} className={styles.callIcon} />
               </div>
-              <div className={styles.xrayMono}>侧脸撕裂 · 原号回拨</div>
+              <div className={styles.xrayLine}>面部轮廓边缘异常</div>
+              <div className={styles.xrayMono}>侧脸撕裂</div>
             </div>
           )}
         </div>
@@ -241,7 +254,7 @@ export function OpticalLoupeStage() {
       <div className={styles.gridLines} aria-hidden="true" />
       <div className={styles.telemetry} aria-hidden="true">
         <span className={styles.teleDot} />
-        <span ref={readRef}>X 52.0 · Y 46.0 · Ø 216</span>
+        <span ref={readRef}>X 52.0  Y 46.0  Ø 216</span>
         <span className={styles.teleHint}>按住扩镜</span>
       </div>
       <div className={styles.layerBase}>{renderArtifacts(false)}</div>

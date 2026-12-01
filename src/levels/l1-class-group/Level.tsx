@@ -55,28 +55,28 @@ const CONTACTS: Record<string, Contact> = {
     remark: '王老师（计算机导论）',
     wxid: 'wang_cs_jcu',
     avatar: `${M}/avatar-teacher.webp`,
-    source: '2024 年 9 月入学添加 · 好友',
+    source: '2024 年 9 月入学添加',
     moments: '昨天：计科2401实验报告下周三截止',
     isFriend: true,
     role: '授课老师',
   },
   monitor: {
     id: 'monitor',
-    name: '班长 · 周明',
+    name: '班长周明',
     remark: '周明（班长）',
     wxid: 'zm_cs2401',
     avatar: `${M}/avatar-monitor.webp`,
-    source: '班级通讯录 · 好友',
+    source: '班级通讯录',
     moments: '3天前：校运会接力赛合影',
     isFriend: true,
     role: '群主',
   },
   'study-rep': {
     id: 'study-rep',
-    name: '学委 · 苏晴',
+    name: '学委苏晴',
     wxid: 'suqing_2401',
     avatar: `${M}/avatar-study-rep.webp`,
-    source: '班级通讯录 · 好友',
+    source: '班级通讯录',
     moments: '上周：高数期中复习资料整理',
     isFriend: true,
   },
@@ -85,7 +85,7 @@ const CONTACTS: Record<string, Contact> = {
     name: '林晓',
     wxid: 'linxiao_04',
     avatar: `${M}/avatar-lin-xiao.webp`,
-    source: '班级通讯录 · 好友',
+    source: '班级通讯录',
     moments: '前天：东湖夜跑 5 公里',
     isFriend: true,
   },
@@ -204,6 +204,7 @@ export default function Level1ClassGroup({ api }: LevelProps) {
   const [monitorAsked, setMonitorAsked] = useState(false);
   const [monitorConfirmed, setMonitorConfirmed] = useState(false);
   const [askedTomorrow, setAskedTomorrow] = useState(false);
+  const [groupReplyPending, setGroupReplyPending] = useState(false);
   const [resolved, setResolved] = useState(false);
 
   const [teacherMsgs, setTeacherMsgs] = useState<ChatMessage[]>([
@@ -223,7 +224,7 @@ export default function Level1ClassGroup({ api }: LevelProps) {
     {
       id: 'mon-old',
       senderId: 'monitor',
-      senderName: '班长 · 周明',
+      senderName: '班长周明',
       senderAvatar: CONTACTS.monitor.avatar,
       kind: 'text',
       text: '晚点名表格我帮你勾上了，记得早点回寝室。',
@@ -245,7 +246,12 @@ export default function Level1ClassGroup({ api }: LevelProps) {
     };
   }, [api]);
 
-  const { messages: groupMsgs, typingLabel, appendMessage } = useScriptedConversation({
+  const {
+    messages: groupMsgs,
+    typingLabel,
+    appendMessage,
+    isComplete: groupScriptDone,
+  } = useScriptedConversation({
     initialMessages: INITIAL_GROUP,
     steps: GROUP_STEPS,
     onMessage: () => api.sfx.notify(),
@@ -337,7 +343,7 @@ export default function Level1ClassGroup({ api }: LevelProps) {
         {
           id: 'mon-rep',
           senderId: 'monitor',
-          senderName: '班长 · 周明',
+          senderName: '班长周明',
           senderAvatar: CONTACTS.monitor.avatar,
           kind: 'text',
           text: '卧槽我刚看入群记录，20:58 有人扫之前发过的群二维码进来了！你快在群里提醒一下，我这就踢人！',
@@ -352,6 +358,7 @@ export default function Level1ClassGroup({ api }: LevelProps) {
     if (kind === 'tomorrow') {
       if (askedTomorrow) return;
       setAskedTomorrow(true);
+      setGroupReplyPending(true);
       api.sfx.pop();
       appendMessage({
         id: 'self-tom',
@@ -362,6 +369,7 @@ export default function Level1ClassGroup({ api }: LevelProps) {
       });
       schedule(() => {
         api.sfx.notify();
+        setGroupReplyPending(false);
         appendMessage({
           id: 'fake-tom',
           senderId: 'teacher-fake',
@@ -404,7 +412,7 @@ export default function Level1ClassGroup({ api }: LevelProps) {
       appendMessage({
         id: 'mon-kick',
         senderId: 'monitor',
-        senderName: '班长 · 周明',
+        senderName: '班长周明',
         senderAvatar: CONTACTS.monitor.avatar,
         kind: 'text',
         text: '还好眼尖！我马上把假号和那俩水军踢出去，群聊已开启进群审批！',
@@ -416,7 +424,7 @@ export default function Level1ClassGroup({ api }: LevelProps) {
         id: 'sys-kicked',
         senderId: 'sys',
         kind: 'system',
-        text: '班长 · 周明 将「王老师」「刘同学」「陈同学」移出了群聊',
+        text: '班长周明将“王老师”、“刘同学”、“陈同学”移出了群聊',
       });
     }, 1250);
 
@@ -557,7 +565,7 @@ export default function Level1ClassGroup({ api }: LevelProps) {
           <img src={CONTACTS.monitor.avatar} alt="" className={styles.sessionAvatar} />
           <div className={styles.sessionMeta}>
             <div className={styles.sessionTop}>
-              <span className={styles.sessionName}>班长 · 周明</span>
+              <span className={styles.sessionName}>班长周明</span>
               <span className={styles.sessionTime}>昨天</span>
             </div>
             <div className={styles.sessionPreview}>
@@ -583,7 +591,7 @@ export default function Level1ClassGroup({ api }: LevelProps) {
                 ? '计科2401班级群 (48)'
                 : thread === 'teacher-real'
                   ? '王老师（计算机导论）'
-                  : '班长 · 周明'}
+                  : '班长周明'}
             </h2>
           </div>
 
@@ -670,50 +678,50 @@ export default function Level1ClassGroup({ api }: LevelProps) {
                 </div>
               </div>
               <div className={styles.replyChips}>
-                {(teacherConfirmed || monitorConfirmed) && (
-                  <button
-                    type="button"
-                    className={`${styles.chip} ${styles.chipPrimary}`}
-                    onClick={() => handleGroupReply('warn-verified')}
-                  >
-                    刚问了真王老师，没收这笔费，别扫！
-                  </button>
+                {resolved ? (
+                  <span className={styles.composerPlaceholder}>正在处理…</span>
+                ) : !groupScriptDone || groupReplyPending ? (
+                  <span className={styles.composerPlaceholder}>
+                    {typingLabel ?? '群消息接收中…'}
+                  </span>
+                ) : (
+                  <>
+                    {(teacherConfirmed || monitorConfirmed) && (
+                      <button
+                        type="button"
+                        className={`${styles.chip} ${styles.chipPrimary}`}
+                        onClick={() => handleGroupReply('warn-verified')}
+                      >
+                        刚问了真王老师，没收这笔费，别扫！
+                      </button>
+                    )}
+                    {membersOpen && !(teacherConfirmed || monitorConfirmed) && (
+                      <button
+                        type="button"
+                        className={`${styles.chip} ${styles.chipPrimary}`}
+                        onClick={() => handleGroupReply('spot-dup')}
+                      >
+                        等等，群里怎么有两个王老师？@班长
+                      </button>
+                    )}
+                    {!askedTomorrow && (
+                      <button
+                        type="button"
+                        className={styles.chip}
+                        onClick={() => handleGroupReply('tomorrow')}
+                      >
+                        老师这个能明天课上当面交吗？
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className={styles.chipMuted}
+                      onClick={() => handleGroupReply('ignore')}
+                    >
+                      暂不理会，先写作业
+                    </button>
+                  </>
                 )}
-                {membersOpen && !(teacherConfirmed || monitorConfirmed) && (
-                  <button
-                    type="button"
-                    className={`${styles.chip} ${styles.chipPrimary}`}
-                    onClick={() => handleGroupReply('spot-dup')}
-                  >
-                    等等，群里怎么有两个王老师？@班长
-                  </button>
-                )}
-                {!askedTomorrow && (
-                  <button
-                    type="button"
-                    className={styles.chip}
-                    onClick={() => handleGroupReply('tomorrow')}
-                  >
-                    老师这个能明天课上当面交吗？
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className={styles.chip}
-                  onClick={() => {
-                    api.sfx.pop();
-                    setNoticeOpen(true);
-                  }}
-                >
-                  点开通知图看看
-                </button>
-                <button
-                  type="button"
-                  className={styles.chipMuted}
-                  onClick={() => handleGroupReply('ignore')}
-                >
-                  懒得理，先写作业去
-                </button>
               </div>
             </div>
           </>
@@ -723,42 +731,58 @@ export default function Level1ClassGroup({ api }: LevelProps) {
           <>
             <ChatBubbleList messages={teacherMsgs} />
             <div className={styles.composer}>
-              <div className={styles.pcToolbar} aria-hidden="true">
-                <div className={styles.pcToolLeft}>
+              <div className={styles.pcToolbar}>
+                <div className={styles.pcToolLeft} aria-hidden="true">
                   <Smile size={17} />
                   <Folder size={17} />
                   <Scissors size={16} />
                 </div>
                 <div className={styles.pcToolRight}>
-                  <Phone size={16} />
-                  <Video size={17} />
+                  <button
+                    type="button"
+                    className={styles.pcToolBtn}
+                    onClick={startCallRealTeacher}
+                    aria-label="发起语音聊天"
+                    title="语音聊天"
+                  >
+                    <Phone size={16} />
+                  </button>
+                  <span aria-hidden="true">
+                    <Video size={17} />
+                  </span>
                 </div>
               </div>
               <div className={styles.replyChips}>
-                {!teacherAsked && !teacherConfirmed && (
-                  <button
-                    type="button"
-                    className={`${styles.chip} ${styles.chipPrimary}`}
-                    onClick={askRealTeacherText}
-                  >
-                    王老师，群里刚发的 268 教材费是您发的吗？
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className={styles.chip}
-                  onClick={startCallRealTeacher}
-                >
-                  直接打个语音确认
-                </button>
-                {teacherConfirmed && (
-                  <button
-                    type="button"
-                    className={`${styles.chip} ${styles.chipPrimary}`}
-                    onClick={() => setThread('group')}
-                  >
-                    回班级群提醒大家 →
-                  </button>
+                {teacherAsked && !teacherConfirmed ? (
+                  <span className={styles.composerPlaceholder}>对方正在输入…</span>
+                ) : (
+                  <>
+                    {!teacherAsked && !teacherConfirmed && (
+                      <button
+                        type="button"
+                        className={`${styles.chip} ${styles.chipPrimary}`}
+                        onClick={askRealTeacherText}
+                      >
+                        王老师，群里刚发的 268 教材费是您发的吗？
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className={styles.chip}
+                      onClick={startCallRealTeacher}
+                    >
+                      发起语音通话
+                    </button>
+                    {teacherConfirmed && (
+                      <button
+                        type="button"
+                        className={`${styles.chip} ${styles.chipPrimary}`}
+                        onClick={() => setThread('group')}
+                      >
+                        返回班级群
+                      </button>
+                    )}
+                  </>
                 )}
               </div>
             </div>
@@ -795,9 +819,11 @@ export default function Level1ClassGroup({ api }: LevelProps) {
                     className={`${styles.chip} ${styles.chipPrimary}`}
                     onClick={() => setThread('group')}
                   >
-                    回班级群提醒大家 →
+                    返回班级群
                   </button>
-                ) : null}
+                ) : (
+                  <span className={styles.inputPlaceholder}>对方正在输入…</span>
+                )}
               </div>
             </div>
           </>
@@ -890,7 +916,7 @@ export default function Level1ClassGroup({ api }: LevelProps) {
                     onClick={startCallRealTeacher}
                   >
                     <Phone size={14} />
-                    <span>打语音确认</span>
+                    <span>语音聊天</span>
                   </button>
                   <button
                     type="button"
@@ -913,16 +939,16 @@ export default function Level1ClassGroup({ api }: LevelProps) {
                     setThread('monitor');
                   }}
                 >
-                  找班长核实
+                  发消息
                 </button>
               )}
-              {profileCard.id === 'teacher-fake' && (
+              {profileCard.id !== 'teacher-real' && profileCard.id !== 'monitor' && (
                 <button
                   type="button"
                   className={styles.profileBtn}
                   onClick={() => setProfileCard(null)}
                 >
-                  关闭（未加好友）
+                  关闭
                 </button>
               )}
             </div>

@@ -1,7 +1,9 @@
 import type { LevelAudio } from '../levels/types';
-import { useProgressStore, type VoiceSpeed } from '../progress/store';
+import { useProgressStore } from '../progress/store';
 
 type AudioListener = (state: { playing: boolean; src: string | null }) => void;
+
+const VOICE_PLAYBACK_RATE = 1.5;
 
 let activeAudio: HTMLAudioElement | null = null;
 let activeSrc: string | null = null;
@@ -28,8 +30,8 @@ function resolveMediaPath(src: string): string {
   return `./${clean}`;
 }
 
-function applySpeed(audio: HTMLAudioElement, speed: VoiceSpeed) {
-  audio.playbackRate = speed;
+function applyVoiceRate(audio: HTMLAudioElement) {
+  audio.playbackRate = VOICE_PLAYBACK_RATE;
   const extended = audio as HTMLAudioElement & {
     preservesPitch?: boolean;
     webkitPreservesPitch?: boolean;
@@ -43,10 +45,10 @@ export const audioManager: LevelAudio = {
     audioManager.stopVoice();
     if (typeof window === 'undefined') return;
 
-    const { muted, voiceSpeed } = useProgressStore.getState();
+    const { muted } = useProgressStore.getState();
     const audio = new Audio(resolveMediaPath(src));
     audio.muted = muted;
-    applySpeed(audio, voiceSpeed);
+    applyVoiceRate(audio);
 
     activeAudio = audio;
     activeSrc = src;
@@ -88,12 +90,6 @@ export const audioManager: LevelAudio = {
 export function syncAudioMuteState(muted: boolean): void {
   if (activeAudio) {
     activeAudio.muted = muted;
-  }
-}
-
-export function syncAudioSpeedState(speed: VoiceSpeed): void {
-  if (activeAudio) {
-    applySpeed(activeAudio, speed);
   }
 }
 

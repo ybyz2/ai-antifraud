@@ -19,29 +19,14 @@
   --line-3: rgba(239, 234, 225, 0.32);
 
   /* ── Signal colours ──────────────────────────────────── */
-  --signal: #ff5233; /* 真相 / 危险 — 与粒子字标的朱红呼应 */
+  --signal: #ff5233;
   --signal-soft: rgba(255, 82, 51, 0.14);
-  --gold: #d8b986; /* 取自字标渐变尾色 */
+  --gold: #d8b986;
   --gold-soft: rgba(216, 185, 134, 0.14);
   --safe: #7fe0b0;
   --safe-soft: rgba(127, 224, 176, 0.13);
   --warn: #f3b75e;
   --warn-soft: rgba(243, 183, 94, 0.13);
-
-  /* legacy aliases (kept so any remaining module stays coherent) */
-  --paper: var(--bg);
-  --paper-2: var(--bg-1);
-  --paper-3: var(--bg-2);
-  --surface: var(--bg-1);
-  --line-strong: var(--line-2);
-  --brass: var(--gold);
-  --brass-soft: var(--gold-soft);
-  --seal: var(--signal);
-  --seal-soft: var(--signal-soft);
-  --jade: var(--safe);
-  --jade-soft: var(--safe-soft);
-  --amber: var(--warn);
-  --amber-soft: var(--warn-soft);
 
   /* ── Type ────────────────────────────────────────────── */
   --font-display: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'STSong', Georgia, serif;

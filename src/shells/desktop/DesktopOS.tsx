@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { BatteryFull, Minus, Shield, ShieldAlert, Square, Volume2, Wifi, X } from 'lucide-react';
+import { BatteryFull, Minus, Square, Volume2, Wifi, X } from 'lucide-react';
 import styles from './DesktopOS.module.css';
 
 export interface DesktopShortcut {
@@ -37,8 +37,6 @@ export interface DesktopNotification {
 interface DesktopOSProps {
   wallpaper?: string;
   clock?: string;
-  defenderProtected?: boolean;
-  onClickDefender?: () => void;
   shortcuts: DesktopShortcut[];
   windows: DesktopWindowConfig[];
   activeWindowId: string | null;
@@ -46,15 +44,12 @@ interface DesktopOSProps {
   notifications?: DesktopNotification[];
   screenShareBorder?: boolean;
   screenShareBar?: ReactNode;
-  bottomRightSlot?: ReactNode;
   overlay?: ReactNode;
 }
 
 export function DesktopOS({
   wallpaper,
   clock = '21:28',
-  defenderProtected = true,
-  onClickDefender,
   shortcuts,
   windows,
   activeWindowId,
@@ -62,7 +57,6 @@ export function DesktopOS({
   notifications = [],
   screenShareBorder = false,
   screenShareBar,
-  bottomRightSlot,
   overlay,
 }: DesktopOSProps) {
   const openWindows = windows.filter((w) => w.open);
@@ -79,7 +73,6 @@ export function DesktopOS({
     >
       {screenShareBar && <div className={styles.shareBar}>{screenShareBar}</div>}
 
-      {/* Desktop Shortcuts */}
       <div className={styles.shortcutRail}>
         {shortcuts.map((sc) => (
           <button
@@ -97,7 +90,6 @@ export function DesktopOS({
         ))}
       </div>
 
-      {/* Windows Layer */}
       <div className={styles.windowLayer}>
         {openWindows.map((win, idx) => {
           const isActive = win.id === activeWindowId;
@@ -157,7 +149,6 @@ export function DesktopOS({
         })}
       </div>
 
-      {/* System Notifications */}
       {notifications.length > 0 && (
         <div className={styles.toastStack} aria-live="polite">
           {notifications.map((n) => (
@@ -191,9 +182,6 @@ export function DesktopOS({
         </div>
       )}
 
-      {bottomRightSlot && <div className={styles.bottomRightSlot}>{bottomRightSlot}</div>}
-
-      {/* Authentic Windows 11 Frosted Taskbar */}
       <footer className={styles.taskbar}>
         <div className={styles.taskbarLeft} aria-hidden="true" />
         <div className={styles.taskbarApps}>
@@ -222,21 +210,6 @@ export function DesktopOS({
         </div>
 
         <div className={styles.taskbarTray}>
-          {onClickDefender && (
-            <button
-              type="button"
-              className={styles.defenderTrayBtn}
-              data-protected={defenderProtected ? 'true' : 'false'}
-              onClick={onClickDefender}
-              title={
-                defenderProtected
-                  ? 'Windows 安全中心 · 实时保护已开启'
-                  : 'Windows 安全中心 · 实时保护已关闭！'
-              }
-            >
-              {defenderProtected ? <Shield size={14} /> : <ShieldAlert size={14} />}
-            </button>
-          )}
           <span className={styles.trayIcons} aria-hidden="true">
             <Wifi size={13} />
             <Volume2 size={13} />

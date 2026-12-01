@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { PhoneOff } from 'lucide-react';
 import styles from './VoiceCallOverlay.module.css';
 
@@ -9,6 +10,19 @@ interface VoiceCallOverlayProps {
   connected: boolean;
   subtitle?: string;
   onHangup: () => void;
+}
+
+function CallTimer() {
+  const [elapsed, setElapsed] = useState(0);
+
+  useEffect(() => {
+    const id = window.setInterval(() => setElapsed((s) => s + 1), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const m = Math.floor(elapsed / 60);
+  const s = elapsed % 60;
+  return <>{`${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`}</>;
 }
 
 export function VoiceCallOverlay({
@@ -33,7 +47,7 @@ export function VoiceCallOverlay({
           )}
         </div>
         <div className={styles.name}>{name}</div>
-        <div className={styles.status}>{connected ? '通话中 · 实时语音' : statusText}</div>
+        <div className={styles.status}>{connected ? <CallTimer /> : statusText}</div>
       </div>
 
       {subtitle && <div className={styles.subtitle}>{subtitle}</div>}
@@ -42,7 +56,7 @@ export function VoiceCallOverlay({
         <button type="button" className={styles.hangupBtn} onClick={onHangup}>
           <PhoneOff size={22} />
         </button>
-        <span className={styles.hangupLabel}>{connected ? '挂断并继续' : '取消'}</span>
+        <span className={styles.hangupLabel}>{connected ? '挂断' : '取消'}</span>
       </div>
     </div>
   );

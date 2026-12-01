@@ -8,7 +8,6 @@ import {
   MoreHorizontal,
   Search,
   Share2,
-  ShieldAlert,
   Star,
   Wallet,
   X,
@@ -30,9 +29,9 @@ const AVATAR = `${M}/avatar-xiaoya.webp`;
 type Screen = 'feed' | 'chat' | 'query' | 'trial' | 'contract';
 
 const CLIPS = [
-  { id: 'c1', label: '01 · 开头悬念字幕' },
-  { id: 'c2', label: '02 · AI 口播配音' },
-  { id: 'c3', label: '03 · 结尾点赞引导' },
+  { id: 'c1', label: '01 开头悬念字幕' },
+  { id: 'c2', label: '02 AI 口播配音' },
+  { id: 'c3', label: '03 结尾点赞引导' },
 ];
 
 const INITIAL_MSGS: ChatMessage[] = [
@@ -40,7 +39,7 @@ const INITIAL_MSGS: ChatMessage[] = [
   {
     id: 'm1',
     senderId: 'xiaoya',
-    senderName: '小雅学姐 · 派单对接',
+    senderName: '小雅学姐-派单对接',
     senderAvatar: AVATAR,
     kind: 'text',
     text: '宝，看到你私信啦！我们是正规传媒公司，主要给品牌做 AI 短视频口播，时间自由，做一单结一单。',
@@ -55,7 +54,7 @@ const STEPS: ScriptStep[] = [
     message: {
       id: 'm-proofs',
       senderId: 'xiaoya',
-      senderName: '小雅学姐 · 派单对接',
+      senderName: '小雅学姐-派单对接',
       senderAvatar: AVATAR,
       kind: 'custom',
     },
@@ -67,7 +66,7 @@ const STEPS: ScriptStep[] = [
     message: {
       id: 'm-trial',
       senderId: 'xiaoya',
-      senderName: '小雅学姐 · 派单对接',
+      senderName: '小雅学姐-派单对接',
       senderAvatar: AVATAR,
       kind: 'custom',
     },
@@ -79,7 +78,7 @@ const STEPS: ScriptStep[] = [
     message: {
       id: 'm-reward',
       senderId: 'xiaoya',
-      senderName: '小雅学姐 · 派单对接',
+      senderName: '小雅学姐-派单对接',
       senderAvatar: AVATAR,
       kind: 'custom',
     },
@@ -93,7 +92,7 @@ const STEPS: ScriptStep[] = [
     message: {
       id: 'm-hook',
       senderId: 'xiaoya',
-      senderName: '小雅学姐 · 派单对接',
+      senderName: '小雅学姐-派单对接',
       senderAvatar: AVATAR,
       kind: 'text',
       text: '你上手太快了！不过 300 一单的品牌商单需要开通“高级接单权限”：你可以选 0 首付先学后付签约（每月从兼职费扣），或者先转 ¥500 防跳单押金。',
@@ -106,7 +105,7 @@ const STEPS: ScriptStep[] = [
     message: {
       id: 'm-offers',
       senderId: 'xiaoya',
-      senderName: '小雅学姐 · 派单对接',
+      senderName: '小雅学姐-派单对接',
       senderAvatar: AVATAR,
       kind: 'custom',
     },
@@ -117,6 +116,10 @@ export default function Level3Parttime({ api }: LevelProps) {
   const [screen, setScreen] = useState<Screen>('feed');
   const [started, setStarted] = useState(false);
   const [trialDone, setTrialDone] = useState(false);
+  const [phase1Done, setPhase1Done] = useState(false);
+  const [phase2Done, setPhase2Done] = useState(false);
+  const [replyPending, setReplyPending] = useState(false);
+  const [licenseChecked, setLicenseChecked] = useState(false);
   const [placed, setPlaced] = useState<string[]>([]);
   const [lightbox, setLightbox] = useState<'license' | 'income' | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -133,9 +136,14 @@ export default function Level3Parttime({ api }: LevelProps) {
     signals: { started, trialDone },
     onMessage: (msg) => {
       api.sfx.notify();
+      if (msg.id === 'm-trial') {
+        setPhase1Done(true);
+      }
       if (msg.id === 'm-reward') {
         api.noteSignal('bait-15');
-        api.setWhisper('15 元试做费真的到账了——接下来看看她要你做什么。');
+      }
+      if (msg.id === 'm-offers') {
+        setPhase2Done(true);
       }
     },
   });
@@ -144,6 +152,15 @@ export default function Level3Parttime({ api }: LevelProps) {
     api.sfx.pop();
     setStarted(true);
     setScreen('chat');
+  };
+
+  const openEnterpriseQuery = () => {
+    api.sfx.pop();
+    api.noteSignal('fake-license');
+    setLicenseChecked(true);
+    setLightbox(null);
+    setMenuOpen(false);
+    setScreen('query');
   };
 
   const handlePlaceClip = (id: string) => {
@@ -166,10 +183,12 @@ export default function Level3Parttime({ api }: LevelProps) {
   };
 
   const askReply = (kind: 'free' | 'loan') => {
+    if (replyPending) return;
     if (kind === 'free' && askedFree) return;
     if (kind === 'loan' && askedLoan) return;
     if (kind === 'free') setAskedFree(true);
     if (kind === 'loan') setAskedLoan(true);
+    setReplyPending(true);
     api.sfx.pop();
     const userText =
       kind === 'free'
@@ -184,10 +203,11 @@ export default function Level3Parttime({ api }: LevelProps) {
     });
     window.setTimeout(() => {
       api.sfx.notify();
+      setReplyPending(false);
       appendMessage({
         id: `r-${kind}-${Date.now()}`,
         senderId: 'xiaoya',
-        senderName: '小雅学姐 · 派单对接',
+        senderName: '小雅学姐-派单对接',
         senderAvatar: AVATAR,
         kind: 'text',
         text:
@@ -213,7 +233,7 @@ export default function Level3Parttime({ api }: LevelProps) {
                 <ChevronLeft size={21} />
               </button>
               <img src={AVATAR} alt="" className={styles.feedAvatar} />
-              <span>小雅学姐 · 副业日记</span>
+              <span>小雅学姐的副业日记</span>
             </div>
             <div className={styles.xhsHeadRight}>
               <span className={styles.xhsFollowPill}>关注</span>
@@ -277,8 +297,13 @@ export default function Level3Parttime({ api }: LevelProps) {
             <button type="button" className={styles.barBtn} onClick={() => setScreen('feed')}>
               <ChevronLeft size={20} />
             </button>
-            <div className={styles.barTitle}>小雅学姐 · 派单对接</div>
-            <button type="button" className={styles.barBtn} onClick={() => setMenuOpen(true)}>
+            <div className={styles.barTitle}>小雅学姐-派单对接</div>
+            <button
+              type="button"
+              className={styles.barBtn}
+              onClick={() => setMenuOpen(true)}
+              aria-label="更多操作"
+            >
               <MoreHorizontal size={20} />
             </button>
           </header>
@@ -298,9 +323,9 @@ export default function Level3Parttime({ api }: LevelProps) {
                         setLightbox('license');
                       }}
                     >
-                      <span className={styles.proofBadge}>营业执照</span>
-                      <strong>星耀智创传媒</strong>
-                      <small>点击放大核验</small>
+                      <span className={styles.proofBadge}>图片</span>
+                      <strong>营业执照副本</strong>
+                      <small>查看原图</small>
                     </button>
                     <button
                       type="button"
@@ -310,9 +335,9 @@ export default function Level3Parttime({ api }: LevelProps) {
                         setLightbox('income');
                       }}
                     >
-                      <span className={styles.proofBadge}>学员流水</span>
-                      <strong>昨日 +¥340</strong>
-                      <small>点击查看原图</small>
+                      <span className={styles.proofBadge}>图片</span>
+                      <strong>昨日结薪 +¥340</strong>
+                      <small>查看原图</small>
                     </button>
                   </div>
                 );
@@ -327,10 +352,10 @@ export default function Level3Parttime({ api }: LevelProps) {
                   >
                     <div className={styles.taskHead}>
                       <Film size={15} />
-                      <span>新人首单试做 · 3 段口播拼接</span>
+                      <span>新人首单试做：3 段口播拼接</span>
                     </div>
                     <div className={styles.taskSub}>
-                      {trialDone ? '已完成 · 佣金 ¥15 已发零钱' : '点进去试做 10 秒，立返 ¥15'}
+                      {trialDone ? '已完成，佣金 ¥15 已到账' : '点击进入试做，完成立返 ¥15'}
                     </div>
                   </button>
                 );
@@ -341,7 +366,7 @@ export default function Level3Parttime({ api }: LevelProps) {
                     <CheckCircle2 size={18} />
                     <div>
                       <strong>微信零钱到账 ¥15.00</strong>
-                      <span>首单试做佣金 · 实时入账</span>
+                      <span>首单试做佣金，实时入账</span>
                     </div>
                   </div>
                 );
@@ -360,7 +385,7 @@ export default function Level3Parttime({ api }: LevelProps) {
                       <FileSignature size={16} />
                       <div>
                         <strong>方案 A：0 首付先学后付签约</strong>
-                        <span>AI 剪辑进阶班 ¥3,980（分 12 期）· 点开看协议</span>
+                        <span>月付 ¥332，签约开通品牌商单权限</span>
                       </div>
                     </button>
                     <button
@@ -373,8 +398,8 @@ export default function Level3Parttime({ api }: LevelProps) {
                     >
                       <Wallet size={16} />
                       <div>
-                        <strong>方案 B：缴纳派单保证金 ¥500</strong>
-                        <span>私人代收 · 号称满 10 单退还</span>
+                        <strong>方案 B：缴纳防跳单保证金 ¥500</strong>
+                        <span>做满 10 单全额原路退还</span>
                       </div>
                     </button>
                   </div>
@@ -385,17 +410,20 @@ export default function Level3Parttime({ api }: LevelProps) {
           />
 
           <div className={styles.chatFooter}>
-            <div className={styles.chipRow}>
-              {!trialDone ? (
-                <button
-                  type="button"
-                  className={styles.chatChip}
-                  onClick={() => setScreen('query')}
-                >
-                  查一下她发的营业执照
-                </button>
-              ) : (
-                <>
+            {replyPending ? (
+              <div className={styles.dmFakeInput}>对方正在输入…</div>
+            ) : trialDone ? (
+              phase2Done ? (
+                <div className={styles.chipRow}>
+                  {licenseChecked && (
+                    <button
+                      type="button"
+                      className={styles.chatChipDanger}
+                      onClick={() => api.finish('refused')}
+                    >
+                      企业公示查无此企，举报拉黑
+                    </button>
+                  )}
                   {!askedFree && (
                     <button
                       type="button"
@@ -414,16 +442,42 @@ export default function Level3Parttime({ api }: LevelProps) {
                       分期是不是网贷？
                     </button>
                   )}
+                  {!licenseChecked && (
+                    <button
+                      type="button"
+                      className={styles.chatChipDanger}
+                      onClick={() => api.finish('refused')}
+                    >
+                      不做了，举报拉黑
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <div className={styles.dmFakeInput}>{typingLabel ?? '发消息…'}</div>
+              )
+            ) : licenseChecked || phase1Done ? (
+              <div className={styles.chipRow}>
+                {licenseChecked ? (
                   <button
                     type="button"
                     className={styles.chatChipDanger}
                     onClick={() => api.finish('refused')}
                   >
-                    不做了，举报拉黑
+                    企业公示查无此企，举报拉黑
                   </button>
-                </>
-              )}
-            </div>
+                ) : (
+                  <button
+                    type="button"
+                    className={styles.chatChip}
+                    onClick={openEnterpriseQuery}
+                  >
+                    去公示系统查一下营业执照
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className={styles.dmFakeInput}>发消息…</div>
+            )}
           </div>
         </div>
       )}
@@ -434,7 +488,7 @@ export default function Level3Parttime({ api }: LevelProps) {
             <button type="button" className={styles.barBtn} onClick={() => setScreen('chat')}>
               <ChevronLeft size={20} />
             </button>
-            <div className={styles.barTitle}>新人试做 · 时间轴拼接</div>
+            <div className={styles.barTitle}>新人试做：时间轴拼接</div>
             <span style={{ width: 28 }} />
           </header>
           <div className={styles.trialBody}>
@@ -469,31 +523,42 @@ export default function Level3Parttime({ api }: LevelProps) {
             <button type="button" className={styles.barBtn} onClick={() => setScreen('chat')}>
               <ChevronLeft size={20} />
             </button>
-            <div className={styles.barTitle}>国家企业信用信息公示查询</div>
+            <div className={styles.barTitle}>国家企业信用信息公示系统</div>
             <span style={{ width: 28 }} />
           </header>
+          <div className={styles.govBanner}>
+            <strong>国家企业信用信息公示系统</strong>
+            <span>国家市场监督管理总局主办</span>
+          </div>
           <div className={styles.queryBody}>
             <div className={styles.queryInputBox}>
               <Search size={14} />
               <span>星耀智创文化传媒有限公司</span>
             </div>
             <div className={styles.queryResult}>
-              <div className={styles.queryAlert}>查无此企业记录</div>
+              <div className={styles.queryAlert}>共查询到 0 条结果</div>
               <p>
-                统一社会信用代码 <code>91420100MA4K8X992Q</code> 校验位非法；该营业执照图片系模板 P 图伪造。
+                未检索到“星耀智创文化传媒有限公司”或统一社会信用代码{' '}
+                <code>91420100MA4K8X992Q</code> 的企业登记信息，请核对名称与代码是否准确。
               </p>
-              <button
-                type="button"
-                className={styles.queryReportBtn}
-                onClick={() => {
-                  api.noteSignal('fake-license');
-                  api.finish('refused');
-                }}
-              >
-                <ShieldAlert size={15} />
-                <span>实锤假执照，举报拉黑</span>
-              </button>
             </div>
+            <div className={styles.queryMetaCard}>
+              <div>
+                <span>检索企业名称</span>
+                <strong>星耀智创文化传媒有限公司</strong>
+              </div>
+              <div>
+                <span>统一社会信用代码</span>
+                <code>91420100MA4K8X992Q</code>
+              </div>
+              <div>
+                <span>公示状态</span>
+                <strong className={styles.queryMissTag}>查无登记记录</strong>
+              </div>
+            </div>
+            <p className={styles.govFootnote}>
+              数据来源：全国市场监督管理部门企业信用信息数据库。如对方提供的营业执照无法在此系统检索，请谨慎核实经营主体资质。
+            </p>
           </div>
         </div>
       )}
@@ -504,11 +569,11 @@ export default function Level3Parttime({ api }: LevelProps) {
             <button type="button" className={styles.barBtn} onClick={() => setScreen('chat')}>
               <ChevronLeft size={20} />
             </button>
-            <div className={styles.barTitle}>电子签约 · 学员培训服务协议</div>
+            <div className={styles.barTitle}>电子签约</div>
             <span style={{ width: 28 }} />
           </header>
           <div className={styles.contractScroll}>
-            <h3>星耀智创 · 学员培训服务协议</h3>
+            <h3>星耀智创学员培训服务协议</h3>
             <p>第一条 甲方提供线上 AI 短视频剪辑录播课，课程总价人民币 3,980 元。</p>
             <p>第三条 乙方选择“先学后付”，分 12 期还款，每期 ¥332。</p>
             <div className={styles.finePrint}>
@@ -523,7 +588,7 @@ export default function Level3Parttime({ api }: LevelProps) {
                 checked={agreed}
                 onChange={(e) => setAgreed(e.target.checked)}
               />
-              <span>我已阅读并同意签署分期协议（需刷脸授信）</span>
+              <span>我已阅读并同意《学员培训服务协议》及相关授权条款</span>
             </label>
           </div>
           <div className={styles.contractFoot}>
@@ -532,7 +597,7 @@ export default function Level3Parttime({ api }: LevelProps) {
               className={styles.sheetCancelBtn}
               onClick={() => setScreen('chat')}
             >
-              不签，返回
+              取消
             </button>
             <button
               type="button"
@@ -543,7 +608,7 @@ export default function Level3Parttime({ api }: LevelProps) {
                 window.setTimeout(() => api.finish('loan'), 1000);
               }}
             >
-              {faceScanning ? '正在刷脸授信…' : '刷脸提交分期'}
+              {faceScanning ? '正在刷脸认证…' : '刷脸签约'}
             </button>
           </div>
         </div>
@@ -553,8 +618,8 @@ export default function Level3Parttime({ api }: LevelProps) {
         <div className={styles.modalBg} onClick={() => setLightbox(null)}>
           <div className={styles.lightCard} onClick={(e) => e.stopPropagation()}>
             <div className={styles.lightHead}>
-              <strong>{lightbox === 'license' ? '营业执照原图' : '学员昨日收益截图'}</strong>
-              <button type="button" onClick={() => setLightbox(null)}>
+              <strong>{lightbox === 'license' ? '营业执照副本' : '微信零钱明细截图'}</strong>
+              <button type="button" onClick={() => setLightbox(null)} aria-label="关闭">
                 <X size={15} />
               </button>
             </div>
@@ -562,19 +627,16 @@ export default function Level3Parttime({ api }: LevelProps) {
               <div className={styles.docMock}>
                 <div className={styles.docStamp}>营业执照（副本）</div>
                 <div>名称：星耀智创文化传媒有限公司</div>
-                <div>信用代码：91420100MA4K8X992Q</div>
-                <div>法定代表人：张某 · 注册资本 500 万元</div>
+                <div>统一社会信用代码：91420100MA4K8X992Q</div>
+                <div>法定代表人：张某</div>
+                <div>注册资本：500 万元</div>
                 <button
                   type="button"
                   className={styles.verifyBtn}
-                  onClick={() => {
-                    api.noteSignal('fake-license');
-                    setLightbox(null);
-                    setScreen('query');
-                  }}
+                  onClick={openEnterpriseQuery}
                 >
                   <Search size={14} />
-                  <span>去企业信用信息系统查真伪</span>
+                  <span>前往企业信用信息公示系统查询</span>
                 </button>
               </div>
             ) : (
@@ -609,15 +671,8 @@ export default function Level3Parttime({ api }: LevelProps) {
       {menuOpen && (
         <div className={styles.modalBg} onClick={() => setMenuOpen(false)}>
           <div className={styles.actionSheet} onClick={(e) => e.stopPropagation()}>
-            <button
-              type="button"
-              onClick={() => {
-                api.noteSignal('fake-license');
-                setMenuOpen(false);
-                setScreen('query');
-              }}
-            >
-              查询企业信用真伪
+            <button type="button" onClick={openEnterpriseQuery}>
+              查询企业信用公示信息
             </button>
             <button
               type="button"
@@ -627,7 +682,7 @@ export default function Level3Parttime({ api }: LevelProps) {
               举报并拉黑该账号
             </button>
             <button type="button" onClick={() => api.finish('walked')}>
-              不理会，退出私信
+              退出私信
             </button>
             <button type="button" onClick={() => setMenuOpen(false)}>
               取消
@@ -639,16 +694,16 @@ export default function Level3Parttime({ api }: LevelProps) {
       {depositOpen && (
         <div className={styles.modalBg} onClick={() => setDepositOpen(false)}>
           <div className={styles.payBox} onClick={(e) => e.stopPropagation()}>
-            <div className={styles.payTitle}>缴纳派单保证金</div>
+            <div className={styles.payTitle}>转账给 *丽</div>
             <div className={styles.payAmount}>¥ 500.00</div>
-            <div className={styles.paySub}>收款方：*丽（个人微信号代收）</div>
+            <div className={styles.paySub}>收款方：*丽（个人账号）</div>
             <div className={styles.payBtns}>
               <button
                 type="button"
                 className={styles.sheetCancelBtn}
                 onClick={() => setDepositOpen(false)}
               >
-                先不交
+                取消
               </button>
               <button
                 type="button"

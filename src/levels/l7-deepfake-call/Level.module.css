@@ -100,76 +100,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-
-.sway {
-  animation: handheldSway 4.8s ease-in-out infinite;
-}
-
-@keyframes handheldSway {
-  0%,
-  100% {
-    transform: scale(1.03) translate(0, 0);
-  }
-  50% {
-    transform: scale(1.05) translate(-3px, 2px);
-  }
-}
-
-.videoBox[data-glitch='true'] .videoFeed {
-  filter: contrast(1.22) saturate(1.35) hue-rotate(-14deg);
-  animation: faceJitter 140ms steps(2) infinite;
-}
-
-@keyframes faceJitter {
-  0% {
-    transform: scale(1.04) translate(4px, -2px);
-  }
-  50% {
-    transform: scale(1.04) translate(-5px, 2px);
-  }
-  100% {
-    transform: scale(1.04) translate(2px, 1px);
-  }
-}
-
-.glitchFx {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.tearA,
-.tearB {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 18px;
-  background: linear-gradient(90deg, rgba(255, 0, 80, 0.45), rgba(0, 255, 220, 0.35));
-  mix-blend-mode: screen;
-}
-
-.tearA {
-  top: 34%;
-  transform: translateX(8px);
-}
-
-.tearB {
-  top: 46%;
-  transform: translateX(-10px);
-}
-
-.glitchTag {
-  position: absolute;
-  top: 54%;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 4px 10px;
-  border-radius: 5px;
-  background: rgba(217, 56, 30, 0.9);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  white-space: nowrap;
+  display: block;
 }
 
 .activeTop {
@@ -207,6 +138,7 @@
   font-size: 13px;
   line-height: 1.5;
   text-align: center;
+  text-wrap: pretty;
 }
 
 .testChips {
@@ -318,6 +250,7 @@
   border-radius: 8px;
   border: 1px solid #d1d5db;
   background: #ffffff;
+  color: #191919;
   text-align: left;
   display: flex;
   flex-direction: column;
@@ -353,13 +286,50 @@
   font-weight: 600;
 }
 
-.composer {
-  padding: 10px 12px;
+.composerWrap {
+  flex-shrink: 0;
   border-top: 1px solid #e2e2e2;
   background: #f7f7f7;
   display: flex;
+  flex-direction: column;
+}
+
+.composerChips {
+  padding: 9px 12px 2px;
+  display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+
+.wxInputBar {
+  height: 46px;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #3f3f46;
+}
+
+.wxInputIcon {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  opacity: 0.78;
+}
+
+.wxInputBox {
+  flex: 1;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 6px;
+  background: #ffffff;
+  border: 1px solid #e5e5e5;
+  display: flex;
+  align-items: center;
+  font-size: 12.5px;
+  color: #9ca3af;
 }
 
 .chip,
@@ -409,14 +379,6 @@
   gap: 8px;
 }
 
-.dialBadge {
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: rgba(16, 185, 129, 0.2);
-  color: #6ee7b7;
-  font-size: 11px;
-}
-
 .dialTop h2 {
   margin: 10px 0 0;
   font-size: 26px;
@@ -433,14 +395,105 @@
   color: #6ee7b7;
 }
 
+.dialConnectedWrap {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+}
+
 .realDadBox {
-  padding: 16px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.1);
-  border: 1px solid rgba(110, 231, 183, 0.35);
+  width: 100%;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(110, 231, 183, 0.32);
+  backdrop-filter: blur(12px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.realDadBox p {
+  margin: 0;
   font-size: 14px;
-  line-height: 1.7;
+  line-height: 1.72;
   text-align: center;
+  text-wrap: pretty;
+  color: rgba(255, 255, 255, 0.96);
+}
+
+.liveVoiceTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: #6ee7b7;
+}
+
+.liveWave {
+  display: inline-flex;
+  align-items: center;
+  gap: 2.5px;
+  height: 12px;
+}
+
+.liveWave i {
+  display: block;
+  width: 2px;
+  height: 4px;
+  border-radius: 999px;
+  background: #6ee7b7;
+  animation: dadWave 960ms ease-in-out infinite;
+}
+
+.liveWave i:nth-child(2) { animation-delay: 140ms; }
+.liveWave i:nth-child(3) { animation-delay: 280ms; }
+.liveWave i:nth-child(4) { animation-delay: 180ms; }
+.liveWave i:nth-child(5) { animation-delay: 70ms; }
+
+@keyframes dadWave {
+  0%, 100% { height: 4px; opacity: 0.5; }
+  50% { height: 12px; opacity: 1; }
+}
+
+.iosCompactRow {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+  width: 100%;
+  max-width: 256px;
+}
+
+.iosCompactRow > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: rgba(255, 255, 255, 0.84);
+}
+
+.iosCompactRow span {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(12px);
+  display: grid;
+  place-items: center;
+}
+
+.iosCompactRow small {
+  font-size: 11px;
+  opacity: 0.8;
+}
+
+.iosActiveBtn span {
+  background: #ffffff;
+  color: #111827;
 }
 
 .iosCallGrid {
@@ -480,15 +533,32 @@
   justify-content: center;
 }
 
-.confirmSafeBtn {
-  width: 100%;
-  height: 44px;
-  border-radius: 999px;
+.hangupDialBtn {
   border: 0;
-  background: #10b981;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.8);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.hangupCircle {
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  background: #ef4444;
   color: #ffffff;
-  font-size: 14px;
-  font-weight: 600;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 10px 26px rgba(239, 68, 68, 0.42);
+  transition: transform 140ms ease, background-color 140ms ease;
+}
+
+.hangupDialBtn:hover .hangupCircle {
+  background: #dc2626;
+  transform: scale(1.04);
 }
 
 /* Modal */
@@ -505,6 +575,7 @@
 .payBox {
   width: 100%;
   background: #ffffff;
+  color: #191919;
   border-radius: 14px;
   padding: 16px;
   display: flex;
@@ -517,11 +588,13 @@
   justify-content: space-between;
   align-items: center;
   font-size: 14.5px;
+  color: #191919;
 }
 
 .payHead button {
   border: 0;
   background: transparent;
+  color: #4b5563;
 }
 
 .payInfoRows {
@@ -561,6 +634,7 @@
   border-radius: 8px;
   border: 1px solid #d1d5db;
   background: #ffffff;
+  color: #374151;
 }
 
 .confirmBtn {

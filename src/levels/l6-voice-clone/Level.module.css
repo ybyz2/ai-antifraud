@@ -58,6 +58,7 @@
   height: 30px;
   border: 0;
   background: transparent;
+  color: #191919;
   display: grid;
   place-items: center;
 }
@@ -69,10 +70,29 @@
   border-radius: 6px;
   border: 1px solid #d4d4d4;
   background: #ffffff;
+  color: #191919;
   font-size: 12px;
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.blockTopBtn:hover {
+  border-color: #fca5a5;
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.callTopBtn {
+  border-color: #bbf7d0;
+  background: #f0fdf4;
+  color: #15803d;
+  font-weight: 500;
+}
+
+.callTopBtn:hover {
+  background: #dcfce7;
 }
 
 .reqCard {
@@ -93,6 +113,12 @@
   font-size: 11.5px;
   color: #07c160;
   font-weight: 600;
+}
+
+.reqTime {
+  margin-left: auto;
+  font-weight: 400;
+  color: #9ca3af;
 }
 
 .reqBody {
@@ -137,43 +163,24 @@
   font-weight: 600;
 }
 
-.verifiedStrip {
-  margin: 10px 12px 4px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: #ecfdf5;
-  border: 1px solid #a7f3d0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 12px;
-  color: #065f46;
-}
-
-.finishSharpBtn {
-  height: 28px;
-  padding: 0 10px;
-  border-radius: 6px;
-  border: 0;
-  background: #157a57;
-  color: #ffffff;
-  font-size: 11.5px;
-  font-weight: 600;
-}
-
 .sessionList {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   background: #ffffff;
+}
+
+.sessionList[data-has-req='true'] {
   margin-top: 8px;
 }
 
-.sessionRow {
+.sessionRow,
+.sessionRowStatic {
   width: 100%;
   border: 0;
   border-bottom: 1px solid #f1f1f1;
   background: #ffffff;
+  color: #191919;
   padding: 12px 14px;
   display: flex;
   align-items: center;
@@ -182,7 +189,43 @@
 }
 
 .sessionRow:hover {
-  background: #f9fafb;
+  background: #f5f6f7;
+}
+
+.sessionRowStatic {
+  cursor: default;
+  user-select: none;
+}
+
+.ambAvatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 7px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.ambAvatar[data-kind='group'] {
+  background: #e2e8f0;
+  color: #475569;
+}
+
+.ambAvatar[data-kind='file'] {
+  background: #0ea5a4;
+  color: #ffffff;
+}
+
+.ambAvatar[data-kind='family'] {
+  background: #fce7f3;
+  color: #be185d;
+}
+
+.ambAvatar[data-kind='service'] {
+  background: #dbeafe;
+  color: #1d4ed8;
 }
 
 .sessMeta {
@@ -217,6 +260,7 @@
   border-radius: 8px;
   border: 1px solid #d1d5db;
   background: #ffffff;
+  color: #191919;
   text-align: left;
   display: flex;
   flex-direction: column;
@@ -252,13 +296,50 @@
   font-weight: 600;
 }
 
-.composer {
-  padding: 10px 12px;
+.composerWrap {
+  flex-shrink: 0;
   border-top: 1px solid #e2e2e2;
   background: #f7f7f7;
   display: flex;
+  flex-direction: column;
+}
+
+.composerChips {
+  padding: 9px 12px 2px;
+  display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+
+.wxInputBar {
+  height: 46px;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #3f3f46;
+}
+
+.wxInputIcon {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  opacity: 0.78;
+}
+
+.wxInputBox {
+  flex: 1;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 6px;
+  background: #ffffff;
+  border: 1px solid #e5e5e5;
+  display: flex;
+  align-items: center;
+  font-size: 12.5px;
+  color: #9ca3af;
 }
 
 .chip,
@@ -294,6 +375,7 @@
 .payBox {
   width: 100%;
   background: #ffffff;
+  color: #191919;
   border-radius: 14px;
   padding: 16px;
   display: flex;
@@ -306,11 +388,13 @@
   justify-content: space-between;
   align-items: center;
   font-size: 14.5px;
+  color: #191919;
 }
 
 .payHead button {
   border: 0;
   background: transparent;
+  color: #4b5563;
 }
 
 .payInfoRows {
@@ -350,6 +434,7 @@
   border-radius: 8px;
   border: 1px solid #d1d5db;
   background: #ffffff;
+  color: #374151;
 }
 
 .confirmBtn {

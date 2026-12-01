@@ -74,7 +74,7 @@ export function TabLure() {
         1
       </span>
       <div className={styles.body}>
-        <strong>刚才标签页上那条「缴费通知」</strong>
+        <strong>刚才标签页上那条“缴费通知”</strong>
         <span>是我们放的诱饵。你看到了吗？</span>
       </div>
       <button type="button" className={styles.close} onClick={() => setToast(false)} aria-label="关闭">

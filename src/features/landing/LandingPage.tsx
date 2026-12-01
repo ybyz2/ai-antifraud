@@ -12,7 +12,6 @@ import { Button } from '../../ui/Button';
 import { SoundToggle } from '../../ui/SoundToggle';
 import { useClock, useMagnetic } from '../../ui/hooks';
 import { useIrisNavigate } from '../../ui/transition';
-import { levelBackdrop } from '../../ui/levelMedia';
 import { ParticleWordmark } from './ParticleWordmark';
 import { OpticalLoupeStage } from './OpticalLoupeStage';
 import styles from './LandingPage.module.css';
@@ -75,7 +74,7 @@ export function LandingPage() {
   });
 
   const backdrops = useMemo(
-    () => levels.map((l) => ({ id: l.id, src: levelBackdrop(l.id) })),
+    () => levels.map((l) => ({ id: l.id, src: `./${l.backdrop.replace(/^\/+/, '')}` })),
     [levels]
   );
 
@@ -192,7 +191,7 @@ export function LandingPage() {
                     unlockAudio();
                     go(`/play/${lvl.id}`, e);
                   }}
-                  aria-label={`第 ${lvl.order} 幕 ${lvl.title}${stamp ? ` · ${stamp}` : ''}`}
+                  aria-label={`第 ${lvl.order} 幕 ${lvl.title}${stamp ? ` ${stamp}` : ''}`}
                 >
                   <span className={styles.actTop}>
                     <span className={styles.actNum}>{String(lvl.order).padStart(2, '0')}</span>

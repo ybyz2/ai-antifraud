@@ -26,7 +26,7 @@
 .introInner {
   position: relative;
   z-index: 2;
-  width: min(580px, 100%);
+  width: min(680px, 100%);
   display: flex;
   flex-direction: column;
   gap: 22px;
@@ -66,15 +66,17 @@
   line-height: 1.16;
   letter-spacing: 0.04em;
   color: var(--ink);
+  text-wrap: balance;
   animation: rise 700ms var(--ease-out) 60ms both;
 }
 
 .introLine {
   margin: 0;
-  max-width: 480px;
+  max-width: 620px;
   font-size: clamp(15px, 1.35vw, 17px);
   line-height: 1.8;
   color: var(--ink-2);
+  text-wrap: balance;
   animation: rise 700ms var(--ease-out) 130ms both;
 }
 
@@ -171,6 +173,8 @@
 }
 
 .dossierHeading {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -336,6 +340,8 @@
   font-family: var(--font-display);
   font-size: clamp(17.5px, 2vw, 21px);
   font-weight: 700;
+  line-height: 1.32;
+  text-wrap: balance;
   color: var(--ink);
 }
 
@@ -566,7 +572,7 @@
 }
 
 .transitionInner {
-  max-width: 580px;
+  max-width: 680px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -580,6 +586,7 @@
   line-height: 1.75;
   letter-spacing: 0.05em;
   text-align: center;
+  text-wrap: balance;
   color: var(--ink);
 }
 

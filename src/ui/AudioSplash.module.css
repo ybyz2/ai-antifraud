@@ -1,0 +1,210 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  background: #08080a;
+  display: grid;
+  place-items: center;
+  padding: 28px;
+  cursor: pointer;
+  user-select: none;
+  opacity: 1;
+  transition: opacity 560ms var(--ease-out), transform 560ms var(--ease-out);
+}
+
+.overlay[data-exiting='true'] {
+  opacity: 0;
+  transform: scale(1.018);
+  pointer-events: none;
+}
+
+.glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(46% 42% at 50% 46%, rgba(216, 185, 134, 0.085), transparent 68%),
+    radial-gradient(36% 32% at 50% 54%, rgba(255, 82, 51, 0.055), transparent 72%);
+}
+
+/* Subtle cinema frame registration ticks */
+.corner {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-color: rgba(239, 234, 225, 0.16);
+  border-style: solid;
+  border-width: 0;
+  pointer-events: none;
+}
+
+.tl {
+  top: clamp(20px, 4vw, 40px);
+  left: clamp(20px, 4vw, 40px);
+  border-top-width: 1px;
+  border-left-width: 1px;
+}
+
+.tr {
+  top: clamp(20px, 4vw, 40px);
+  right: clamp(20px, 4vw, 40px);
+  border-top-width: 1px;
+  border-right-width: 1px;
+}
+
+.bl {
+  bottom: clamp(20px, 4vw, 40px);
+  left: clamp(20px, 4vw, 40px);
+  border-bottom-width: 1px;
+  border-left-width: 1px;
+}
+
+.br {
+  bottom: clamp(20px, 4vw, 40px);
+  right: clamp(20px, 4vw, 40px);
+  border-bottom-width: 1px;
+  border-right-width: 1px;
+}
+
+.card {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+  animation: fadeRise 680ms var(--ease-out) both;
+}
+
+.emblem {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 4px;
+}
+
+.iconCore {
+  position: relative;
+  z-index: 2;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: rgba(216, 185, 134, 0.08);
+  border: 1px solid rgba(216, 185, 134, 0.34);
+  color: var(--gold);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 28px rgba(216, 185, 134, 0.12);
+}
+
+.ringInner,
+.ringOuter {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(216, 185, 134, 0.22);
+  animation: pulseRing 2.4s var(--ease-out) infinite;
+}
+
+.ringOuter {
+  animation-delay: 1.1s;
+  border-color: rgba(255, 82, 51, 0.22);
+}
+
+@keyframes pulseRing {
+  0% {
+    transform: scale(0.76);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1.48);
+    opacity: 0;
+  }
+}
+
+.wave {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 16px;
+}
+
+.wave i {
+  display: block;
+  width: 2px;
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--gold), var(--signal));
+  animation: waveBeat 1.15s ease-in-out infinite;
+}
+
+.wave i:nth-child(1) { animation-delay: 0ms; }
+.wave i:nth-child(2) { animation-delay: 140ms; }
+.wave i:nth-child(3) { animation-delay: 280ms; }
+.wave i:nth-child(4) { animation-delay: 180ms; }
+.wave i:nth-child(5) { animation-delay: 60ms; }
+
+@keyframes waveBeat {
+  0%, 100% { height: 4px; opacity: 0.45; }
+  45% { height: 15px; opacity: 1; }
+}
+
+.title {
+  margin: 4px 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(22px, 2.8vw, 30px);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.sub {
+  margin: 0;
+  font-size: 13.5px;
+  letter-spacing: 0.06em;
+  color: var(--ink-2);
+  text-wrap: balance;
+}
+
+.bar {
+  margin-top: 12px;
+  width: 128px;
+  height: 1.5px;
+  border-radius: 999px;
+  background: var(--line-2);
+  overflow: hidden;
+}
+
+.bar i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, var(--gold), var(--signal));
+  transform-origin: left;
+  animation: progressFill 3200ms linear both;
+}
+
+@keyframes progressFill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.skipHint {
+  position: absolute;
+  bottom: clamp(24px, 4.5vh, 44px);
+  font-size: 11.5px;
+  letter-spacing: 0.18em;
+  color: var(--ink-3);
+  animation: fadeRise 800ms var(--ease-out) 350ms both;
+}
+
+@keyframes fadeRise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}

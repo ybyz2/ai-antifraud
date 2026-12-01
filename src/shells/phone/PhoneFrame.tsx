@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { Wifi, Signal, BatteryFull } from 'lucide-react';
 import styles from './PhoneFrame.module.css';
 
@@ -11,18 +11,28 @@ interface PhoneFrameProps {
 const DESIGN_W = 390;
 const DESIGN_H = 820;
 
+function estimateInitialScale(): number {
+  if (typeof window === 'undefined' || window.innerWidth <= 640) return 1;
+  const estAvailW = Math.max(280, Math.min(500, window.innerWidth - 72) - 20);
+  const estAvailH = Math.max(480, window.innerHeight - 118);
+  const next = Math.min(1, estAvailW / (DESIGN_W + 24), estAvailH / (DESIGN_H + 24));
+  return Math.max(0.62, Number(next.toFixed(3)));
+}
+
 export function PhoneFrame({
   time = '21:06',
   statusBarTheme = 'light',
   children,
 }: PhoneFrameProps) {
   const wrapRef = useRef<HTMLDivElement | null>(null);
-  const [scale, setScale] = useState(1);
-  const [isMobile, setIsMobile] = useState(false);
+  const [isMobile, setIsMobile] = useState(
+    () => typeof window !== 'undefined' && window.innerWidth <= 640
+  );
+  const [scale, setScale] = useState<number>(estimateInitialScale);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const update = () => {
-      const mobile = window.innerWidth <= 900;
+      const mobile = window.innerWidth <= 640;
       setIsMobile(mobile);
       if (mobile) {
         setScale(1);

@@ -1,6 +1,7 @@
 .searchPage {
   padding: 22px 32px;
   max-width: 780px;
+  color: #111827;
 }
 
 .searchTop {
@@ -128,16 +129,7 @@
   gap: 8px;
   font-size: 18px;
   letter-spacing: -0.02em;
-}
-
-.aiMark {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  background: #3b5bfd;
-  color: #ffffff;
-  display: grid;
-  place-items: center;
+  color: #0f172a;
 }
 
 .aiNavLinks {
@@ -148,36 +140,18 @@
   color: #475569;
 }
 
-.aiNavBack {
-  border: 1px solid #cbd5e1;
-  background: #ffffff;
-  border-radius: 999px;
-  padding: 4px 12px;
-  font-size: 12px;
-  color: #334155;
-}
-
 .aiCenter {
   flex: 1;
+  width: 100%;
   max-width: 720px;
   margin: 0 auto;
-  padding: 36px 24px 48px;
+  padding: 28px 24px 40px;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   text-align: center;
   gap: 14px;
-}
-
-.aiHeroMark {
-  width: 54px;
-  height: 54px;
-  border-radius: 16px;
-  background: linear-gradient(135deg, #3b5bfd, #6366f1);
-  color: #ffffff;
-  display: grid;
-  place-items: center;
-  box-shadow: 0 12px 28px rgba(59, 91, 253, 0.28);
 }
 
 .aiCenter h1 {
@@ -185,6 +159,7 @@
   font-size: clamp(28px, 3.6vw, 40px);
   font-weight: 700;
   letter-spacing: 0.02em;
+  color: #0f172a;
 }
 
 .aiCenter > p {
@@ -205,7 +180,8 @@
   padding: 20px 22px;
   border-radius: 14px;
   border: 1px solid #dbe4f3;
-  background: rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.96);
+  color: #0f172a;
   text-align: left;
   display: flex;
   flex-direction: column;
@@ -282,7 +258,7 @@
 }
 
 .aiActionPrimary span {
-  color: rgba(255, 255, 255, 0.85) !important;
+  color: rgba(255, 255, 255, 0.88) !important;
 }
 
 .aiCardTop {
@@ -297,8 +273,7 @@
   color: #64748b;
 }
 
-.queueNotice,
-.officialNote {
+.queueNotice {
   margin-top: 8px;
   padding: 11px 16px;
   border-radius: 10px;
@@ -308,26 +283,59 @@
   line-height: 1.55;
 }
 
+/* Official AI Chat */
 .officialChat {
   min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  color: #0f172a;
+}
+
+.chatTopBar {
+  height: 52px;
+  padding: 0 24px;
+  border-bottom: 1px solid #f1f5f9;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.chatTopBadge {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.chatCenter {
+  flex: 1;
   display: grid;
   place-items: center;
-  padding: 28px;
-  background: #ffffff;
+  padding: 28px 24px 40px;
 }
 
 .chatWelcome {
-  width: min(560px, 100%);
+  width: min(600px, 100%);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
-  text-align: center;
+  gap: 20px;
+}
+
+.chatBrandHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
 .chatWelcome h2 {
   margin: 0;
   font-size: 22px;
+  color: #0f172a;
 }
 
 .chatExchange {
@@ -341,45 +349,126 @@
 .userBubble {
   align-self: flex-end;
   padding: 10px 14px;
-  border-radius: 12px;
-  background: #3b5bfd;
+  border-radius: 14px;
+  background: #4d6bfe;
   color: #ffffff;
   font-size: 13.5px;
+  line-height: 1.55;
 }
 
 .aiBubble {
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: #f1f5f9;
+  padding: 12px 15px;
+  border-radius: 14px;
+  background: #f3f6fb;
   color: #0f172a;
   font-size: 13.5px;
-  line-height: 1.6;
+  line-height: 1.65;
 }
 
-.promptSendBtn {
-  height: 44px;
-  padding: 0 22px;
-  border-radius: 999px;
+.chatComposer {
+  width: 100%;
+  padding: 12px 14px 10px;
+  border-radius: 18px;
+  background: #f4f6fa;
+  border: 1px solid #dbe4f3;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.chatInput {
+  width: 100%;
   border: 0;
-  background: #3b5bfd;
-  color: #ffffff;
+  outline: none;
+  resize: none;
+  background: transparent;
   font-size: 14px;
-  font-weight: 600;
-  display: inline-flex;
+  line-height: 1.55;
+  color: #0f172a;
+}
+
+.chatInput::placeholder {
+  color: #94a3b8;
+}
+
+.chatComposerFoot {
+  display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: space-between;
+}
+
+.modelPill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #e8eeff;
+  color: #3b5bfd;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.chatSendIconBtn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 0;
+  background: #4d6bfe;
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  transition: background-color 140ms ease, opacity 140ms ease;
+}
+
+.chatSendIconBtn:hover:not(:disabled) {
+  background: #3b5bfd;
+}
+
+.chatSendIconBtn:disabled {
+  opacity: 0.45;
+}
+
+.docsShell {
+  min-height: 100%;
+  background: #ffffff;
+  color: #334155;
+  display: flex;
+  flex-direction: column;
+}
+
+.docsTopBar {
+  height: 52px;
+  padding: 0 28px;
+  border-bottom: 1px solid #f1f5f9;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.docsCrumb {
+  font-size: 12px;
+  color: #94a3b8;
 }
 
 .docsPage {
-  padding: 28px 36px;
-  max-width: 720px;
+  padding: 32px 36px 40px;
+  max-width: 740px;
   font-size: 14px;
-  line-height: 1.8;
+  line-height: 1.85;
   color: #334155;
 }
 
+.docsDate {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: #94a3b8;
+  margin-bottom: 8px;
+}
+
 .docsPage h2 {
-  margin: 14px 0 12px;
+  margin: 0 0 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #f1f5f9;
   font-size: 21px;
   color: #0f172a;
 }
@@ -390,15 +479,27 @@
   padding: 1px 5px;
   border-radius: 4px;
   background: #f1f5f9;
+  color: #0f172a;
 }
 
-/* Explorer */
+.docsSign {
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid #f1f5f9;
+  display: flex;
+  justify-content: space-between;
+  font-size: 12.5px;
+  color: #64748b;
+}
+
+/* Windows 11 File Explorer */
 .explorer {
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
   background: #ffffff;
+  color: #111827;
 }
 
 .expBar {
@@ -413,61 +514,102 @@
   color: #4b5563;
 }
 
+.expCols {
+  height: 32px;
+  padding: 0 30px;
+  border-bottom: 1px solid #f1f5f9;
+  display: grid;
+  grid-template-columns: minmax(200px, 1fr) 136px 84px 190px;
+  align-items: center;
+  gap: 12px;
+  font-size: 11.5px;
+  color: #6b7280;
+}
+
 .expBody {
   flex: 1;
   overflow-y: auto;
-  padding: 16px;
+  padding: 12px 16px;
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
 
+.expStatus {
+  height: 28px;
+  padding: 0 16px;
+  background: #f9fafb;
+  border-top: 1px solid #e5e7eb;
+  display: flex;
+  align-items: center;
+  font-size: 11.5px;
+  color: #6b7280;
+}
+
 .emptyBox {
   flex: 1;
-  display: grid;
-  place-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
   color: #6b7280;
   font-size: 13.5px;
 }
 
-.deletedActions {
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.deletedActions > div {
-  display: flex;
-  justify-content: center;
-  gap: 8px;
+.emptyIcon {
+  color: #cbd5e1;
 }
 
 .msiRow {
-  padding: 12px 14px;
-  border-radius: 10px;
+  padding: 11px 14px;
+  border-radius: 8px;
   border: 1px solid #e5e7eb;
-  display: flex;
+  background: #ffffff;
+  color: #111827;
+  display: grid;
+  grid-template-columns: minmax(200px, 1fr) 136px 84px 190px;
   align-items: center;
   gap: 12px;
-  flex-wrap: wrap;
 }
 
-.msiMeta {
-  flex: 1;
-  min-width: 180px;
+.msiRow:hover {
+  background: #f8fafc;
+}
+
+.msiNameCell {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
 }
 
-.msiMeta strong {
+.msiNameCell strong {
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 12.5px;
+  color: #111827;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.msiMeta span {
-  font-size: 11.5px;
+.msiColText,
+.msiColSize {
+  font-size: 12px;
   color: #6b7280;
+  white-space: nowrap;
+}
+
+.msiColSize {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.msiActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
 }
 
 .btnPrimary,
@@ -488,10 +630,18 @@
   color: #ffffff;
 }
 
+.btnPrimary:hover {
+  background: #2c2c28;
+}
+
 .btnGhost {
   border: 1px solid #d1d5db;
   background: #ffffff;
   color: #1f2937;
+}
+
+.btnGhost:hover {
+  background: #f3f4f6;
 }
 
 .btnDanger {
@@ -500,11 +650,16 @@
   color: #b91c1c;
 }
 
+.btnDanger:hover {
+  background: #fee2e2;
+}
+
 .propsCard {
   padding: 16px;
   border-radius: 10px;
   border: 1px solid #d1d5db;
   background: #f9fafb;
+  color: #111827;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -515,11 +670,20 @@
   justify-content: space-between;
   align-items: center;
   font-size: 13px;
+  color: #111827;
 }
 
 .propsHead button {
   border: 0;
   background: transparent;
+  color: #4b5563;
+  padding: 2px;
+  display: grid;
+  place-items: center;
+}
+
+.propsHead button:hover {
+  color: #111827;
 }
 
 .propsTabs {
@@ -533,6 +697,7 @@
   border-radius: 6px;
   border: 1px solid #d1d5db;
   background: #ffffff;
+  color: #374151;
   font-size: 12px;
 }
 
@@ -547,11 +712,13 @@
   flex-direction: column;
   gap: 8px;
   font-size: 12.5px;
+  color: #111827;
 }
 
 .propsRows > div {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   gap: 12px;
   padding-bottom: 6px;
   border-bottom: 1px solid #e5e7eb;
@@ -559,11 +726,19 @@
 
 .propsRows span {
   color: #6b7280;
+  flex-shrink: 0;
+}
+
+.propsRows strong {
+  color: #111827;
+  font-weight: 500;
+  text-align: right;
 }
 
 .propsRows code {
   font-family: var(--font-mono);
   font-size: 11.5px;
+  color: #1f2937;
 }
 
 /* MSI Install + Idle WeChat Hijack Overlay */
@@ -583,14 +758,17 @@
   padding: 24px;
   border-radius: 10px;
   background: #ffffff;
+  color: #111827;
   display: flex;
   flex-direction: column;
   gap: 12px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.42);
 }
 
 .msiWizHead {
   font-size: 15px;
   font-weight: 700;
+  color: #111827;
 }
 
 .msiWizard p {
@@ -622,7 +800,7 @@
 
 .timeSkip {
   text-align: center;
-  font-family: var(--font-serif);
+  font-family: var(--font-display);
   font-size: 17px;
   color: #f4f0e8;
   letter-spacing: 0.06em;
@@ -690,5 +868,15 @@
   }
   .aiCardGrid {
     grid-template-columns: 1fr;
+  }
+  .expCols {
+    display: none;
+  }
+  .msiRow {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .msiActions {
+    margin-left: auto;
   }
 }

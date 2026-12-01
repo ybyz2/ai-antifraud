@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
+  ArrowUp,
   Download,
   FileBox,
   FolderOpen,
@@ -9,7 +10,6 @@ import {
   Play,
   QrCode,
   Search,
-  Send,
   Smartphone,
   Trash2,
   X,
@@ -37,8 +37,8 @@ const TABS_MAP: Record<TabId, BrowserTab> = {
     url: 'https://cdn-lingxi-nw.hl.cn/',
     secure: true,
     certIssuer: "Let's Encrypt E6 (DV)",
-    certOrg: '未验证企业主体（匿名域名证书）',
-    certIssued: '3 天前签发（90 天短效）',
+    certOrg: '未包含组织信息',
+    certIssued: '2026 年 11 月 27 日（有效期 90 天）',
   },
   official: {
     id: 'official',
@@ -60,7 +60,7 @@ const TABS_MAP: Record<TabId, BrowserTab> = {
   },
   docs: {
     id: 'docs',
-    title: '桌面端下载说明 - 灵析帮助中心',
+    title: '安全公告 - 灵析帮助中心',
     url: 'https://docs.lingxi.ai/security-notice',
     secure: true,
     certIssuer: 'DigiCert Global G2 (OV)',
@@ -87,6 +87,8 @@ function LingxiWhaleMark({ size = 28 }: { size?: number }) {
   );
 }
 
+const DEFAULT_PROMPT = '帮我梳理一下计算机网络 TCP 三次握手的实验分析步骤';
+
 export default function Level2FakeSite({ api }: LevelProps) {
   const [browserOpen, setBrowserOpen] = useState(true);
   const [explorerOpen, setExplorerOpen] = useState(false);
@@ -97,6 +99,7 @@ export default function Level2FakeSite({ api }: LevelProps) {
 
   const [fakeQueueTip, setFakeQueueTip] = useState(false);
   const [mobileAppNote, setMobileAppNote] = useState(false);
+  const [promptText, setPromptText] = useState(DEFAULT_PROMPT);
   const [chatSent, setChatSent] = useState(false);
 
   const [hasMsi, setHasMsi] = useState(false);
@@ -122,6 +125,18 @@ export default function Level2FakeSite({ api }: LevelProps) {
     };
   }, []);
 
+  // If the player deletes the suspicious MSI and closes all windows, naturally finish as cautious abort
+  useEffect(() => {
+    if (!deletedMsi || browserOpen || explorerOpen || finishedRef.current) return;
+    const id = window.setTimeout(() => {
+      if (!finishedRef.current) {
+        finishedRef.current = true;
+        api.finish('aborted');
+      }
+    }, 550);
+    return () => window.clearTimeout(id);
+  }, [deletedMsi, browserOpen, explorerOpen, api]);
+
   const pushToast = (item: Omit<DesktopNotification, 'id' | 'onDismiss'>, ms = 11000) => {
     const id = `t-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
     const dismiss = () => setNotifications((prev) => prev.filter((n) => n.id !== id));
@@ -146,11 +161,12 @@ export default function Level2FakeSite({ api }: LevelProps) {
     setHasMsi(true);
     setDeletedMsi(false);
     pushToast({
-      appName: '下载完成',
+      appName: 'Edge 下载',
       title: 'Lingxi_Desktop_v2.4.1_x64.msi',
-      body: '128.4 MB · 来自 cdn-lingxi-nw.hl.cn',
+      body: '128.4 MB，来自 cdn-lingxi-nw.hl.cn',
       actionLabel: '在文件夹中显示',
       onAction: () => {
+        setNotifications([]);
         setExplorerOpen(true);
         setActiveWin('explorer');
       },
@@ -165,9 +181,7 @@ export default function Level2FakeSite({ api }: LevelProps) {
     setInstallPhase(1);
     api.sfx.pop();
 
-    // 1: Normal-looking MSI install progress
     schedule(() => setInstallPhase(2), 1100);
-    // 2: "15 minutes later - stepped away to get water" -> idle detected -> PC WeChat hijacked!
     schedule(() => {
       setInstallPhase(3);
       api.sfx.typing();
@@ -194,7 +208,7 @@ export default function Level2FakeSite({ api }: LevelProps) {
   };
 
   const handleUseOfficialChat = () => {
-    if (chatSent || finishedRef.current) return;
+    if (chatSent || finishedRef.current || !promptText.trim()) return;
     setChatSent(true);
     api.sfx.pop();
     schedule(() => {
@@ -215,13 +229,6 @@ export default function Level2FakeSite({ api }: LevelProps) {
           <span>API 开放平台</span>
           <span>灵析-R2</span>
           <span>English</span>
-          <button
-            type="button"
-            className={styles.aiNavBack}
-            onClick={() => openTab('search')}
-          >
-            返回搜索
-          </button>
         </div>
       </nav>
 
@@ -264,7 +271,7 @@ export default function Level2FakeSite({ api }: LevelProps) {
                 <strong>下载桌面客户端</strong>
                 <Download size={17} />
               </div>
-              <span>Windows 64 位安装程序（v2.4.1 · 128.4 MB）</span>
+              <span>Windows 64 位安装程序（v2.4.1，128.4 MB）</span>
             </button>
           ) : (
             <button
@@ -326,7 +333,7 @@ export default function Level2FakeSite({ api }: LevelProps) {
       shortcuts={[
         {
           id: 'sc-browser',
-          label: '浏览器',
+          label: 'Edge 浏览器',
           icon: <Globe size={18} />,
           onOpen: () => {
             setBrowserOpen(true);
@@ -436,7 +443,7 @@ export default function Level2FakeSite({ api }: LevelProps) {
                         className={styles.resTitle}
                         onClick={() => openTab('docs')}
                       >
-                        关于警惕仿冒「灵析 AI」桌面版下载站的声明 — 灵析帮助中心
+                        关于警惕仿冒灵析 AI 桌面版下载站的声明 — 灵析帮助中心
                       </button>
                       <p className={styles.resDesc}>
                         近期发现部分搜索推广页 1:1 克隆官网并诱导下载 .msi 桌面端，请认准唯一主域名 lingxi.ai……
@@ -451,52 +458,89 @@ export default function Level2FakeSite({ api }: LevelProps) {
 
               {activeTab === 'official-chat' && (
                 <div className={styles.officialChat}>
-                  <div className={styles.chatWelcome}>
-                    <LingxiWhaleMark size={40} />
-                    <h2>我是灵析 AI，很高兴见到你！</h2>
-                    {chatSent && (
-                      <div className={styles.chatExchange}>
-                        <div className={styles.userBubble}>
-                          帮我梳理一下计算机网络 TCP 三次握手的实验分析步骤
+                  <header className={styles.chatTopBar}>
+                    <div className={styles.aiLogo}>
+                      <LingxiWhaleMark size={24} />
+                      <strong>lingxi</strong>
+                    </div>
+                    <span className={styles.chatTopBadge}>新对话</span>
+                  </header>
+                  <div className={styles.chatCenter}>
+                    <div className={styles.chatWelcome}>
+                      <div className={styles.chatBrandHead}>
+                        <LingxiWhaleMark size={38} />
+                        <h2>我是灵析 AI，很高兴见到你！</h2>
+                      </div>
+
+                      {chatSent && (
+                        <div className={styles.chatExchange}>
+                          <div className={styles.userBubble}>{promptText}</div>
+                          <div className={styles.aiBubble}>
+                            好的，已为你整理好 Wireshark 抓包过滤表达式与 TCP 三次握手状态机分析……
+                          </div>
                         </div>
-                        <div className={styles.aiBubble}>
-                          好的，已为你整理好 Wireshark 抓包过滤表达式与三次握手状态机分析……
+                      )}
+
+                      <div className={styles.chatComposer}>
+                        <textarea
+                          value={promptText}
+                          onChange={(e) => setPromptText(e.target.value)}
+                          disabled={chatSent}
+                          rows={2}
+                          className={styles.chatInput}
+                          placeholder="给灵析 AI 发送消息"
+                          aria-label="输入对话内容"
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' && !e.shiftKey) {
+                              e.preventDefault();
+                              handleUseOfficialChat();
+                            }
+                          }}
+                        />
+                        <div className={styles.chatComposerFoot}>
+                          <span className={styles.modelPill}>灵析-R2 深度思考</span>
+                          <button
+                            type="button"
+                            className={styles.chatSendIconBtn}
+                            disabled={chatSent || !promptText.trim()}
+                            onClick={handleUseOfficialChat}
+                            aria-label="发送"
+                            title="发送"
+                          >
+                            <ArrowUp size={16} />
+                          </button>
                         </div>
                       </div>
-                    )}
-                    <button
-                      type="button"
-                      className={styles.promptSendBtn}
-                      disabled={chatSent}
-                      onClick={handleUseOfficialChat}
-                    >
-                      <Send size={15} />
-                      <span>
-                        {chatSent
-                          ? '正在生成回答…'
-                          : '发送实验报告问题（在官方网页版直接使用）'}
-                      </span>
-                    </button>
+                    </div>
                   </div>
                 </div>
               )}
 
               {activeTab === 'docs' && (
-                <div className={styles.docsPage}>
-                  <button
-                    type="button"
-                    className={styles.aiNavBack}
-                    onClick={() => openTab('search')}
-                  >
-                    ← 返回搜索
-                  </button>
-                  <h2>关于仿冒「灵析 AI」官网及桌面客户端的声明</h2>
-                  <p>
-                    灵析 AI 唯一官方主域名为 <code>https://lingxi.ai</code>（对话入口 <code>chat.lingxi.ai</code>），所有页面均由「灵析科技（杭州）有限公司」OV 证书签发。
-                  </p>
-                  <p>
-                    官方目前<strong>未发布任何 Windows .exe / .msi 桌面安装包</strong>。仿冒网站常使用 <code>.hl.cn</code>、<code>cdn-</code> 等相似域名并配置免费 HTTPS 证书，页面与官网完全一致，但会在首页加入“下载桌面端”按钮诱导运行木马。
-                  </p>
+                <div className={styles.docsShell}>
+                  <header className={styles.docsTopBar}>
+                    <div className={styles.aiLogo}>
+                      <LingxiWhaleMark size={22} />
+                      <strong>灵析帮助中心</strong>
+                    </div>
+                    <span className={styles.docsCrumb}>帮助中心 / 安全公告</span>
+                  </header>
+                  <article className={styles.docsPage}>
+                    <div className={styles.docsDate}>发布日期：2026 年 11 月 28 日</div>
+                    <h2>关于仿冒灵析 AI 官网及桌面客户端的声明</h2>
+                    <p>
+                      灵析 AI 唯一官方主域名为 <code>https://lingxi.ai</code>（对话入口{' '}
+                      <code>chat.lingxi.ai</code>），所有页面均由灵析科技（杭州）有限公司 OV 证书签发。
+                    </p>
+                    <p>
+                      官方目前<strong>未发布任何 Windows .exe / .msi 桌面安装包</strong>。仿冒网站常使用{' '}
+                      <code>.hl.cn</code>、<code>cdn-</code> 等相似域名并配置免费 HTTPS 证书，页面与官网完全一致，但会在首页加入“下载桌面端”按钮诱导运行木马。
+                    </p>
+                    <div className={styles.docsSign}>
+                      <span>灵析科技安全响应中心</span>
+                      <span>security@lingxi.ai</span>
+                    </div>
+                  </article>
                 </div>
               )}
             </Browser>
@@ -515,68 +559,59 @@ export default function Level2FakeSite({ api }: LevelProps) {
           content: (
             <div className={styles.explorer}>
               <div className={styles.expBar}>此电脑 &gt; 下载</div>
+              {hasMsi && (
+                <div className={styles.expCols} aria-hidden="true">
+                  <span>名称</span>
+                  <span>类型</span>
+                  <span>大小</span>
+                  <span />
+                </div>
+              )}
               <div className={styles.expBody}>
                 {!hasMsi ? (
                   <div className={styles.emptyBox}>
-                    {deletedMsi ? (
-                      <div className={styles.deletedActions}>
-                        <p>已删除 Lingxi_Desktop_v2.4.1_x64.msi。</p>
-                        <div>
-                          <button
-                            type="button"
-                            className={styles.btnPrimary}
-                            onClick={() => openTab('official')}
-                          >
-                            前往 https://lingxi.ai
-                          </button>
-                          <button
-                            type="button"
-                            className={styles.btnGhost}
-                            onClick={() => api.finish('aborted')}
-                          >
-                            暂不使用了
-                          </button>
-                        </div>
-                      </div>
-                    ) : (
-                      <span>此文件夹为空</span>
-                    )}
+                    <FolderOpen size={30} strokeWidth={1.3} className={styles.emptyIcon} aria-hidden="true" />
+                    <span>此文件夹为空</span>
                   </div>
                 ) : (
                   <div className={styles.msiRow}>
-                    <FileBox size={22} color="#2563eb" />
-                    <div className={styles.msiMeta}>
+                    <div className={styles.msiNameCell}>
+                      <FileBox size={20} color="#2563eb" />
                       <strong>Lingxi_Desktop_v2.4.1_x64.msi</strong>
-                      <span>Windows Installer 软件包 · 128.4 MB</span>
                     </div>
-                    <button
-                      type="button"
-                      className={styles.btnGhost}
-                      onClick={() => {
-                        api.sfx.pop();
-                        api.noteSignal('stolen-sig');
-                        setPropsOpen(true);
-                      }}
-                    >
-                      <Info size={13} />
-                      <span>属性</span>
-                    </button>
-                    <button
-                      type="button"
-                      className={styles.btnPrimary}
-                      onClick={handleRunMsi}
-                    >
-                      <Play size={13} />
-                      <span>安装</span>
-                    </button>
-                    <button
-                      type="button"
-                      className={styles.btnDanger}
-                      onClick={handleDeleteMsi}
-                      aria-label="删除"
-                    >
-                      <Trash2 size={14} />
-                    </button>
+                    <span className={styles.msiColText}>Windows Installer</span>
+                    <span className={styles.msiColSize}>128.4 MB</span>
+                    <div className={styles.msiActions}>
+                      <button
+                        type="button"
+                        className={styles.btnGhost}
+                        onClick={() => {
+                          api.sfx.pop();
+                          api.noteSignal('stolen-sig');
+                          setPropsOpen(true);
+                        }}
+                      >
+                        <Info size={13} />
+                        <span>属性</span>
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.btnPrimary}
+                        onClick={handleRunMsi}
+                      >
+                        <Play size={13} />
+                        <span>安装</span>
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.btnDanger}
+                        onClick={handleDeleteMsi}
+                        aria-label="删除"
+                        title="删除"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
                   </div>
                 )}
 
@@ -584,7 +619,11 @@ export default function Level2FakeSite({ api }: LevelProps) {
                   <div className={styles.propsCard}>
                     <div className={styles.propsHead}>
                       <strong>Lingxi_Desktop_v2.4.1_x64.msi 属性</strong>
-                      <button type="button" onClick={() => setPropsOpen(false)}>
+                      <button
+                        type="button"
+                        onClick={() => setPropsOpen(false)}
+                        aria-label="关闭属性窗口"
+                      >
                         <X size={14} />
                       </button>
                     </div>
@@ -601,7 +640,7 @@ export default function Level2FakeSite({ api }: LevelProps) {
                         data-active={propsTab === 'files' ? 'true' : 'false'}
                         onClick={() => setPropsTab('files')}
                       >
-                        释放清单
+                        包内容
                       </button>
                     </div>
                     {propsTab === 'sig' ? (
@@ -611,8 +650,12 @@ export default function Level2FakeSite({ api }: LevelProps) {
                           <strong>南通恒远商贸有限公司</strong>
                         </div>
                         <div>
-                          <span>签名状态</span>
-                          <strong>此数字签名正常</strong>
+                          <span>摘要算法</span>
+                          <strong>sha256</strong>
+                        </div>
+                        <div>
+                          <span>时间戳</span>
+                          <strong>2026/11/27 03:14:22</strong>
                         </div>
                         <div>
                           <span>下载来源</span>
@@ -622,21 +665,24 @@ export default function Level2FakeSite({ api }: LevelProps) {
                     ) : (
                       <div className={styles.propsRows}>
                         <div>
-                          <code>C:\ProgramData\Lingxi\AppUpdate.exe</code>
-                          <strong>白签名启动器</strong>
+                          <code>ProgramData\Lingxi\AppUpdate.exe</code>
+                          <strong>1.2 MB（签名：南通恒远商贸）</strong>
                         </div>
                         <div>
-                          <code>C:\ProgramData\Lingxi\ipc_core.dll</code>
-                          <strong>无签名（侧加载）</strong>
+                          <code>ProgramData\Lingxi\ipc_core.dll</code>
+                          <strong>4.8 MB（无数字签名）</strong>
                         </div>
                         <div>
-                          <code>C:\ProgramData\Lingxi\cache.dat</code>
-                          <strong>121.8 MB 加密数据</strong>
+                          <code>ProgramData\Lingxi\cache.dat</code>
+                          <strong>121.8 MB（加密数据）</strong>
                         </div>
                       </div>
                     )}
                   </div>
                 )}
+              </div>
+              <div className={styles.expStatus}>
+                <span>{hasMsi ? '1 个项目  128.4 MB' : '0 个项目'}</span>
               </div>
             </div>
           ),
@@ -659,18 +705,16 @@ export default function Level2FakeSite({ api }: LevelProps) {
               </div>
             ) : (
               <div className={styles.hijackScene}>
-                <div className={styles.timeSkip}>15 分钟后 · 你起身去接水，电脑处于空闲状态</div>
+                <div className={styles.timeSkip}>15 分钟后，你起身去接水，电脑处于空闲状态</div>
                 <div className={styles.hijackWx}>
-                  <div className={styles.hijackWxHead}>
-                    微信 — 计科2401班级群（后台自动操作中）
-                  </div>
+                  <div className={styles.hijackWxHead}>计科2401班级群 (48)</div>
                   <div className={styles.hijackWxBody}>
                     <div className={styles.autoMsg}>
                       我：@所有人 刚收到学校通知，2026 高校补贴名单出来啦，大家下载核对一下
                     </div>
                     {installPhase >= 4 && (
                       <div className={styles.autoFile}>
-                        [文件] 2026高校助学补贴申领表.zip（已自动转发至 14 个群聊）
+                        [文件] 2026高校助学补贴申领表.zip（已转发至 14 个群聊）
                       </div>
                     )}
                     {installPhase >= 5 && (

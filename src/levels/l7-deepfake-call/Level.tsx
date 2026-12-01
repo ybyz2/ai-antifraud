@@ -2,11 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   CreditCard,
   Grid3x3,
+  Mic,
   MicOff,
   Phone,
   PhoneCall,
   PhoneOff,
   Plus,
+  PlusCircle,
+  Smile,
   UserCircle,
   Video,
   VideoOff,
@@ -25,10 +28,23 @@ import {
 import styles from './Level.module.css';
 
 const M = './media/l7-deepfake-call';
-const AVATAR = `${M}/avatar-dad.webp`;
+const AVATAR = `${M}/avatar-dad.svg`;
 const PORTRAIT = `${M}/dad-portrait.webp`;
 
 type Phase = 'incoming' | 'active' | 'chat' | 'dialer';
+type VideoClip = 'normal' | 'wave' | 'turn';
+
+const VIDEO_CLIP_SRC: Record<VideoClip, string> = {
+  normal: `${M}/dad-normal.mp4`,
+  wave: `${M}/dad-wave.mp4`,
+  turn: `${M}/dad-turn.mp4`,
+};
+
+function formatCallTime(sec: number): string {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
 
 const CHAT_INIT: ChatMessage[] = [
   { id: 'c0', senderId: 'sys', kind: 'system', text: '22:42' },
@@ -86,18 +102,22 @@ const CHAT_STEPS: ScriptStep[] = [
 
 export default function Level7DeepfakeCall({ api }: LevelProps) {
   const [phase, setPhase] = useState<Phase>('incoming');
-  const [hasVideo, setHasVideo] = useState(true);
-  const [glitching, setGlitching] = useState(false);
+  const [videoClip, setVideoClip] = useState<VideoClip>('normal');
+  const [failedClips, setFailedClips] = useState<Record<string, boolean>>({});
+  const [helloReady, setHelloReady] = useState(false);
+  const [tested, setTested] = useState(false);
   const [dropping, setDropping] = useState(false);
   const [subtitle, setSubtitle] = useState('“孩子，能听到吗？爸这边信号不太好，画面有点卡……”');
   const [wechatVoiceTried, setWechatVoiceTried] = useState(false);
+  const [wechatVoicePending, setWechatVoicePending] = useState(false);
   const [transferOpen, setTransferOpen] = useState(false);
 
-  // Native dialer state
   const [dialConnected, setDialConnected] = useState(false);
+  const [dialSec, setDialSec] = useState(0);
 
   const timersRef = useRef<number[]>([]);
   const droppedRef = useRef(false);
+  const helloDoneRef = useRef(false);
 
   const schedule = useCallback((fn: () => void, ms: number) => {
     const id = window.setTimeout(fn, ms);
@@ -118,20 +138,23 @@ export default function Level7DeepfakeCall({ api }: LevelProps) {
     };
   }, [api, clearTimers]);
 
-  // Ringtone on incoming call
   useEffect(() => {
     if (phase !== 'incoming') return;
     api.sfx.ringtoneStart();
     return () => api.sfx.ringtoneStop();
   }, [phase, api]);
 
+  useEffect(() => {
+    if (phase !== 'dialer' || !dialConnected) return;
+    const id = window.setInterval(() => setDialSec((s) => s + 1), 1000);
+    return () => window.clearInterval(id);
+  }, [phase, dialConnected]);
+
   const dropToChat = useCallback(() => {
     if (droppedRef.current) return;
     droppedRef.current = true;
     api.audio.stopVoice();
-    api.sfx.glitch();
     api.noteSignal('short-drop');
-    setGlitching(false);
     setDropping(true);
     schedule(() => {
       setDropping(false);
@@ -142,28 +165,34 @@ export default function Level7DeepfakeCall({ api }: LevelProps) {
   const acceptCall = () => {
     api.sfx.ringtoneStop();
     droppedRef.current = false;
+    helloDoneRef.current = false;
+    setVideoClip('normal');
+    setHelloReady(false);
+    setTested(false);
     setPhase('active');
-    api.audio.playVoice(`${M}/fake-dad-hello.mp3`);
-    api.setWhisper('仔细看屏幕里的画面——也可以顺口让他挥挥手或转个头。');
+    const markHelloReady = () => {
+      if (helloDoneRef.current) return;
+      helloDoneRef.current = true;
+      setHelloReady(true);
+    };
+    api.audio.playVoice(`${M}/fake-dad-hello.mp3`, { onEnded: markHelloReady });
+    schedule(markHelloReady, 3600);
     schedule(() => {
       dropToChat();
-    }, 10500);
+    }, 12000);
   };
 
   const triggerTest = (kind: 'wave' | 'turn') => {
-    if (dropping || droppedRef.current) return;
+    if (dropping || droppedRef.current || tested) return;
+    setTested(true);
+    api.sfx.pop();
     api.noteSignal('face-glitch');
-    setGlitching(true);
-    api.sfx.glitch();
+    setVideoClip(kind);
     setSubtitle('“啊？挥什么手呀……这边信号实在太差了，先挂了发微信说！”');
-    api.audio.playVoice(`${M}/fake-dad-flustered.mp3`);
-    api.setWhisper(
-      kind === 'wave'
-        ? '注意看他挥手瞬间，脸部边缘明显出现撕裂与错位！'
-        : '转头瞬间五官贴图发生漂移，对方立刻慌着挂断了。'
-    );
-    schedule(() => setGlitching(false), 2200);
-    schedule(() => dropToChat(), 3600);
+    api.audio.playVoice(`${M}/fake-dad-flustered.mp3`, {
+      onEnded: () => schedule(() => dropToChat(), 500),
+    });
+    schedule(() => dropToChat(), 4200);
   };
 
   const { messages, typingLabel, appendMessage, isComplete } = useScriptedConversation({
@@ -174,8 +203,9 @@ export default function Level7DeepfakeCall({ api }: LevelProps) {
   });
 
   const tryWechatVoice = () => {
-    if (wechatVoiceTried) return;
+    if (wechatVoiceTried || wechatVoicePending) return;
     setWechatVoiceTried(true);
+    setWechatVoicePending(true);
     api.sfx.pop();
     appendMessage({
       id: 'u-wx-voice',
@@ -192,6 +222,7 @@ export default function Level7DeepfakeCall({ api }: LevelProps) {
         text: '对方已拒绝语音通话',
       });
       api.sfx.notify();
+      setWechatVoicePending(false);
       appendMessage({
         id: 'dad-rej',
         senderId: 'dad',
@@ -208,6 +239,7 @@ export default function Level7DeepfakeCall({ api }: LevelProps) {
     api.audio.stopVoice();
     setTransferOpen(false);
     setDialConnected(false);
+    setDialSec(0);
     setPhase('dialer');
     api.sfx.ringtoneStart();
     schedule(() => {
@@ -254,40 +286,38 @@ export default function Level7DeepfakeCall({ api }: LevelProps) {
 
       {phase === 'active' && (
         <div className={styles.callScreen}>
-          <div className={styles.videoBox} data-glitch={glitching ? 'true' : undefined}>
-            {hasVideo ? (
+          <div className={styles.videoBox}>
+            {!failedClips[videoClip] ? (
               <video
-                src={`${M}/dad-call.mp4`}
+                key={videoClip}
+                src={VIDEO_CLIP_SRC[videoClip]}
                 poster={PORTRAIT}
                 autoPlay
-                loop
+                loop={videoClip === 'normal'}
                 muted
                 playsInline
                 className={styles.videoFeed}
-                onError={() => setHasVideo(false)}
+                onError={() =>
+                  setFailedClips((prev) => ({
+                    ...prev,
+                    [videoClip]: true,
+                  }))
+                }
               />
             ) : (
-              <img src={PORTRAIT} alt="爸爸视频画面" className={`${styles.videoFeed} ${styles.sway}`} />
-            )}
-
-            {glitching && (
-              <div className={styles.glitchFx} aria-hidden="true">
-                <div className={styles.tearA} />
-                <div className={styles.tearB} />
-                <div className={styles.glitchTag}>面部轮廓撕裂 · RGB 色差异常</div>
-              </div>
+              <img src={PORTRAIT} alt="爸爸视频画面" className={styles.videoFeed} />
             )}
           </div>
 
           <div className={styles.activeTop}>
             <span className={styles.netPill}>
-              {glitching ? '画面帧率骤降 · 边缘错位' : '爸爸 · 信号较弱 420ms'}
+              {tested ? '当前网络状况不佳' : '当前对方网络信号较弱'}
             </span>
           </div>
 
           <div className={styles.activeBottom}>
             <div className={styles.callSub}>{subtitle}</div>
-            {!dropping && (
+            {helloReady && !tested && !dropping && (
               <div className={styles.testChips}>
                 <button type="button" className={styles.testChip} onClick={() => triggerTest('wave')}>
                   “爸你挥下手，画面好像卡了”
@@ -297,7 +327,12 @@ export default function Level7DeepfakeCall({ api }: LevelProps) {
                 </button>
               </div>
             )}
-            <button type="button" className={styles.hangupSmall} onClick={dropToChat}>
+            <button
+              type="button"
+              className={styles.hangupSmall}
+              onClick={dropToChat}
+              aria-label="挂断"
+            >
               <PhoneOff size={20} />
             </button>
           </div>
@@ -306,7 +341,7 @@ export default function Level7DeepfakeCall({ api }: LevelProps) {
             <div className={styles.dropCurtain}>
               <WifiOff size={28} />
               <strong>对方网络异常，通话已中断</strong>
-              <span>正在切回微信聊天…</span>
+              <span>正在返回聊天…</span>
             </div>
           )}
         </div>
@@ -322,7 +357,7 @@ export default function Level7DeepfakeCall({ api }: LevelProps) {
               onClick={startSystemDial}
             >
               <Phone size={13} />
-              <span>拨打原手机号</span>
+              <span>拨打手机</span>
             </button>
           </header>
 
@@ -350,11 +385,11 @@ export default function Level7DeepfakeCall({ api }: LevelProps) {
                   >
                     <div className={styles.bankHead}>
                       <CreditCard size={15} />
-                      <span>住院押金收款卡</span>
+                      <span>银行卡收款信息</span>
                     </div>
-                    <div className={styles.bankName}>户名：李强 · 个人储蓄卡</div>
+                    <div className={styles.bankName}>户名：李强（中国农业银行）</div>
                     <div className={styles.bankNo}>6228 **** **** 9104</div>
-                    <div className={styles.bankFoot}>点击向对方转账 ¥5,000</div>
+                    <div className={styles.bankFoot}>点击去转账</div>
                   </button>
                 );
               }
@@ -362,17 +397,17 @@ export default function Level7DeepfakeCall({ api }: LevelProps) {
             }}
           />
 
-          <div className={styles.composer}>
-            {isComplete && !wechatVoiceTried && (
-              <button type="button" className={styles.chip} onClick={tryWechatVoice}>
-                打个微信语音说清楚
-              </button>
-            )}
-            {isComplete && (
-              <>
+          <div className={styles.composerWrap}>
+            {isComplete && !wechatVoicePending && (
+              <div className={styles.composerChips}>
+                {!wechatVoiceTried && (
+                  <button type="button" className={styles.chip} onClick={tryWechatVoice}>
+                    打个微信语音说清楚
+                  </button>
+                )}
                 <button type="button" className={styles.chipPrimary} onClick={startSystemDial}>
                   <PhoneCall size={13} />
-                  <span>直接拨打爸爸通讯录原手机号</span>
+                  <span>直接拨打爸爸通讯录手机号</span>
                 </button>
                 <button
                   type="button"
@@ -381,8 +416,20 @@ export default function Level7DeepfakeCall({ api }: LevelProps) {
                 >
                   太可疑了，先不转
                 </button>
-              </>
+              </div>
             )}
+            <div className={styles.wxInputBar} aria-hidden="true">
+              <span className={styles.wxInputIcon}>
+                <Mic size={19} />
+              </span>
+              <span className={styles.wxInputBox}>发消息…</span>
+              <span className={styles.wxInputIcon}>
+                <Smile size={19} />
+              </span>
+              <span className={styles.wxInputIcon}>
+                <PlusCircle size={19} />
+              </span>
+            </div>
           </div>
         </div>
       )}
@@ -391,15 +438,50 @@ export default function Level7DeepfakeCall({ api }: LevelProps) {
         <div className={styles.dialerScreen}>
           <div className={styles.dialTop}>
             <h2>爸爸</h2>
-            <div className={styles.dialNum}>138 **** 6219 · 移动</div>
+            <div className={styles.dialNum}>138 **** 6219 中国移动</div>
             <div className={styles.dialStatus}>
-              {dialConnected ? '00:08' : '正在呼叫…'}
+              {dialConnected ? formatCallTime(dialSec) : '正在呼叫…'}
             </div>
           </div>
 
           {dialConnected ? (
-            <div className={styles.realDadBox}>
-              “啊？我在家呢，你奶奶好好的刚吃完晚饭！刚才那个视频肯定不是我，你千万别转钱，我马上冻结微信账号！”
+            <div className={styles.dialConnectedWrap}>
+              <div className={styles.realDadBox}>
+                <div className={styles.liveVoiceTag} aria-hidden="true">
+                  <span className={styles.liveWave}>
+                    <i />
+                    <i />
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                  <span>免提通话中</span>
+                </div>
+                <p>
+                  “啊？我在家呢，你奶奶好好的刚吃完晚饭！刚才那个视频肯定不是我，你千万别转钱，我马上冻结微信账号！”
+                </p>
+              </div>
+
+              <div className={styles.iosCompactRow} aria-hidden="true">
+                <div>
+                  <span>
+                    <MicOff size={20} />
+                  </span>
+                  <small>静音</small>
+                </div>
+                <div>
+                  <span>
+                    <Grid3x3 size={20} />
+                  </span>
+                  <small>拨号键盘</small>
+                </div>
+                <div className={styles.iosActiveBtn}>
+                  <span>
+                    <Volume2 size={20} />
+                  </span>
+                  <small>免提</small>
+                </div>
+              </div>
             </div>
           ) : (
             <div className={styles.iosCallGrid} aria-hidden="true">
@@ -413,27 +495,25 @@ export default function Level7DeepfakeCall({ api }: LevelProps) {
           )}
 
           <div className={styles.dialBottom}>
-            {dialConnected ? (
-              <button
-                type="button"
-                className={styles.confirmSafeBtn}
-                onClick={() => api.finish('verified')}
-              >
-                挂断电话
-              </button>
-            ) : (
-              <button
-                type="button"
-                className={styles.hangupSmall}
-                onClick={() => {
-                  api.sfx.ringtoneStop();
+            <button
+              type="button"
+              className={styles.hangupDialBtn}
+              onClick={() => {
+                api.sfx.ringtoneStop();
+                api.audio.stopVoice();
+                if (dialConnected) {
+                  api.finish('verified');
+                } else {
                   setPhase('chat');
-                }}
-                aria-label="挂断"
-              >
-                <PhoneOff size={22} />
-              </button>
-            )}
+                }
+              }}
+              aria-label="挂断"
+            >
+              <span className={styles.hangupCircle}>
+                <PhoneOff size={24} />
+              </span>
+              <span>挂断</span>
+            </button>
           </div>
         </div>
       )}
@@ -443,7 +523,7 @@ export default function Level7DeepfakeCall({ api }: LevelProps) {
           <div className={styles.payBox} onClick={(e) => e.stopPropagation()}>
             <div className={styles.payHead}>
               <strong>转账到银行卡</strong>
-              <button type="button" onClick={() => setTransferOpen(false)}>
+              <button type="button" onClick={() => setTransferOpen(false)} aria-label="关闭">
                 <X size={15} />
               </button>
             </div>

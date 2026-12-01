@@ -4,16 +4,15 @@ const level: LevelDefinition = {
   id: 'l1-class-group',
   order: 1,
   stage: 1,
-  stageName: '日常盲区',
-  title: '「王老师」的收款码',
-  sceneTime: '21:06 · 宿舍电脑',
+  title: '“王老师”的收款码',
+  sceneTime: '21:06',
   device: 'desktop',
+  backdrop: 'media/l1-class-group/backdrop.webp',
   openingLine: '晚上九点，电脑微信右下角弹出一条班级群 @所有人 的缴费通知。',
-  idleWhisper: '可以点右上角看看群成员，或者直接切到左侧找真王老师、班长问一句。',
   signals: [
-    { id: 'dup-teacher', label: '发现群里两个「王老师」' },
+    { id: 'dup-teacher', label: '发现群里两个“王老师”' },
     { id: 'fake-profile', label: '核查新进群假号资料' },
-    { id: 'personal-qr', label: '识破「*辉」个人收款码' },
+    { id: 'personal-qr', label: '识破“*辉”个人收款码' },
     { id: 'verified-real', label: '联系真老师或班长核实' },
   ],
   outcomes: {
@@ -40,8 +39,17 @@ const level: LevelDefinition = {
       loss: '-¥268',
     },
   },
-  realCaseLine: '2026 年 3 月北京某高校班级群混入冒充老师账号，20 分钟内 16 名学生扫码受骗。',
-  advice: '群里突然催着扫码交费，先点头像看是不是原好友，或者直接给老师打个语音。',
+  getArtifact: (outcome) => ({
+    type: 'avatar',
+    avatar: 'media/l1-class-group/avatar-teacher.webp',
+    title: '计科2401班级群',
+    value:
+      outcome.kind === 'sharp'
+        ? '3 个假号已移出'
+        : outcome.kind === 'cautious'
+          ? '¥268 未支付'
+          : '¥268 转至 *辉',
+  }),
   transition: '群里的闹剧刚平息，你转回浏览器，准备把作业要用的 AI 工具装上。',
   caseIds: ['case-class-group'],
   preload: [

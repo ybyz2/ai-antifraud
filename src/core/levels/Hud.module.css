@@ -187,8 +187,8 @@
   gap: 8px;
 }
 
-.iconBtn,
-.speedBtn {
+.iconBtn {
+  width: 32px;
   height: 32px;
   border: 0;
   border-radius: 999px;
@@ -201,29 +201,10 @@
   transition: background-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
 }
 
-.iconBtn {
-  width: 32px;
-}
-
-.speedBtn {
-  padding: 0 10px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.04em;
-  font-variant-numeric: tabular-nums;
-}
-
-.iconBtn:hover,
-.speedBtn:hover {
+.iconBtn:hover {
   color: var(--ink);
   background: rgba(239, 234, 225, 0.09);
   box-shadow: inset 0 0 0 1px var(--line-3);
-}
-
-.iconBtn[data-active='true'] {
-  color: var(--signal);
-  background: var(--signal-soft);
-  box-shadow: inset 0 0 0 1px rgba(255, 82, 51, 0.4);
 }
 
 .soundBtn {

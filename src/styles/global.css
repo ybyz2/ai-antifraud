@@ -23,6 +23,18 @@ body,
 body {
   overflow-x: hidden;
   line-height: 1.6;
+  line-break: strict;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p,
+blockquote {
+  text-wrap: pretty;
 }
 
 ::selection {

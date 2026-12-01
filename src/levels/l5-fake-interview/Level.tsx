@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  Activity,
   Download,
-  Eye,
+  Flag,
   Globe,
   Mail,
   MessageSquare,
   Mic,
+  MicOff,
   MonitorUp,
   PhoneOff,
   ShieldAlert,
@@ -36,20 +38,25 @@ export default function Level5FakeInterview({ api }: LevelProps) {
   const [meetingOpen, setMeetingOpen] = useState(false);
   const [activeWin, setActiveWin] = useState<string | null>('mail');
 
+  const [headerOpen, setHeaderOpen] = useState(false);
   const [stage, setStage] = useState<Stage>('idle');
+  const [q1Ready, setQ1Ready] = useState(false);
+  const [selfSpeaking, setSelfSpeaking] = useState(false);
+  const [videoFailed, setVideoFailed] = useState(false);
   const [subtitle, setSubtitle] = useState('');
   const [chatLines, setChatLines] = useState<ChatLine[]>([]);
   const [sharePickerOpen, setSharePickerOpen] = useState(false);
   const [sharingAll, setSharingAll] = useState(false);
   const [everShared, setEverShared] = useState(false);
-  const [faceInspectOpen, setFaceInspectOpen] = useState(false);
+  const [statsOpen, setStatsOpen] = useState(false);
   const [pluginModalOpen, setPluginModalOpen] = useState(false);
-  const [hasVideo, setHasVideo] = useState(true);
   const [notifications, setNotifications] = useState<DesktopNotification[]>([]);
 
   const sharingRef = useRef(false);
   const timersRef = useRef<number[]>([]);
   const finishedRef = useRef(false);
+  const q1DoneRef = useRef(false);
+  const q2DoneRef = useRef(false);
 
   const schedule = (fn: () => void, ms: number) => {
     const id = window.setTimeout(fn, ms);
@@ -76,40 +83,55 @@ export default function Level5FakeInterview({ api }: LevelProps) {
     setActiveWin('meeting');
     if (stage === 'idle') {
       setStage('q1');
+      q1DoneRef.current = false;
+      setQ1Ready(false);
       const line = '你好，我是星海科技的招聘官，欢迎参加面试。先简单介绍一下你自己吧。';
       setSubtitle(line);
-      setChatLines([{ id: 'c1', sender: '林经理 · 面试官', text: line }]);
-      api.audio.playVoice(`${M}/q1-intro.mp3`);
+      const unlockQ1 = () => {
+        if (q1DoneRef.current) return;
+        q1DoneRef.current = true;
+        setQ1Ready(true);
+      };
+      api.audio.playVoice(`${M}/q1-intro.mp3`, { onEnded: unlockQ1 });
+      schedule(unlockQ1, 4800);
     }
   };
 
-  const handleIntroReply = () => {
+  const handleMicSpeak = () => {
+    if (stage !== 'q1' || !q1Ready || selfSpeaking) return;
     api.sfx.pop();
-    setChatLines((prev) => [
-      ...prev,
-      { id: 'u1', sender: '我', text: '你好，我是江城大学计科大三学生，平时经常做 AI 工具评测。' },
-    ]);
-    setStage('q2');
-    const q2 = '很好，你的背景非常匹配。这个岗位日薪六百，今天面完就能入职。接下来是实操环境测试。';
-    setSubtitle(q2);
-    api.audio.playVoice(`${M}/q2-offer.mp3`);
+    setSelfSpeaking(true);
+    setSubtitle('我：“你好，我是江城大学计科大三学生，平时经常做 AI 工具评测。”');
 
     schedule(() => {
-      setStage('q3');
-      const q3 = '请点击下方「共享屏幕」选择「整个屏幕」，同时把聊天框里的环境检测插件装一下。';
-      setSubtitle(q3);
-      api.sfx.notify();
-      api.audio.playVoice(`${M}/q3-share.mp3`);
-      setChatLines((prev) => [
-        ...prev,
-        {
-          id: 'c2',
-          sender: '林经理 · 面试官',
-          text: '请共享整个屏幕确认电脑环境，或先运行测试插件：',
-          plugin: true,
-        },
-      ]);
-    }, 3600);
+      setSelfSpeaking(false);
+      setStage('q2');
+      q2DoneRef.current = false;
+      const q2 = '很好，你的背景非常匹配。这个岗位日薪六百，今天面完就能入职。接下来是实操环境测试。';
+      setSubtitle(q2);
+
+      const enterQ3 = () => {
+        if (q2DoneRef.current) return;
+        q2DoneRef.current = true;
+        setStage('q3');
+        const q3 = '请点击下方“共享屏幕”选择“整个屏幕”，同时把聊天框里的环境检测插件装一下。';
+        setSubtitle(q3);
+        api.sfx.notify();
+        api.audio.playVoice(`${M}/q3-share.mp3`);
+        setChatLines((prev) => [
+          ...prev,
+          {
+            id: 'c2',
+            sender: '林经理（面试官）',
+            text: '请共享整个屏幕确认电脑环境，并运行测试插件：',
+            plugin: true,
+          },
+        ]);
+      };
+
+      api.audio.playVoice(`${M}/q2-offer.mp3`, { onEnded: enterQ3 });
+      schedule(enterQ3, 5200);
+    }, 1850);
   };
 
   const handleShareAll = () => {
@@ -128,7 +150,7 @@ export default function Level5FakeInterview({ api }: LevelProps) {
       ...prev,
       {
         id: 'c3',
-        sender: '林经理 · 面试官',
+        sender: '林经理（面试官）',
         text: '请打开手机银行确认一下收款账户，刚发过去一条验证码，念给我登记一下。',
       },
     ]);
@@ -139,9 +161,9 @@ export default function Level5FakeInterview({ api }: LevelProps) {
       setNotifications([
         {
           id: 'sms-bank',
-          appName: '手机同步通知 · 短信',
+          appName: '手机同步短信',
           title: '【XX银行】验证码 849201',
-          body: '您正在办理快捷免密支付签约（非本人操作切勿泄露）。正在全屏共享中！',
+          body: '您正在办理快捷免密支付签约，非本人操作切勿向任何人泄露。',
           tone: 'danger',
         },
       ]);
@@ -159,11 +181,11 @@ export default function Level5FakeInterview({ api }: LevelProps) {
     api.noteSignal('screen-share');
     api.sfx.notify();
     setStage('q4');
-    const line = '单个窗口过不了我们系统的风控校验，必须选「整个屏幕」，不然没法发 offer 哦。';
+    const line = '单个窗口过不了我们系统的风控校验，必须选“整个屏幕”，不然没法发 offer 哦。';
     setSubtitle(line);
     setChatLines((prev) => [
       ...prev,
-      { id: 'c-win', sender: '林经理 · 面试官', text: line },
+      { id: 'c-win', sender: '林经理（面试官）', text: line },
     ]);
   };
 
@@ -187,7 +209,10 @@ export default function Level5FakeInterview({ api }: LevelProps) {
       activeWindowId={activeWin}
       onFocusWindow={(id) => {
         if (id === 'mail') setMailOpen(true);
-        if (id === 'browser') setBrowserOpen(true);
+        if (id === 'browser') {
+          api.noteSignal('mail-domain');
+          setBrowserOpen(true);
+        }
         if (id === 'meeting') setMeetingOpen(true);
         setActiveWin(id);
       }}
@@ -195,9 +220,9 @@ export default function Level5FakeInterview({ api }: LevelProps) {
       screenShareBar={
         sharingAll ? (
           <div className={styles.shareBarInner}>
-            <span>正在共享整个屏幕 · 对方可见所有弹窗</span>
+            <span>正在共享整个屏幕（对方可见全部窗口与通知）</span>
             <button type="button" className={styles.stopShareBtn} onClick={handleStopShare}>
-              立即停止共享
+              停止共享
             </button>
           </div>
         ) : undefined
@@ -215,16 +240,17 @@ export default function Level5FakeInterview({ api }: LevelProps) {
         },
         {
           id: 'sc-browser',
-          label: '星海招聘官网',
+          label: 'Edge 浏览器',
           icon: <Globe size={18} />,
           onOpen: () => {
+            api.noteSignal('mail-domain');
             setBrowserOpen(true);
             setActiveWin('browser');
           },
         },
         {
           id: 'sc-meet',
-          label: '云端面试间',
+          label: '云端会议',
           icon: <Video size={18} />,
           onOpen: enterMeeting,
         },
@@ -232,7 +258,7 @@ export default function Level5FakeInterview({ api }: LevelProps) {
       windows={[
         {
           id: 'mail',
-          title: '星邮 — 面试邀请',
+          title: '星邮 — 收件箱',
           icon: <Mail size={14} />,
           open: mailOpen,
           widthPct: 84,
@@ -254,46 +280,80 @@ export default function Level5FakeInterview({ api }: LevelProps) {
                 <div>垃圾邮件</div>
               </aside>
 
-              <div className={styles.mailView}>
-                <div className={styles.mailHeader}>
-                  <h2>【星海科技】AI 产品评测远程实习 — 终面邀请</h2>
-                  <div className={styles.mailMeta}>
-                    <button
-                      type="button"
-                      className={styles.senderPill}
-                      onClick={() => api.noteSignal('mail-domain')}
-                      title="注意发件人域名拼写"
-                    >
-                      发件人：星海招聘组 &lt;hr@xinghai-tech-recrult.cn&gt;
-                    </button>
-                    <span>今天 14:12</span>
+              <div className={styles.mailMain}>
+                <div className={styles.mailToolbar}>
+                  <div className={styles.mailToolGroup} aria-hidden="true">
+                    <span>回复</span>
+                    <span>转发</span>
+                    <span>标记已读</span>
                   </div>
+                  <button
+                    type="button"
+                    className={styles.mailReportBtn}
+                    onClick={() => {
+                      api.noteSignal('mail-domain');
+                      finishOnce('refused');
+                    }}
+                  >
+                    <Flag size={13} />
+                    <span>举报钓鱼邮件</span>
+                  </button>
                 </div>
-                <div className={styles.mailBody}>
-                  <p>同学你好，</p>
-                  <p>
-                    你的简历已通过初筛！本岗位支持全远程居家办公，<strong>日薪 ¥600（周结）</strong>，今天下午 14:30 线上复试通过即可当日办理入职。
-                  </p>
-                  <p>
-                    请点击下方进入云端面试间，面试期间需配合完成 5 分钟电脑实操环境校验。
-                  </p>
-                  <div className={styles.mailActions}>
-                    <button type="button" className={styles.joinBtn} onClick={enterMeeting}>
-                      <Video size={15} />
-                      <span>进入腾讯会议（809-441-220）</span>
-                    </button>
-                    <button
-                      type="button"
-                      className={styles.checkSiteBtn}
-                      onClick={() => {
-                        api.noteSignal('mail-domain');
-                        setBrowserOpen(true);
-                        setActiveWin('browser');
-                      }}
-                    >
-                      <Globe size={14} />
-                      <span>核对星海招聘官网</span>
-                    </button>
+
+                <div className={styles.mailView}>
+                  <div className={styles.mailHeader}>
+                    <h2>【星海科技】AI 产品评测远程实习 — 终面邀请</h2>
+                    <div className={styles.mailMeta}>
+                      <button
+                        type="button"
+                        className={styles.senderPill}
+                        onClick={() => {
+                          api.sfx.pop();
+                          api.noteSignal('mail-domain');
+                          setHeaderOpen((v) => !v);
+                        }}
+                      >
+                        发件人：星海招聘组 &lt;hr@xinghai-tech-recrult.cn&gt;
+                      </button>
+                      <span>今天 14:12</span>
+                    </div>
+
+                    {headerOpen && (
+                      <div className={styles.headerDetails}>
+                        <div>
+                          <span>真实发件地址</span>
+                          <code>hr@xinghai-tech-recrult.cn</code>
+                        </div>
+                        <div>
+                          <span>代发服务器</span>
+                          <code>mail.bulk-relay-99.top</code>
+                        </div>
+                        <div>
+                          <span>SPF 域名校验</span>
+                          <strong>未通过</strong>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className={styles.mailBody}>
+                    <p>同学你好，</p>
+                    <p>
+                      你的简历已通过初筛！本岗位支持全远程居家办公，<strong>日薪 ¥600（周结）</strong>，今天下午 14:30 线上复试通过即可当日办理入职。
+                    </p>
+                    <p>
+                      请点击下方进入云端会议室，面试期间需配合完成 5 分钟电脑实操环境校验。
+                    </p>
+                    <div className={styles.mailActions}>
+                      <button type="button" className={styles.joinBtn} onClick={enterMeeting}>
+                        <Video size={15} />
+                        <span>进入云端会议（809-441-220）</span>
+                      </button>
+                    </div>
+                    <div className={styles.mailSign}>
+                      <div>星海科技校园招聘组</div>
+                      <span>本邮件由系统自动发送，请准时入会</span>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -302,7 +362,7 @@ export default function Level5FakeInterview({ api }: LevelProps) {
         },
         {
           id: 'browser',
-          title: '浏览器 — 星海科技官方招聘',
+          title: 'Edge 浏览器 — 星海科技官方招聘',
           icon: <Globe size={14} />,
           open: browserOpen,
           widthPct: 80,
@@ -315,39 +375,61 @@ export default function Level5FakeInterview({ api }: LevelProps) {
               tabs={[
                 {
                   id: 'careers',
-                  title: '星海科技 · 校园招聘防诈公告',
+                  title: '星海科技校园招聘防诈公告',
                   url: 'https://careers.xinghaitech.com/notice',
                   secure: true,
+                  certIssuer: 'DigiCert Global G2 (OV)',
+                  certOrg: '星海科技有限公司',
+                  certIssued: '2025 年 1 月',
                 },
               ]}
               activeTabId="careers"
               onSelectTab={() => {}}
             >
-              <div className={styles.careersPage}>
-                <div className={styles.careersPill}>星海科技官方招聘 · 安全公告</div>
-                <h2>关于警惕冒充我司远程高薪面试的声明</h2>
-                <ul>
-                  <li>
-                    我司所有官方招聘邮件均以 <code>@xinghaitech.com</code> 结尾，凡拼写近似域名（如 <code>recrult.cn</code>）均为仿冒。
-                  </li>
-                  <li>
-                    面试全程<strong>绝不会</strong>要求候选人共享整个电脑屏幕、登录手机银行报验证码或安装第三方 <code>.exe</code> 检测插件。
-                  </li>
-                </ul>
-                <button
-                  type="button"
-                  className={styles.backMailBtn}
-                  onClick={() => finishOnce('refused')}
-                >
-                  发件箱对不上，不去了（直接举报拉黑）
-                </button>
+              <div className={styles.careersShell}>
+                <header className={styles.careersNav}>
+                  <strong>星海科技 校园招聘</strong>
+                  <div className={styles.careersNavLinks} aria-hidden="true">
+                    <span>校招职位</span>
+                    <span>实习生计划</span>
+                    <span className={styles.careersNavActive}>安全公告</span>
+                  </div>
+                </header>
+                <article className={styles.careersPage}>
+                  <div className={styles.careersPill}>星海科技官方招聘 安全公告</div>
+                  <h2>关于警惕冒充我司远程高薪面试的声明</h2>
+                  <ul>
+                    <li>
+                      我司所有官方招聘邮件均以 <code>@xinghaitech.com</code> 结尾，凡拼写近似域名（如{' '}
+                      <code>recrult.cn</code>）均为仿冒。
+                    </li>
+                    <li>
+                      面试全程<strong>绝不会</strong>要求候选人共享整个电脑屏幕、登录手机银行报验证码或安装第三方{' '}
+                      <code>.exe</code> 检测插件。
+                    </li>
+                  </ul>
+                  <div className={styles.careersInfoBox}>
+                    <div>
+                      <span>官方招聘邮箱后缀</span>
+                      <code>@xinghaitech.com</code>
+                    </div>
+                    <div>
+                      <span>官方招聘门户</span>
+                      <code>https://careers.xinghaitech.com</code>
+                    </div>
+                  </div>
+                  <div className={styles.careersFoot}>
+                    <span>星海科技有限公司 招聘安全中心</span>
+                    <span>2026 年 11 月</span>
+                  </div>
+                </article>
               </div>
             </Browser>
           ),
         },
         {
           id: 'meeting',
-          title: '云端面试间 · 809-441-220',
+          title: '云端会议 809-441-220',
           icon: <Video size={14} />,
           open: meetingOpen,
           widthPct: 88,
@@ -359,7 +441,7 @@ export default function Level5FakeInterview({ api }: LevelProps) {
             <div className={styles.meetingWrap}>
               <div className={styles.videoCol}>
                 <div className={styles.videoStage}>
-                  {hasVideo ? (
+                  {!videoFailed ? (
                     <video
                       src={`${M}/interviewer.mp4`}
                       poster={`${M}/interviewer-portrait.webp`}
@@ -368,20 +450,20 @@ export default function Level5FakeInterview({ api }: LevelProps) {
                       muted
                       playsInline
                       className={styles.hostMedia}
-                      onError={() => setHasVideo(false)}
+                      onError={() => setVideoFailed(true)}
                     />
                   ) : (
                     <img
                       src={`${M}/interviewer-portrait.webp`}
                       alt="面试官画面"
-                      className={`${styles.hostMedia} ${styles.uncannyMotion}`}
+                      className={styles.hostMedia}
                     />
                   )}
 
                   <div className={styles.videoTopBar}>
                     <span className={styles.hostTag}>
                       <ShieldCheck size={13} color="#22c55e" />
-                      <span>809-441-220 · 林经理（主持人）</span>
+                      <span>林经理（主持人）</span>
                     </span>
                     <button
                       type="button"
@@ -389,30 +471,55 @@ export default function Level5FakeInterview({ api }: LevelProps) {
                       onClick={() => {
                         api.sfx.pop();
                         api.noteSignal('ai-face');
-                        setFaceInspectOpen((v) => !v);
+                        setStatsOpen((v) => !v);
                       }}
                     >
-                      <Eye size={13} />
-                      <span>{faceInspectOpen ? '收起' : '画面详情'}</span>
+                      <Activity size={13} />
+                      <span>{statsOpen ? '关闭统计' : '视频统计'}</span>
                     </button>
                   </div>
 
-                  {faceInspectOpen && (
+                  {statsOpen && (
                     <div className={styles.inspectOverlay}>
-                      <div>眨眼频率：0 次 / 22 秒</div>
-                      <div>下颌边缘：存在合成羽化与色差</div>
-                      <div>音画同步：口型延迟约 180ms</div>
+                      <div>接收分辨率：640×360 @ 18 fps</div>
+                      <div>音画同步偏移：+180 ms</div>
+                      <div>面部区域：高频涂抹，22 秒无眨眼动作</div>
                     </div>
                   )}
 
-                  {subtitle && <div className={styles.subtitleBar}>{subtitle}</div>}
+                  <div className={styles.videoBottomStack}>
+                    {subtitle && <div className={styles.subtitleBar}>{subtitle}</div>}
+                    {stage === 'q1' && q1Ready && !selfSpeaking && (
+                      <button
+                        type="button"
+                        className={styles.speakPromptBtn}
+                        onClick={handleMicSpeak}
+                      >
+                        <Mic size={14} />
+                        <span>点击开麦，开始自我介绍</span>
+                      </button>
+                    )}
+                    {selfSpeaking && (
+                      <div className={styles.speakingIndicator}>
+                        <Mic size={13} />
+                        <span>麦克风已开启，正在发言…</span>
+                      </div>
+                    )}
+                  </div>
                 </div>
 
                 <div className={styles.meetingControls}>
-                  <span className={styles.tmStaticBtn} aria-hidden="true">
-                    <Mic size={17} />
-                    <small>静音</small>
-                  </span>
+                  <button
+                    type="button"
+                    className={styles.micCtrlBtn}
+                    data-ready={stage === 'q1' && q1Ready && !selfSpeaking ? 'true' : 'false'}
+                    data-live={selfSpeaking ? 'true' : 'false'}
+                    onClick={handleMicSpeak}
+                    disabled={!(stage === 'q1' && q1Ready && !selfSpeaking)}
+                  >
+                    {selfSpeaking ? <Mic size={17} /> : <MicOff size={17} />}
+                    <small>{selfSpeaking ? '发言中' : stage === 'q1' && q1Ready ? '解除静音' : '已静音'}</small>
+                  </button>
                   <span className={styles.tmStaticBtn} aria-hidden="true">
                     <Video size={17} />
                     <small>视频</small>
@@ -420,7 +527,7 @@ export default function Level5FakeInterview({ api }: LevelProps) {
                   <button
                     type="button"
                     className={styles.ctrlBtn}
-                    disabled={stage === 'q1'}
+                    disabled={stage === 'q1' || stage === 'q2'}
                     onClick={() => {
                       if (sharingAll) handleStopShare();
                       else setSharePickerOpen(true);
@@ -452,45 +559,32 @@ export default function Level5FakeInterview({ api }: LevelProps) {
               <aside className={styles.chatCol}>
                 <div className={styles.chatColHead}>会议聊天</div>
                 <div className={styles.chatColBody}>
-                  {chatLines.map((line) => (
-                    <div key={line.id} className={styles.meetMsg}>
-                      <div className={styles.meetSender}>{line.sender}</div>
-                      <div className={styles.meetBubble}>{line.text}</div>
-                      {line.plugin && (
-                        <button
-                          type="button"
-                          className={styles.pluginBtn}
-                          onClick={() => {
-                            api.noteSignal('code-or-plugin');
-                            setPluginModalOpen(true);
-                          }}
-                        >
-                          <Download size={13} />
-                          <span>XinghaiTestPlugin_v2.exe (3.4 MB)</span>
-                        </button>
-                      )}
-                    </div>
-                  ))}
+                  {chatLines.length === 0 ? (
+                    <div className={styles.chatEmptyNote}>暂无聊天消息</div>
+                  ) : (
+                    chatLines.map((line) => (
+                      <div key={line.id} className={styles.meetMsg}>
+                        <div className={styles.meetSender}>{line.sender}</div>
+                        <div className={styles.meetBubble}>{line.text}</div>
+                        {line.plugin && (
+                          <button
+                            type="button"
+                            className={styles.pluginBtn}
+                            onClick={() => {
+                              api.noteSignal('code-or-plugin');
+                              setPluginModalOpen(true);
+                            }}
+                          >
+                            <Download size={13} />
+                            <span>XinghaiTestPlugin_v2.exe (3.4 MB)</span>
+                          </button>
+                        )}
+                      </div>
+                    ))
+                  )}
                 </div>
                 <div className={styles.chatColFoot}>
-                  {stage === 'q1' && (
-                    <button
-                      type="button"
-                      className={styles.meetReplyBtn}
-                      onClick={handleIntroReply}
-                    >
-                      做个简单自我介绍
-                    </button>
-                  )}
-                  {(stage === 'q3' || stage === 'q4') && (
-                    <button
-                      type="button"
-                      className={styles.meetReplyWarn}
-                      onClick={handleLeave}
-                    >
-                      正经面试不该要屏幕和验证码吧，我先退了
-                    </button>
-                  )}
+                  <div className={styles.meetFakeInput}>输入消息…</div>
                 </div>
               </aside>
             </div>
@@ -503,22 +597,26 @@ export default function Level5FakeInterview({ api }: LevelProps) {
             <div className={styles.pickerModal} onClick={(e) => e.stopPropagation()}>
               <div className={styles.pickerHead}>
                 <strong>选择要共享的内容</strong>
-                <button type="button" onClick={() => setSharePickerOpen(false)}>
+                <button
+                  type="button"
+                  onClick={() => setSharePickerOpen(false)}
+                  aria-label="关闭"
+                >
                   <X size={15} />
                 </button>
               </div>
               <div className={styles.pickerGrid}>
                 <button type="button" className={styles.pickerCard} onClick={handleShareAll}>
-                  <strong>整个屏幕（屏幕 1）</strong>
-                  <span>对方将看到你的全部桌面通知与手机同步短信</span>
+                  <strong>屏幕 1（整个屏幕）</strong>
+                  <span>共享整个桌面及系统通知</span>
                 </button>
                 <button
                   type="button"
                   className={styles.pickerCard}
                   onClick={handleShareWindowOnly}
                 >
-                  <strong>仅共享空白代码窗口</strong>
-                  <span>隐藏其他应用与系统通知弹窗</span>
+                  <strong>代码编辑器窗口</strong>
+                  <span>仅共享单个应用窗口</span>
                 </button>
               </div>
             </div>
@@ -529,14 +627,22 @@ export default function Level5FakeInterview({ api }: LevelProps) {
               <div className={styles.pickerHead}>
                 <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                   <ShieldAlert size={16} color="#dc2626" />
-                  确认运行 XinghaiTestPlugin_v2.exe？
+                  打开文件 — 安全警告
                 </strong>
-                <button type="button" onClick={() => setPluginModalOpen(false)}>
+                <button
+                  type="button"
+                  onClick={() => setPluginModalOpen(false)}
+                  aria-label="关闭"
+                >
                   <X size={15} />
                 </button>
               </div>
               <p className={styles.pluginWarnText}>
-                来源：云端会议聊天临时链接 · 未经星海科技官方签名。
+                无法验证发布者。确定要运行此软件吗？
+                <br />
+                名称：XinghaiTestPlugin_v2.exe
+                <br />
+                发布者：未知发布者
               </p>
               <div className={styles.pickerBtns}>
                 <button
@@ -544,14 +650,14 @@ export default function Level5FakeInterview({ api }: LevelProps) {
                   className={styles.checkSiteBtn}
                   onClick={() => setPluginModalOpen(false)}
                 >
-                  不运行，取消
+                  取消
                 </button>
                 <button
                   type="button"
                   className={styles.leaveMeetBtn}
                   onClick={() => finishOnce('malware')}
                 >
-                  仍要运行
+                  运行
                 </button>
               </div>
             </div>

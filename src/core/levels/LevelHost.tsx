@@ -1,41 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import { Navigate, useParams } from 'react-router';
 import { getAllLevels, getLevelById, getNextLevel } from './registry';
-import type { LevelApi, LevelDefinition, LevelProps } from './types';
+import type { LevelApi, LevelProps } from './types';
 import { isLevelUnlocked, useProgressStore } from '../progress/store';
 import { audioManager, preloadMediaUrls, subscribeAudioState } from '../audio/audioManager';
 import { sfx } from '../audio/sfx';
 import { runViewTransition, useIrisNavigate } from '../../ui/transition';
-import { levelBackdrop } from '../../ui/levelMedia';
 import { Hud } from './Hud';
 import { LevelIntro, OutcomeDebrief, TransitionCurtain } from './LevelStages';
 import styles from './LevelHost.module.css';
 
 type Phase = 'intro' | 'playing' | 'debrief' | 'transition';
-
-function LoadedLevel({ level, api }: { level: LevelDefinition; api: LevelApi }) {
-  const [Comp, setComp] = useState<ComponentType<LevelProps> | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    void level.load().then((mod) => {
-      if (!cancelled) setComp(() => mod.default);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [level]);
-
-  if (!Comp) {
-    return (
-      <div className={styles.loading}>
-        <span className={styles.spinner} aria-hidden="true" />
-      </div>
-    );
-  }
-
-  return <Comp api={api} />;
-}
 
 export function LevelHost() {
   const { levelId } = useParams<{ levelId: string }>();
@@ -54,14 +29,23 @@ function LevelHostInner({ levelId }: { levelId: string | undefined }) {
   const [outcomeId, setOutcomeId] = useState<string | null>(null);
   const [durationMs, setDurationMs] = useState(0);
   const [notedSignals, setNotedSignals] = useState<string[]>([]);
-  const [whisper, setWhisperState] = useState<string | null>(null);
-  const [idleWhisperVisible, setIdleWhisperVisible] = useState(false);
-  const [manualWhisper, setManualWhisper] = useState(false);
   const [audioPlaying, setAudioPlaying] = useState(false);
   const [runKey, setRunKey] = useState(0);
+  const [LevelComp, setLevelComp] = useState<ComponentType<LevelProps> | null>(null);
 
   const notedRef = useRef<string[]>([]);
   const startTimeRef = useRef<number>(0);
+
+  useEffect(() => {
+    if (!level) return;
+    let cancelled = false;
+    void level.load().then((mod) => {
+      if (!cancelled) setLevelComp(() => mod.default);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [level]);
 
   useEffect(() => {
     return subscribeAudioState((s) => setAudioPlaying(s.playing));
@@ -74,41 +58,18 @@ function LevelHostInner({ levelId }: { levelId: string | undefined }) {
     };
   }, []);
 
-  // Preload current level assets immediately
   useEffect(() => {
-    if (level?.preload) {
-      preloadMediaUrls(level.preload);
+    if (level) {
+      preloadMediaUrls([level.backdrop, ...(level.preload ?? [])]);
     }
   }, [level]);
 
-  // Preload next level assets once entering debrief
   const nextLevel = level ? getNextLevel(level.id) : undefined;
   useEffect(() => {
-    if (phase === 'debrief' && nextLevel?.preload) {
-      preloadMediaUrls(nextLevel.preload);
+    if (phase === 'debrief' && nextLevel) {
+      preloadMediaUrls([nextLevel.backdrop, ...(nextLevel.preload ?? [])]);
     }
   }, [phase, nextLevel]);
-
-  // Quiet idle whisper timer (only while playing)
-  useEffect(() => {
-    if (phase !== 'playing') return;
-
-    let timer: number | null = null;
-    const arm = () => {
-      setIdleWhisperVisible(false);
-      if (timer !== null) window.clearTimeout(timer);
-      timer = window.setTimeout(() => setIdleWhisperVisible(true), 13000);
-    };
-
-    timer = window.setTimeout(() => setIdleWhisperVisible(true), 13000);
-    window.addEventListener('pointerdown', arm, { passive: true });
-    window.addEventListener('keydown', arm, { passive: true });
-    return () => {
-      if (timer !== null) window.clearTimeout(timer);
-      window.removeEventListener('pointerdown', arm);
-      window.removeEventListener('keydown', arm);
-    };
-  }, [phase, runKey]);
 
   const noteSignal = useCallback(
     (id: string) => {
@@ -120,13 +81,6 @@ function LevelHostInner({ levelId }: { levelId: string | undefined }) {
       setNotedSignals(next);
     },
     [level, setNotedSignals]
-  );
-
-  const setWhisper = useCallback(
-    (text: string | null) => {
-      setWhisperState(text);
-    },
-    [setWhisperState]
   );
 
   const finish = useCallback(
@@ -173,12 +127,11 @@ function LevelHostInner({ levelId }: { levelId: string | undefined }) {
   const api: LevelApi = useMemo(
     () => ({
       noteSignal,
-      setWhisper,
       finish,
       sfx,
       audio: audioManager,
     }),
-    [noteSignal, setWhisper, finish]
+    [noteSignal, finish]
   );
 
   if (!level) {
@@ -192,14 +145,11 @@ function LevelHostInner({ levelId }: { levelId: string | undefined }) {
   }
 
   const outcome = outcomeId ? level.outcomes[outcomeId] : undefined;
-  const backdropSrc = levelBackdrop(level.id);
+  const backdropSrc = `./${level.backdrop.replace(/^\/+/, '')}`;
 
   const handleStart = () => {
     runViewTransition(() => {
       startTimeRef.current = Date.now();
-      setWhisperState(null);
-      setIdleWhisperVisible(false);
-      setManualWhisper(false);
       setPhase('playing');
     }, 'fade');
   };
@@ -212,16 +162,19 @@ function LevelHostInner({ levelId }: { levelId: string | undefined }) {
       setNotedSignals([]);
       setOutcomeId(null);
       setDurationMs(0);
-      setWhisperState(null);
-      setIdleWhisperVisible(false);
-      setManualWhisper(false);
       setRunKey((k) => k + 1);
       startTimeRef.current = Date.now();
       setPhase('playing');
     }, 'fade');
   };
 
-  const activeWhisper = whisper ?? (manualWhisper || idleWhisperVisible ? level.idleWhisper : null);
+  const renderedLevel = LevelComp ? (
+    <LevelComp key={`${level.id}-${runKey}`} api={api} />
+  ) : (
+    <div className={styles.loading}>
+      <span className={styles.spinner} aria-hidden="true" />
+    </div>
+  );
 
   return (
     <div className={styles.host}>
@@ -236,8 +189,6 @@ function LevelHostInner({ levelId }: { levelId: string | undefined }) {
       <Hud
         currentLevelId={level.id}
         playing={phase === 'playing'}
-        whisperOpen={Boolean(activeWhisper)}
-        onToggleWhisper={() => setManualWhisper((v) => !v)}
         onReplay={phase === 'playing' ? handleReplay : undefined}
       />
 
@@ -246,25 +197,7 @@ function LevelHostInner({ levelId }: { levelId: string | undefined }) {
 
         {phase === 'playing' && level.device === 'desktop' && (
           <div className={styles.desktopStage}>
-            <div className={styles.desktopFrame}>
-              <LoadedLevel key={`${level.id}-${runKey}`} level={level} api={api} />
-            </div>
-            {activeWhisper && (
-              <button
-                type="button"
-                className={styles.desktopWhisper}
-                role="status"
-                aria-live="polite"
-                onClick={() => {
-                  setManualWhisper(false);
-                  setIdleWhisperVisible(false);
-                  setWhisperState(null);
-                }}
-              >
-                <span className={styles.whisperDot} aria-hidden="true" />
-                <span>{activeWhisper}</span>
-              </button>
-            )}
+            <div className={styles.desktopFrame}>{renderedLevel}</div>
           </div>
         )}
 
@@ -272,7 +205,7 @@ function LevelHostInner({ levelId }: { levelId: string | undefined }) {
           <div className={styles.phoneAsymStage}>
             <div className={styles.phoneCol}>
               <div className={styles.phoneAura} aria-hidden="true" />
-              <LoadedLevel key={`${level.id}-${runKey}`} level={level} api={api} />
+              {renderedLevel}
             </div>
 
             <aside className={styles.marginCol} aria-label="幕次信息">
@@ -289,14 +222,6 @@ function LevelHostInner({ levelId }: { levelId: string | undefined }) {
                   <span className={styles.waveLabel}>VOICE</span>
                 </div>
               )}
-
-              <div
-                className={styles.whisperSlot}
-                data-visible={activeWhisper ? 'true' : 'false'}
-                aria-live="polite"
-              >
-                {activeWhisper && <p className={styles.whisperText}>{activeWhisper}</p>}
-              </div>
             </aside>
           </div>
         )}

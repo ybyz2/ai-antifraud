@@ -12,7 +12,7 @@ import {
   ShieldOff,
   Users,
 } from 'lucide-react';
-import type { LevelDefinition, OutcomeDef } from './types';
+import type { DebriefArtifact, LevelDefinition, OutcomeDef } from './types';
 import { Button } from '../../ui/Button';
 import { useMagnetic } from '../../ui/hooks';
 import { unlockAudio } from '../audio/sfx';
@@ -23,6 +23,10 @@ function formatElapsed(ms: number): string {
   const m = Math.floor(totalSec / 60);
   const s = totalSec % 60;
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+function assetSrc(rel: string): string {
+  return `./${rel.replace(/^\/+/, '')}`;
 }
 
 interface LevelIntroProps {
@@ -56,7 +60,7 @@ export function LevelIntro({ level, onStart }: LevelIntroProps) {
         <div className={styles.introMeta}>
           <span className={styles.metaNum}>{String(level.order).padStart(2, '0')}</span>
           <i className={styles.metaRule} aria-hidden="true" />
-          <span>{level.sceneTime.split('·')[0].trim()}</span>
+          <span>{level.sceneTime}</span>
         </div>
 
         <h1 className={styles.introTitle}>{level.title}</h1>
@@ -83,35 +87,25 @@ export function LevelIntro({ level, onStart }: LevelIntroProps) {
   );
 }
 
-function LevelSignatureArtifact({
-  levelId,
+function ArtifactPlate({
+  artifact,
   outcome,
 }: {
-  levelId: string;
+  artifact: DebriefArtifact;
   outcome: OutcomeDef;
 }) {
   const safe = outcome.kind !== 'scammed';
 
-  if (levelId === 'l1-class-group') {
+  if (artifact.type === 'avatar') {
     return (
       <div className={styles.artCard} data-tone={outcome.kind}>
-        <img
-          src="./media/l1-class-group/avatar-teacher.webp"
-          alt=""
-          className={styles.artAvatar}
-        />
+        <img src={assetSrc(artifact.avatar)} alt="" className={styles.artAvatar} />
         <div className={styles.artMain}>
           <div className={styles.artTitle}>
             <Users size={14} />
-            <span>计科2401班级群</span>
+            <span>{artifact.title}</span>
           </div>
-          <div className={styles.artBigVal}>
-            {outcome.kind === 'sharp'
-              ? '3 个假号已移出'
-              : outcome.kind === 'cautious'
-                ? '¥268 未支付'
-                : '¥268 → *辉'}
-          </div>
+          <div className={styles.artBigVal}>{artifact.value}</div>
         </div>
         <span className={styles.artBadge}>
           {safe ? <ShieldCheck size={20} /> : <ShieldOff size={20} />}
@@ -120,7 +114,7 @@ function LevelSignatureArtifact({
     );
   }
 
-  if (levelId === 'l2-fake-site') {
+  if (artifact.type === 'domains') {
     return (
       <div className={styles.artCard} data-tone={outcome.kind}>
         <div className={styles.artIconBox}>
@@ -128,84 +122,70 @@ function LevelSignatureArtifact({
         </div>
         <div className={styles.artMain}>
           <div className={styles.artSplitRow}>
-            <span className={styles.domainOk}>lingxi.ai · OV</span>
-            <span className={styles.domainBad}>cdn-lingxi-nw.hl.cn · DV</span>
+            <span className={styles.domainOk}>{artifact.goodDomain}</span>
+            <span className={styles.domainBad}>{artifact.badDomain}</span>
           </div>
-          <div className={styles.artBigVal}>
-            {safe ? '未运行假 MSI · 系统洁净' : '银狐远控 · 微信已被封'}
-          </div>
+          <div className={styles.artBigVal}>{artifact.value}</div>
         </div>
       </div>
     );
   }
 
-  if (levelId === 'l3-parttime') {
+  if (artifact.type === 'file') {
     return (
       <div className={styles.artCard} data-tone={outcome.kind}>
         <div className={styles.artIconBox}>
           <FileX2 size={18} />
         </div>
         <div className={styles.artMain}>
-          <div className={styles.artTitle}>培训分期协议 · ¥3,980</div>
-          <div className={styles.artBigVal}>
-            {outcome.kind === 'sharp'
-              ? '协议作废 · 净赚 ¥15'
-              : outcome.kind === 'cautious'
-                ? '0 损失脱身'
-                : outcome.loss ?? '分期已生效'}
-          </div>
+          <div className={styles.artTitle}>{artifact.title}</div>
+          <div className={styles.artBigVal}>{artifact.value}</div>
         </div>
       </div>
     );
   }
 
-  if (levelId === 'l4-ai-host') {
+  if (artifact.type === 'scan') {
     return (
       <div className={styles.artCard} data-tone={outcome.kind}>
         <div className={styles.scanThumbWrap}>
-          <img
-            src="./media/l4-ai-host/old-motherboard.webp"
-            alt=""
-            className={styles.artThumb}
-          />
+          <img src={assetSrc(artifact.thumb)} alt="" className={styles.artThumb} />
           <span className={styles.scanLine} aria-hidden="true" />
         </div>
         <div className={styles.artMain}>
           <div className={styles.artTitle}>
             <Cpu size={14} />
-            <span>i5-4590 (2014) · 真实算力 ¥0.00</span>
+            <span>{artifact.title}</span>
           </div>
-          <div className={styles.artBigVal}>
-            {safe ? '二手 ¥320 ≠ 标价 ¥2,780' : `${outcome.loss ?? '-¥2,780'} 买回旧机`}
-          </div>
+          <div className={styles.artBigVal}>{artifact.value}</div>
         </div>
       </div>
     );
   }
 
-  if (levelId === 'l5-fake-interview') {
+  if (artifact.type === 'sms') {
     return (
       <div className={styles.artCard} data-tone={outcome.kind}>
         <div className={styles.artIconBox}>
           <MonitorOff size={18} />
         </div>
         <div className={styles.artMain}>
-          <div className={styles.artTitle}>短信验证码</div>
+          <div className={styles.artTitle}>{artifact.title}</div>
           <div className={styles.smsCodeRow}>
             <code
               className={safe ? styles.codeMasked : styles.codeExposed}
               title={safe ? '悬停查看' : undefined}
             >
-              849201
+              {artifact.code}
             </code>
-            <span className={styles.smsState}>{safe ? '未泄露' : '全屏已暴露'}</span>
+            <span className={styles.smsState}>{artifact.state}</span>
           </div>
         </div>
       </div>
     );
   }
 
-  if (levelId === 'l6-voice-clone') {
+  if (artifact.type === 'voice') {
     return (
       <div className={styles.artCard} data-tone={outcome.kind}>
         <div className={styles.voiceCompare} aria-hidden="true">
@@ -217,10 +197,8 @@ function LevelSignatureArtifact({
           <span />
         </div>
         <div className={styles.artMain}>
-          <div className={styles.artTitle}>AI 克隆声纹 · 98% 相似</div>
-          <div className={styles.artBigVal}>
-            {safe ? '真陈宇在图书馆' : '¥3,000 → 周海涛'}
-          </div>
+          <div className={styles.artTitle}>{artifact.title}</div>
+          <div className={styles.artBigVal}>{artifact.value}</div>
         </div>
       </div>
     );
@@ -229,11 +207,7 @@ function LevelSignatureArtifact({
   return (
     <div className={styles.artCard} data-tone={outcome.kind}>
       <div className={styles.faceThumbWrap}>
-        <img
-          src="./media/l7-deepfake-call/dad-portrait.webp"
-          alt=""
-          className={styles.artThumb}
-        />
+        <img src={assetSrc(artifact.thumb)} alt="" className={styles.artThumb} />
         <span className={styles.faceBracket} aria-hidden="true">
           <ScanFace size={18} />
         </span>
@@ -241,15 +215,9 @@ function LevelSignatureArtifact({
       <div className={styles.artMain}>
         <div className={styles.artTitle}>
           <PhoneCall size={14} />
-          <span>138 **** 6219</span>
+          <span>{artifact.title}</span>
         </div>
-        <div className={styles.artBigVal}>
-          {outcome.kind === 'sharp'
-            ? '原号接通 · 换脸破局'
-            : safe
-              ? '¥5,000 未转出'
-              : '¥5,000 → 李强'}
-        </div>
+        <div className={styles.artBigVal}>{artifact.value}</div>
       </div>
     </div>
   );
@@ -312,7 +280,7 @@ export function OutcomeDebrief({
           </div>
         </div>
 
-        <LevelSignatureArtifact levelId={level.id} outcome={outcome} />
+        <ArtifactPlate artifact={level.getArtifact(outcome)} outcome={outcome} />
 
         <ul className={styles.todoList} aria-label="本幕破绽">
           {level.signals.map((sig, idx) => {

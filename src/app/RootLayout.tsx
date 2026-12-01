@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router';
+import { AudioSplash } from '../ui/AudioSplash';
 import { Cursor } from '../ui/Cursor';
 import { TabLure } from '../ui/TabLure';
 import { useProgressStore } from '../core/progress/store';
@@ -7,9 +8,9 @@ import { syncAudioMuteState } from '../core/audio/audioManager';
 import { unlockAudio } from '../core/audio/sfx';
 
 const TITLES: Array<[RegExp, string]> = [
-  [/^\/play/, 'AI 幻局 · 入局中'],
-  [/^\/result/, 'AI 幻局 · 报告'],
-  [/^\/cases/, 'AI 幻局 · 档案'],
+  [/^\/play/, 'AI 幻局 - 入局中'],
+  [/^\/result/, 'AI 幻局 - 报告'],
+  [/^\/cases/, 'AI 幻局 - 档案'],
 ];
 
 export function RootLayout() {
@@ -20,7 +21,6 @@ export function RootLayout() {
     window.scrollTo(0, 0);
   }, [pathname]);
 
-  // Global "M" toggles sound everywhere
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'm' && e.key !== 'M') return;
@@ -39,6 +39,7 @@ export function RootLayout() {
   return (
     <>
       <Outlet />
+      <AudioSplash />
       <Cursor />
       <TabLure />
     </>

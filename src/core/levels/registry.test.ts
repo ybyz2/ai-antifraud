@@ -2,29 +2,64 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { getAllLevels } from './registry';
-import { getCaseById } from '../../content/cases';
+import { getAllCases, getCaseById } from '../../content/cases';
 import { evaluateProgress, FIXED_CLOSING_MESSAGE, getGrade } from '../progress/grading';
 import { scoreLevel } from '../progress/scoring';
 
-describe('AI 幻局 · 7 关与核心契约校验', () => {
+const FORBIDDEN_PUNCT = /[「」·]/;
+
+describe('AI 幻局 7 关与核心契约校验', () => {
   const levels = getAllLevels();
+  const cases = getAllCases();
 
   it('自动发现恰好 7 关，且顺序严格为 1..7', () => {
     expect(levels).toHaveLength(7);
     expect(levels.map((l) => l.order)).toEqual([1, 2, 3, 4, 5, 6, 7]);
   });
 
-  it('每关包含合法结局、关键核验信号及可解析的案例 ID', () => {
+  it('每关包含合法结局、关键核验信号、完整资源与可解析案例 ID', () => {
     for (const lvl of levels) {
       expect(lvl.signals.length).toBeGreaterThanOrEqual(3);
       expect(Object.keys(lvl.outcomes).length).toBeGreaterThanOrEqual(3);
+
+      const backdropAbs = path.join(process.cwd(), 'public', lvl.backdrop.replace(/^\/+/, ''));
+      expect(fs.existsSync(backdropAbs), `Missing backdrop: ${lvl.backdrop}`).toBe(true);
+
+      for (const outcome of Object.values(lvl.outcomes)) {
+        const artifact = lvl.getArtifact(outcome);
+        expect(artifact).toBeDefined();
+      }
+
       for (const cid of lvl.caseIds) {
         expect(getCaseById(cid), `Missing case ${cid} in ${lvl.id}`).toBeDefined();
       }
+
       for (const mediaRel of lvl.preload ?? []) {
         const abs = path.join(process.cwd(), 'public', mediaRel.replace(/^\/+/, ''));
         expect(fs.existsSync(abs), `Missing preload asset: ${mediaRel}`).toBe(true);
       }
+    }
+  });
+
+  it('全部关卡与档案文案不含禁用标点符号', () => {
+    for (const lvl of levels) {
+      expect(lvl.title).not.toMatch(FORBIDDEN_PUNCT);
+      expect(lvl.sceneTime).not.toMatch(FORBIDDEN_PUNCT);
+      expect(lvl.openingLine).not.toMatch(FORBIDDEN_PUNCT);
+      expect(lvl.transition).not.toMatch(FORBIDDEN_PUNCT);
+      for (const sig of lvl.signals) {
+        expect(sig.label).not.toMatch(FORBIDDEN_PUNCT);
+      }
+      for (const out of Object.values(lvl.outcomes)) {
+        expect(out.headline).not.toMatch(FORBIDDEN_PUNCT);
+        expect(out.consequence).not.toMatch(FORBIDDEN_PUNCT);
+        if (out.loss) expect(out.loss).not.toMatch(FORBIDDEN_PUNCT);
+      }
+    }
+    for (const entry of cases) {
+      expect(entry.title).not.toMatch(FORBIDDEN_PUNCT);
+      expect(entry.summary).not.toMatch(FORBIDDEN_PUNCT);
+      expect(entry.source).not.toMatch(FORBIDDEN_PUNCT);
     }
   });
 

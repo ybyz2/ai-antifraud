@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import {
   ChevronLeft,
-  Code2,
+  ChevronRight,
   Eye,
+  Headphones,
   MoreHorizontal,
+  Share2,
   ShieldAlert,
   ShoppingBag,
-  Terminal,
+  Store,
   X,
 } from 'lucide-react';
 import type { LevelProps } from '../../core/levels/types';
@@ -19,19 +21,22 @@ const DANMAKU = [
   { id: 'd1', user: '风清扬', text: '上个月买了两台，今天已经回本一半了！' },
   { id: 'd2', user: '小鹿同学', text: '插上网线真能自动卖 Token 吗？' },
   { id: 'd3', user: '宝妈副业日记', text: '刚提现 120 秒到支付宝，准备再拍一台' },
-  { id: 'd4', user: '电子厂阿强', text: '3号链接还有现货吗？' },
-  { id: 'd5', user: '冷静吃瓜', text: '为什么商品页不敢写 CPU 和显卡具体型号？' },
+  { id: 'd4', user: '电子厂阿强', text: '1号链接还有现货吗？' },
+  { id: 'd5', user: '冷静吃瓜', text: '点进去看了下，商品页怎么没写具体配置型号？' },
 ];
+
+type SheetKind = 'sku' | 'params' | 'guarantee' | 'shop' | 'service' | 'report' | null;
 
 export default function Level4AiHost({ api }: LevelProps) {
   const [view, setView] = useState<'live' | 'shop'>('live');
   const [danmakuCount, setDanmakuCount] = useState(2);
   const [income, setIncome] = useState(42.18);
-  const [xrayPct, setXrayPct] = useState(18);
-  const [codeOpen, setCodeOpen] = useState(false);
-  const [bootOpen, setBootOpen] = useState(false);
+  const [selectedSku, setSelectedSku] = useState<'std' | 'vip'>('std');
+  const [sheet, setSheet] = useState<SheetKind>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [checkout, setCheckout] = useState<'std' | 'vip' | null>(null);
+  const [liveVideoFailed, setLiveVideoFailed] = useState(false);
+  const [serviceAsked, setServiceAsked] = useState(false);
 
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -47,25 +52,47 @@ export default function Level4AiHost({ api }: LevelProps) {
     return () => window.clearInterval(id);
   }, []);
 
-  const handleXrayChange = (val: number) => {
-    setXrayPct(val);
-    if (val >= 55) {
-      api.noteSignal('old-board');
-      api.setWhisper('滑开外壳一看：里面是 2014 年的 i5-4590 老主板与 GT 730 亮机卡。');
+  const openSheet = (kind: SheetKind) => {
+    api.sfx.pop();
+    if (kind === 'params') api.noteSignal('specs-vague');
+    if (kind === 'guarantee') api.noteSignal('no-return');
+    if (kind === 'shop') api.noteSignal('low-shop');
+    setSheet(kind);
+  };
+
+  const handleShopScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    const el = e.currentTarget;
+    if (el.scrollTop + el.clientHeight >= el.scrollHeight - 40) {
+      api.noteSignal('bait-terms');
     }
   };
+
+  const skuPrice = selectedSku === 'std' ? '2,780' : '6,980';
 
   return (
     <PhoneFrame time="20:18" statusBarTheme={view === 'live' ? 'dark' : 'light'}>
       {view === 'live' ? (
         <div className={styles.liveScreen}>
-          <img src={`${M}/host-portrait.webp`} alt="" className={styles.liveBg} />
+          {!liveVideoFailed ? (
+            <video
+              src={`${M}/host-live.mp4`}
+              poster={`${M}/host-portrait.webp`}
+              autoPlay
+              loop
+              muted
+              playsInline
+              className={styles.liveBg}
+              onError={() => setLiveVideoFailed(true)}
+            />
+          ) : (
+            <img src={`${M}/host-portrait.webp`} alt="" className={styles.liveBg} />
+          )}
           <div className={styles.liveScrim} />
 
           <header className={styles.liveTop}>
             <div className={styles.hostPill}>
               <img src={`${M}/product-box.webp`} alt="" className={styles.hostMiniAvatar} />
-              <div>
+              <div className={styles.hostMeta}>
                 <div className={styles.hostName}>智算创业严选</div>
                 <div className={styles.hostViewer}>
                   <Eye size={11} /> 1.4万本场点赞
@@ -96,7 +123,7 @@ export default function Level4AiHost({ api }: LevelProps) {
           </header>
 
           <div className={styles.liveTicker}>
-            <span>后台演示收益</span>
+            <span>实时算力收益</span>
             <strong>¥ {income.toFixed(2)} ↑</strong>
           </div>
 
@@ -121,11 +148,11 @@ export default function Level4AiHost({ api }: LevelProps) {
             >
               <img src={`${M}/product-box.webp`} alt="" className={styles.prodThumb} />
               <div className={styles.prodMeta}>
-                <div className={styles.prodTitle}>1号链接 · AI 算力创业主机</div>
-                <div className={styles.prodSub}>插电卖 Token · 30 天回本</div>
+                <div className={styles.prodTitle}>1号链接 AI 算力托管创业主机</div>
+                <div className={styles.prodSub}>插电联网自动运行，直播间专享价</div>
                 <div className={styles.prodBottom}>
                   <span className={styles.prodPrice}>¥2,780</span>
-                  <span className={styles.prodCta}>抢购</span>
+                  <span className={styles.prodCta}>去抢购</span>
                 </div>
               </div>
             </button>
@@ -149,162 +176,209 @@ export default function Level4AiHost({ api }: LevelProps) {
         </div>
       ) : (
         <div className={styles.shopScreen}>
-          <header className={styles.shopNav}>
-            <button type="button" className={styles.navIconBtn} onClick={() => setView('live')}>
-              <ChevronLeft size={21} />
-            </button>
-            <span className={styles.navTitle}>商品与买家实测</span>
-            <button type="button" className={styles.navIconBtn} onClick={() => setMenuOpen(true)}>
-              <MoreHorizontal size={20} />
-            </button>
-          </header>
-
-          <div className={styles.shopScroll}>
-            {/* Interactive Before/After X-Ray Teardown Slider */}
-            <div className={styles.xrayBox}>
-              <img src={`${M}/product-box.webp`} alt="宣传外观" className={styles.xrayImg} />
-              <div
-                className={styles.xrayReveal}
-                style={{ clipPath: `inset(0 ${100 - xrayPct}% 0 0)` }}
-              >
-                <img src={`${M}/old-motherboard.webp`} alt="拆机主板" className={styles.xrayImg} />
-                <div className={styles.xraySpecTag}>
-                  i5-4590 (2014) · GT 730 · 估价 ¥320
+          <div className={styles.shopScroll} onScroll={handleShopScroll}>
+            {/* Authentic floating top gallery with translucent circular overlay buttons */}
+            <div className={styles.heroGallery}>
+              <img src={`${M}/product-box.webp`} alt="AI 算力托管主机" className={styles.heroImg} />
+              <div className={styles.heroNav}>
+                <button
+                  type="button"
+                  className={styles.heroCircleBtn}
+                  onClick={() => setView('live')}
+                  aria-label="返回直播间"
+                >
+                  <ChevronLeft size={20} />
+                </button>
+                <div className={styles.heroNavRight}>
+                  <span className={styles.heroCircleBtn} aria-hidden="true">
+                    <Share2 size={16} />
+                  </span>
+                  <button
+                    type="button"
+                    className={styles.heroCircleBtn}
+                    onClick={() => openSheet('report')}
+                    aria-label="更多操作"
+                  >
+                    <MoreHorizontal size={18} />
+                  </button>
                 </div>
               </div>
-              <div className={styles.xrayDivider} style={{ left: `${xrayPct}%` }} />
-              <input
-                type="range"
-                min={0}
-                max={100}
-                value={xrayPct}
-                aria-label="左右滑动对比宣传外壳与买家拆机主板"
-                className={styles.xrayRange}
-                onChange={(e) => handleXrayChange(Number(e.target.value))}
-              />
-              <div className={styles.xrayLabels}>
-                <span>← 买家拆机实拍</span>
-                <span>官方 RGB 宣传图 →</span>
-              </div>
+              <span className={styles.galleryIndex}>1/4</span>
             </div>
 
-            <section className={styles.priceBlock}>
-              <div className={styles.priceRow}>
-                <span className={styles.bigPrice}>¥2,780</span>
-                <span className={styles.roiTag}>号称 30 天回本</span>
-              </div>
-              <h2>AI 专用算力创业主机｜插电联网自动出售大模型 Token</h2>
-              <div className={styles.vagueSpecs}>
-                <span>处理器：企业级 AI 加速核心</span>
-                <span>显卡：独立 AI 专用算力卡</span>
-              </div>
-            </section>
-
-            {/* Fake Live Earnings Dashboard + Source Code Flip */}
-            <section className={styles.sectionBox}>
-              <div className={styles.secHead}>
-                <span>实时算力收益演示</span>
-                <button
-                  type="button"
-                  className={styles.codeToggleBtn}
-                  onClick={() => {
-                    api.sfx.pop();
-                    api.noteSignal('fake-code');
-                    setCodeOpen((v) => !v);
-                  }}
-                >
-                  <Code2 size={13} />
-                  <span>{codeOpen ? '看面板' : 'F12 看源码'}</span>
-                </button>
-              </div>
-
-              {!codeOpen ? (
-                <div className={styles.counterBox}>
-                  <span>今日已产出 Token 收益</span>
-                  <strong>¥ {income.toFixed(2)}</strong>
+            {/* Authentic Douyin Mall Price & Title Card */}
+            <section className={styles.card}>
+              <div className={styles.priceTopRow}>
+                <div className={styles.priceLeft}>
+                  <span className={styles.currency}>¥</span>
+                  <strong className={styles.priceNum}>{skuPrice}</strong>
+                  <span className={styles.origPrice}>
+                    {selectedSku === 'std' ? '¥5,980' : '¥12,800'}
+                  </span>
+                  <span className={styles.promoBadge}>直播间专享</span>
                 </div>
-              ) : (
-                <pre className={styles.codeBlock}>{`// 后台收益前端脚本（未连接任何 GPU 节点）
-setInterval(() => {
-  fakeBalance += 0.03; // 每秒固定加三分钱
-  renderCounter(fakeBalance);
-}, 1000);`}</pre>
-              )}
-            </section>
+                <span className={styles.soldCount}>已售 1.2万+</span>
+              </div>
 
-            {/* Bait Payout + Upgrade Trap */}
-            <section className={styles.sectionBox}>
-              <div className={styles.baitCard}>
-                <div className={styles.baitTop}>
-                  <span>首月体验返现</span>
-                  <strong>已提现 ¥120.00</strong>
-                </div>
-                <p>
-                  注：累计提现满 ¥200 须升级 <strong>¥6,980 尊享算力节点版</strong> 解锁提现通道。
-                </p>
-                <button
-                  type="button"
-                  className={styles.upgradeBtn}
-                  onClick={() => {
-                    api.noteSignal('bait-upgrade');
-                    setCheckout('vip');
-                  }}
-                >
-                  升级尊享版（¥6,980）
-                </button>
+              <h2 className={styles.goodsTitle}>
+                AI 算力托管创业主机 桌面迷你低功耗版 插电联网全自动运行
+              </h2>
+
+              <div className={styles.promoTags}>
+                <span>立减 ¥200 已抵扣</span>
+                <span>直播专拍链接</span>
               </div>
             </section>
 
-            {/* Startup Services Inspection */}
-            <section className={styles.sectionBox}>
+            {/* Authentic SKU / Guarantee / Specs / Shipping rows */}
+            <section className={`${styles.card} ${styles.rowCard}`}>
               <button
                 type="button"
-                className={styles.bootToggle}
-                onClick={() => {
-                  api.sfx.pop();
-                  api.noteSignal('remote-svc');
-                  setBootOpen((v) => !v);
-                }}
+                className={styles.infoRow}
+                onClick={() => openSheet('sku')}
               >
-                <Terminal size={15} />
-                <span>买家反馈：查看该主机开机自启项</span>
+                <span className={styles.rowLabel}>已选</span>
+                <span className={styles.rowValue}>
+                  {selectedSku === 'std'
+                    ? '标准版（基础算力节点），1 件'
+                    : '尊享节点版（持续提现权限），1 件'}
+                </span>
+                <ChevronRight size={15} className={styles.rowChevron} />
               </button>
-              {bootOpen && (
-                <div className={styles.bootDetail}>
-                  预装隐藏服务 <code>SuLian_Remote_Service.exe</code>（开机自启 · 卸载权限已锁定），商家可随时远程接管设备。
+
+              <button
+                type="button"
+                className={styles.infoRow}
+                onClick={() => openSheet('guarantee')}
+              >
+                <span className={styles.rowLabel}>保障</span>
+                <span className={styles.rowValue}>不支持7天无理由退货  拆封不退不换</span>
+                <ChevronRight size={15} className={styles.rowChevron} />
+              </button>
+
+              <button
+                type="button"
+                className={styles.infoRow}
+                onClick={() => openSheet('params')}
+              >
+                <span className={styles.rowLabel}>参数</span>
+                <span className={styles.rowValue}>品牌  处理器型号  显卡型号  功耗…</span>
+                <ChevronRight size={15} className={styles.rowChevron} />
+              </button>
+
+              <div className={styles.infoRowStatic}>
+                <span className={styles.rowLabel}>发货</span>
+                <span className={styles.rowValue}>预计 48 小时内从浙江义乌发货  快递免运费</span>
+              </div>
+            </section>
+
+            {/* Authentic Store Strip */}
+            <section className={styles.card}>
+              <div className={styles.storeRow}>
+                <div className={styles.storeLogo} aria-hidden="true">
+                  智算
                 </div>
-              )}
+                <div className={styles.storeMeta}>
+                  <div className={styles.storeName}>智算创业严选小店</div>
+                  <div className={styles.storeScoreRow}>
+                    <span className={styles.lowScorePill}>店铺体验分 3.1 低</span>
+                    <span className={styles.storeAge}>新店开业 12 天</span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className={styles.storeBtn}
+                  onClick={() => openSheet('shop')}
+                >
+                  店铺资质
+                </button>
+              </div>
+            </section>
+
+            {/* Authentic Product Graphic Details & Fine-Print Terms */}
+            <section className={styles.card}>
+              <div className={styles.detailDivider}>
+                <i />
+                <span>商品详情</span>
+                <i />
+              </div>
+
+              <div className={styles.detailPoster}>
+                <div className={styles.posterTag}>CLOUD COMPUTE BOX</div>
+                <h3>桌面级智能托管终端</h3>
+                <p>插电联网自动接入云端调度池，免人工值守，居家轻创业优选方案。</p>
+                <div className={styles.posterGrid}>
+                  <div>
+                    <strong>即插即用</strong>
+                    <span>接通电源网线即可开机</span>
+                  </div>
+                  <div>
+                    <strong>静音机身</strong>
+                    <span>桌面紧凑尺寸不占空间</span>
+                  </div>
+                </div>
+              </div>
+
+              <div
+                className={styles.noticeBox}
+                onClick={() => api.noteSignal('bait-terms')}
+              >
+                <div className={styles.noticeTitle}>购买须知</div>
+                <p>
+                  1. 本品为定制算力节点硬件设备，一经发出拆封通电不支持 7 天无理由退换货。
+                </p>
+                <p>
+                  2. 新机首月享 ¥120 体验提现额度；累计收益满 ¥200 后须升级 ¥6,980 尊享节点套餐方可开通持续提现通道。
+                </p>
+                <p>
+                  3. 页面演示数据为理想网络测算，实际产出以平台调度规则为准。
+                </p>
+              </div>
             </section>
           </div>
 
+          {/* 100% Authentic Mobile E-commerce Bottom Bar */}
           <footer className={styles.shopBar}>
-            <button
-              type="button"
-              className={styles.leaveBtn}
-              onClick={() => api.finish('left')}
-            >
-              划走
-            </button>
-            <button
-              type="button"
-              className={styles.reportBtn}
-              onClick={() => api.finish('reported')}
-            >
-              <ShieldAlert size={14} />
-              <span>举报</span>
-            </button>
+            <div className={styles.barIconGroup}>
+              <button
+                type="button"
+                className={styles.barToolBtn}
+                onClick={() => openSheet('shop')}
+              >
+                <Store size={18} />
+                <span>店铺</span>
+              </button>
+              <button
+                type="button"
+                className={styles.barToolBtn}
+                onClick={() => openSheet('service')}
+              >
+                <Headphones size={18} />
+                <span>客服</span>
+              </button>
+              <button
+                type="button"
+                className={styles.barToolBtn}
+                onClick={() => openSheet('report')}
+              >
+                <ShieldAlert size={18} />
+                <span>举报</span>
+              </button>
+            </div>
+
             <button
               type="button"
               className={styles.buyBtn}
-              onClick={() => setCheckout('std')}
+              onClick={() => openSheet('sku')}
             >
-              <ShoppingBag size={14} />
-              <span>立即购买 ¥2,780</span>
+              <span>立即抢购</span>
+              <strong>¥{skuPrice}</strong>
             </button>
           </footer>
         </div>
       )}
 
+      {/* Live stream more menu */}
       {menuOpen && (
         <div className={styles.modalBg} onClick={() => setMenuOpen(false)}>
           <div className={styles.actionSheet} onClick={(e) => e.stopPropagation()}>
@@ -313,10 +387,10 @@ setInterval(() => {
               className={styles.dangerAct}
               onClick={() => api.finish('reported')}
             >
-              举报直播间（虚假算力 / 老旧翻新）
+              举报该直播间
             </button>
             <button type="button" onClick={() => api.finish('left')}>
-              不买，直接划走
+              不感兴趣，离开直播间
             </button>
             <button type="button" onClick={() => setMenuOpen(false)}>
               取消
@@ -325,18 +399,215 @@ setInterval(() => {
         </div>
       )}
 
+      {/* Shop bottom sheets */}
+      {sheet && (
+        <div className={styles.modalBg} onClick={() => setSheet(null)}>
+          <div className={styles.sheetPanel} onClick={(e) => e.stopPropagation()}>
+            <div className={styles.sheetHead}>
+              <strong>
+                {sheet === 'sku'
+                  ? '选择版本规格'
+                  : sheet === 'params'
+                    ? '产品参数'
+                    : sheet === 'guarantee'
+                      ? '服务保障'
+                      : sheet === 'shop'
+                        ? '店铺工商与评分'
+                        : sheet === 'service'
+                          ? '联系商家客服'
+                          : '反馈与举报'}
+              </strong>
+              <button type="button" onClick={() => setSheet(null)} aria-label="关闭">
+                <X size={16} />
+              </button>
+            </div>
+
+            {sheet === 'sku' && (
+              <div className={styles.skuBody}>
+                <div className={styles.skuPreview}>
+                  <img src={`${M}/product-box.webp`} alt="" />
+                  <div>
+                    <div className={styles.skuPrice}>¥{skuPrice}</div>
+                    <div className={styles.skuStock}>库存紧张  每人限购 2 台</div>
+                  </div>
+                </div>
+                <div className={styles.skuSectionLabel}>配置版本</div>
+                <div className={styles.skuOptions}>
+                  <button
+                    type="button"
+                    className={styles.skuOpt}
+                    data-active={selectedSku === 'std' ? 'true' : 'false'}
+                    onClick={() => setSelectedSku('std')}
+                  >
+                    <strong>标准版（基础算力节点）</strong>
+                    <span>¥2,780</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.skuOpt}
+                    data-active={selectedSku === 'vip' ? 'true' : 'false'}
+                    onClick={() => {
+                      api.noteSignal('bait-terms');
+                      setSelectedSku('vip');
+                    }}
+                  >
+                    <strong>尊享节点版（开通持续提现权限）</strong>
+                    <span>¥6,980</span>
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  className={styles.sheetPrimaryBtn}
+                  onClick={() => {
+                    setSheet(null);
+                    setCheckout(selectedSku);
+                  }}
+                >
+                  立即支付 ¥{skuPrice}
+                </button>
+              </div>
+            )}
+
+            {sheet === 'params' && (
+              <div className={styles.specTable}>
+                <div>
+                  <span>品牌</span>
+                  <strong>无品牌（ODM 白牌定制）</strong>
+                </div>
+                <div>
+                  <span>处理器型号</span>
+                  <strong>商用多核处理器（以实物为准）</strong>
+                </div>
+                <div>
+                  <span>显卡型号</span>
+                  <strong>独立图形显示核心（以实物为准）</strong>
+                </div>
+                <div>
+                  <span>整机功耗</span>
+                  <strong>约 300W（需全天通电联网）</strong>
+                </div>
+                <div>
+                  <span>生产企业</span>
+                  <strong>详见外包装合格证</strong>
+                </div>
+                <div>
+                  <span>3C 认证编号</span>
+                  <strong>未公示</strong>
+                </div>
+              </div>
+            )}
+
+            {sheet === 'guarantee' && (
+              <div className={styles.guaranteeList}>
+                <div>
+                  <strong>不支持 7 天无理由退货</strong>
+                  <p>该商品属于定制硬件类目，订单发货或拆封通电后不支持七天无理由退换。</p>
+                </div>
+                <div>
+                  <strong>商家自行售后</strong>
+                  <p>未加入平台官方延保与假一赔四保障计划，售后纠纷需自行联系店铺协商。</p>
+                </div>
+              </div>
+            )}
+
+            {sheet === 'shop' && (
+              <div className={styles.specTable}>
+                <div>
+                  <span>店铺名称</span>
+                  <strong>智算创业严选小店</strong>
+                </div>
+                <div>
+                  <span>开店时长</span>
+                  <strong>12 天（新开店铺）</strong>
+                </div>
+                <div>
+                  <span>商家体验分</span>
+                  <strong className={styles.warnText}>3.1 / 5.0（低于 92% 同行）</strong>
+                </div>
+                <div>
+                  <span>消费者保障金</span>
+                  <strong className={styles.warnText}>未缴纳</strong>
+                </div>
+                <div>
+                  <span>主体类型</span>
+                  <strong>义乌市某日用百货经营部（个体户）</strong>
+                </div>
+              </div>
+            )}
+
+            {sheet === 'service' && (
+              <div className={styles.serviceBody}>
+                <div className={styles.serviceBubble}>
+                  您好！1号链接现拍现发，插电连网就能跑。首月可先体验提现 ¥120，后续提现按规则升级尊享节点即可。
+                </div>
+                {serviceAsked && (
+                  <>
+                    <div className={styles.serviceUserBubble}>
+                      请问里面的 CPU 和显卡具体是什么型号？不赚钱能退货吗？
+                    </div>
+                    <div className={styles.serviceBubble}>
+                      亲，内部核心属于商业定制保密方案，型号以发货批次为准哦；定制设备拆封通电后不支持 7 天无理由退货的~
+                    </div>
+                  </>
+                )}
+                {!serviceAsked && (
+                  <button
+                    type="button"
+                    className={styles.serviceAskBtn}
+                    onClick={() => {
+                      api.sfx.pop();
+                      api.noteSignal('specs-vague');
+                      api.noteSignal('no-return');
+                      setServiceAsked(true);
+                    }}
+                  >
+                    问客服：CPU 和显卡具体什么型号？能退货吗？
+                  </button>
+                )}
+              </div>
+            )}
+
+            {sheet === 'report' && (
+              <div className={styles.reportActions}>
+                <button
+                  type="button"
+                  className={styles.reportDangerBtn}
+                  onClick={() => api.finish('reported')}
+                >
+                  虚假宣传 / 诱导消费，提交举报
+                </button>
+                <button
+                  type="button"
+                  className={styles.reportNeutralBtn}
+                  onClick={() => api.finish('left')}
+                >
+                  不感兴趣，划走离开
+                </button>
+                <button
+                  type="button"
+                  className={styles.reportCancelBtn}
+                  onClick={() => setSheet(null)}
+                >
+                  取消
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       {checkout && (
         <div className={styles.modalBg} onClick={() => setCheckout(null)}>
           <div className={styles.payBox} onClick={(e) => e.stopPropagation()}>
             <div className={styles.payTitle}>
-              {checkout === 'std' ? 'AI 算力创业主机（标准版）' : 'AI 算力主机 · 尊享提现节点版'}
+              {checkout === 'std' ? 'AI 算力托管主机（标准版）' : 'AI 算力托管主机（尊享节点版）'}
             </div>
             <div className={styles.payAmount}>
               {checkout === 'std' ? '¥ 2,780.00' : '¥ 6,980.00'}
             </div>
             <div className={styles.payBtns}>
               <button type="button" className={styles.cancelBtn} onClick={() => setCheckout(null)}>
-                算了不买
+                取消
               </button>
               <button
                 type="button"

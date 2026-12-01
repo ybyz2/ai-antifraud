@@ -225,8 +225,8 @@
 /* ─────────── loupe stage ─────────── */
 .stage {
   position: relative;
-  height: min(550px, 62dvh);
-  min-height: 430px;
+  height: min(456px, 54dvh);
+  min-height: 388px;
   display: flex;
   flex-direction: column;
   animation: stageIn 1100ms var(--ease-out) 160ms both;
@@ -446,7 +446,7 @@
     gap: 44px;
   }
   .stage {
-    height: 490px;
+    height: 440px;
   }
 }
 

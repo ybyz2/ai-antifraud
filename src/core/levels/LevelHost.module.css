@@ -93,41 +93,6 @@
   background: #101216;
 }
 
-.desktopWhisper {
-  position: absolute;
-  left: 34px;
-  bottom: 66px;
-  z-index: 60;
-  max-width: min(520px, calc(100% - 68px));
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 16px;
-  border-radius: 999px;
-  border: 1px solid var(--line-2);
-  background: rgba(16, 16, 20, 0.88);
-  box-shadow: var(--shadow-float);
-  font-size: 12.5px;
-  text-align: left;
-  color: var(--ink);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  animation: whisperFade 340ms var(--ease-out) both;
-}
-
-.desktopWhisper:hover {
-  border-color: var(--line-3);
-}
-
-.whisperDot {
-  flex-shrink: 0;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--signal);
-  box-shadow: 0 0 10px rgba(255, 82, 51, 0.8);
-}
-
 /* ── Phone gallery stage ── */
 .phoneAsymStage {
   flex: 1;
@@ -143,7 +108,9 @@
 .phoneCol {
   position: relative;
   height: 100%;
+  min-height: 0;
   max-height: 820px;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -236,40 +203,22 @@
   color: var(--signal);
 }
 
-.whisperSlot {
-  min-height: 52px;
-  margin-top: 16px;
-  opacity: 0;
-  transform: translateY(8px);
-  transition: opacity 360ms var(--ease-out), transform 360ms var(--ease-out);
-}
-
-.whisperSlot[data-visible='true'] {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-.whisperText {
-  margin: 0;
-  padding-left: 14px;
-  border-left: 1.5px solid var(--signal);
-  font-size: 13.5px;
-  line-height: 1.65;
-  color: var(--ink-2);
-}
-
-@keyframes whisperFade {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
+@media (max-width: 960px) {
+  .phoneAsymStage {
+    grid-template-columns: 1fr;
+    padding: 12px 16px 16px;
+    gap: 0;
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+  .phoneCol {
+    width: 100%;
+  }
+  .phoneAura,
+  .marginCol {
+    display: none;
   }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 640px) {
   .desktopStage {
     padding: 0;
   }
@@ -278,16 +227,9 @@
     border: 0;
   }
   .phoneAsymStage {
-    grid-template-columns: 1fr;
     padding: 0;
-    gap: 0;
   }
   .phoneCol {
     max-height: none;
-    width: 100%;
-  }
-  .phoneAura,
-  .marginCol {
-    display: none;
   }
 }

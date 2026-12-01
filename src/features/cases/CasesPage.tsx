@@ -51,6 +51,11 @@ export function CasesPage() {
   const nextCase =
     selectedIdx >= 0 && selectedIdx < allCases.length - 1 ? allCases[selectedIdx + 1] : undefined;
 
+  // Scroll to top when switching case detail pages
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [caseId]);
+
   // Keyboard shortcuts: "/" focuses search in list; Esc/Arrows navigate in detail
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

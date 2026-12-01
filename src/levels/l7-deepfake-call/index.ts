@@ -4,16 +4,15 @@ const level: LevelDefinition = {
   id: 'l7-deepfake-call',
   order: 7,
   stage: 3,
-  stageName: '熟人视听',
   title: '爸爸的视频电话',
-  sceneTime: '22:42 · 睡前',
+  sceneTime: '22:42',
   device: 'phone',
+  backdrop: 'media/l7-deepfake-call/backdrop.webp',
   openingLine: '刚放下手机，“爸爸”的微信突然弹来一通视频通话。',
-  idleWhisper: '视频接通后可以顺口让他挥手或转头；挂断后若要转账，最稳妥的是打原本的手机号。',
   signals: [
     { id: 'face-glitch', label: '挥手转头试出 AI 换脸撕裂' },
     { id: 'short-drop', label: '察觉 12 秒视频仓促挂断' },
-    { id: 'stranger-card', label: '识破陌生个人卡「李强」' },
+    { id: 'stranger-card', label: '识破陌生个人卡“李强”' },
     { id: 'real-phone', label: '直拨原手机号核实真爸爸' },
   ],
   outcomes: {
@@ -36,17 +35,26 @@ const level: LevelDefinition = {
       kind: 'scammed',
       stamp: '中招',
       headline: '看着“爸爸的脸”转走 ¥5,000',
-      consequence: '12 秒来电系盗号 + AI 实时换脸。',
+      consequence: '12 秒来电系盗号加 AI 实时换脸。',
       loss: '-¥5,000',
     },
   },
-  realCaseLine: '多地警方通报 AI 换脸视频借款高发案件：骗子盗取亲友微信号后发起十几秒卡顿视频，随即以急事催转私人账户。',
-  advice: 'AI 换脸视频已能做到以假乱真；只要在微信里涉及急着转账，挂断后直接拨打原手机号或视频面对面验证。',
+  getArtifact: (outcome) => ({
+    type: 'face',
+    thumb: 'media/l7-deepfake-call/dad-portrait.webp',
+    title: '138 **** 6219',
+    value:
+      outcome.kind === 'sharp'
+        ? '原号接通，识破换脸'
+        : outcome.kind !== 'scammed'
+          ? '¥5,000 未转出'
+          : '¥5,000 转至李强',
+  }),
   transition: '七个瞬间全部经历完了。来看看你的防骗直觉报告。',
   caseIds: ['case-deepfake-call', 'official-tools'],
   preload: [
     'media/l7-deepfake-call/dad-portrait.webp',
-    'media/l7-deepfake-call/avatar-dad.webp',
+    'media/l7-deepfake-call/avatar-dad.svg',
     'media/l7-deepfake-call/fake-dad-hello.mp3',
     'media/l7-deepfake-call/fake-dad-flustered.mp3',
     'media/l7-deepfake-call/real-dad-call.mp3',

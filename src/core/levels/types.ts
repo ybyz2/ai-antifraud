@@ -16,6 +16,48 @@ export interface OutcomeDef {
   loss?: string;
 }
 
+export type DebriefArtifact =
+  | {
+      type: 'avatar';
+      avatar: string;
+      title: string;
+      value: string;
+    }
+  | {
+      type: 'domains';
+      goodDomain: string;
+      badDomain: string;
+      value: string;
+    }
+  | {
+      type: 'file';
+      title: string;
+      value: string;
+    }
+  | {
+      type: 'scan';
+      thumb: string;
+      title: string;
+      value: string;
+    }
+  | {
+      type: 'sms';
+      title: string;
+      code: string;
+      state: string;
+    }
+  | {
+      type: 'voice';
+      title: string;
+      value: string;
+    }
+  | {
+      type: 'face';
+      thumb: string;
+      title: string;
+      value: string;
+    };
+
 export interface LevelSfx {
   pop: () => void;
   notify: () => void;
@@ -37,11 +79,7 @@ export interface LevelAudio {
 }
 
 export interface LevelApi {
-  /** Silently log a natural verification/inspection action taken by the player */
   noteSignal: (id: string) => void;
-  /** Quiet contextual whisper shown softly in the gallery margin (phone stages) */
-  setWhisper: (text: string | null) => void;
-  /** Complete the level with a natural outcome */
   finish: (outcomeId: string) => void;
   sfx: LevelSfx;
   audio: LevelAudio;
@@ -55,22 +93,14 @@ export interface LevelDefinition {
   id: string;
   order: number;
   stage: 1 | 2 | 3;
-  stageName: string;
   title: string;
   sceneTime: string;
   device: 'desktop' | 'phone';
-  /** One short sentence shown when entering the scene */
+  backdrop: string;
   openingLine: string;
-  /** Quiet whisper shown only if the player pauses for 14s */
-  idleWhisper: string;
-  /** Key facts for the concise post-level debrief (never shown as a counter during play) */
   signals: SignalDef[];
   outcomes: Record<string, OutcomeDef>;
-  /** Single crisp line citing the real-world news case */
-  realCaseLine: string;
-  /** Concise actionable takeaway shown on ResultPage if needed */
-  advice: string;
-  /** Bridge sentence between this level and the next */
+  getArtifact: (outcome: OutcomeDef) => DebriefArtifact;
   transition: string;
   caseIds: string[];
   preload?: string[];

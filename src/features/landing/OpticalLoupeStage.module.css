@@ -2,7 +2,7 @@
   position: relative;
   width: 100%;
   height: 100%;
-  min-height: 440px;
+  min-height: 380px;
   border-radius: var(--radius-lg);
   border: 1px solid var(--line-2);
   background:
@@ -31,7 +31,6 @@
   pointer-events: none;
 }
 
-/* Subtle optical telemetry strip */
 .telemetry {
   position: absolute;
   left: 20px;
@@ -104,25 +103,21 @@
   max-width: 600px;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: 20px;
 }
 
 .card {
   position: relative;
   border-radius: 13px;
-  padding: 15px 17px;
+  padding: 17px 19px;
   background: rgba(248, 246, 242, 0.97);
   color: #15161c;
   border: 1px solid rgba(255, 255, 255, 0.55);
   box-shadow: 0 18px 36px -10px rgba(0, 0, 0, 0.45);
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  min-height: 152px;
-}
-
-.card .cardTop {
-  color: #64748b;
+  justify-content: space-between;
+  min-height: 142px;
 }
 
 .card .noticeAmount,
@@ -135,7 +130,8 @@
 .card .fileMeta,
 .card .hostLabel,
 .card .hostSub,
-.card .callSub {
+.card .callSub,
+.card .callFoot {
   color: #4b5563;
 }
 
@@ -165,59 +161,56 @@
 }
 
 .cardNotice {
-  transform: rotate(-1.1deg);
+  transform: rotate(-1deg);
 }
 
 .cardSilverfox {
-  transform: translateY(10px) rotate(0.9deg);
+  transform: translateY(8px) rotate(0.85deg);
 }
 
 .cardHost {
-  transform: translateY(-4px) rotate(0.7deg);
+  transform: translateY(-4px) rotate(0.65deg);
 }
 
 .cardCall {
   flex-direction: row;
   align-items: stretch;
-  gap: 12px;
-  padding: 12px;
-  transform: translateY(6px) rotate(-0.8deg);
+  gap: 13px;
+  padding: 13px;
+  transform: translateY(6px) rotate(-0.75deg);
 }
 
-.cardTop {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+.inlineMeta {
   font-family: var(--font-mono);
   font-size: 10.5px;
-  color: var(--ink-3);
+  font-weight: 500;
+  color: #64748b;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
 }
 
-.grid[data-xray='true'] .cardTop {
-  color: rgba(247, 239, 233, 0.52);
-}
-
-.cardCode {
-  letter-spacing: 0.04em;
-}
-
-.cardTime {
-  opacity: 0.78;
+.grid[data-xray='true'] .inlineMeta {
+  color: rgba(247, 239, 233, 0.5);
 }
 
 .noticeBody {
+  flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .noticeHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
   font-size: 13px;
   font-weight: 600;
   color: #9e241b;
   border-bottom: 1.5px solid rgba(158, 36, 27, 0.22);
-  padding-bottom: 5px;
+  padding-bottom: 6px;
 }
 
 .noticeRow {
@@ -226,12 +219,18 @@
   gap: 12px;
 }
 
+.noticeMetaCol {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
 .qrBox {
   width: 44px;
   height: 44px;
   border-radius: 7px;
-  background: var(--paper);
-  border: 1px solid var(--line);
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -241,6 +240,7 @@
   font-family: var(--font-mono);
   font-size: 18px;
   font-weight: 700;
+  line-height: 1.2;
 }
 
 .noticeSub {
@@ -248,15 +248,25 @@
 }
 
 .fileBody {
+  flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .fileRow {
   display: flex;
   align-items: center;
-  gap: 7px;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fileTitleGroup {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
 }
 
 .okIcon {
@@ -265,38 +275,53 @@
 
 .fileName {
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .fileMeta {
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .fileNote {
-  margin-top: 2px;
-  padding: 5px 8px;
-  border-radius: 5px;
+  padding: 5px 9px;
+  border-radius: 6px;
   font-size: 11px;
+  width: fit-content;
 }
 
 .liveBadge {
-  padding: 1px 6px;
+  padding: 2px 6px;
   border-radius: 4px;
   background: var(--signal);
   color: #ffffff;
+  font-family: var(--font-mono);
   font-size: 9.5px;
   font-weight: 700;
+  letter-spacing: 0.06em;
+  flex-shrink: 0;
 }
 
 .hostBody {
+  flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.hostHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .hostLabel {
-  font-size: 11.5px;
+  font-size: 12px;
 }
 
 .hostNum {
@@ -306,6 +331,7 @@
   font-family: var(--font-mono);
   font-size: 22px;
   font-weight: 700;
+  line-height: 1.15;
   font-variant-numeric: tabular-nums;
 }
 
@@ -315,7 +341,8 @@
 
 .callThumbWrap {
   position: relative;
-  width: 72px;
+  width: 74px;
+  min-height: 92px;
   border-radius: 8px;
   overflow: hidden;
   flex-shrink: 0;
@@ -343,23 +370,66 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 2px 0;
+}
+
+.callHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .callName {
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 600;
 }
 
+.callIcon {
+  color: #64748b;
+  flex-shrink: 0;
+}
+
+.grid[data-xray='true'] .callIcon {
+  color: rgba(247, 239, 233, 0.5);
+}
+
 .callSub {
-  font-size: 12px;
+  font-size: 12.5px;
   line-height: 1.45;
 }
 
+.callFoot {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.callLiveDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #10b981;
+}
+
 .xrayBody {
+  flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  justify-content: space-between;
+  gap: 7px;
+}
+
+.xrayHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .xrayStamp {
@@ -371,14 +441,15 @@
   font-size: 10px;
   font-weight: 700;
   color: #ff8a73;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
+  flex-shrink: 0;
 }
 
 .xrayRow {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 13px;
+  gap: 5px;
+  font-size: 12.5px;
   font-weight: 600;
   color: #ff8a73;
 }
@@ -394,12 +465,11 @@
   font-size: 10.5px;
   color: #ffb8aa;
   background: rgba(255, 82, 51, 0.16);
-  padding: 3px 6px;
+  padding: 3px 7px;
   border-radius: 4px;
   width: fit-content;
 }
 
-/* Precision optical loupe ring */
 .loupeRing {
   position: absolute;
   left: var(--lx, 52%);

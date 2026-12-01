@@ -1,8 +1,7 @@
-import { Eye, RotateCcw } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
 import { getAllLevels, getLevelById } from './registry';
 import { isLevelUnlocked, useProgressStore } from '../progress/store';
-import { syncAudioSpeedState } from '../audio/audioManager';
-import { sfx, unlockAudio } from '../audio/sfx';
+import { unlockAudio } from '../audio/sfx';
 import { SoundToggle } from '../../ui/SoundToggle';
 import { useIrisNavigate } from '../../ui/transition';
 import styles from './Hud.module.css';
@@ -10,33 +9,15 @@ import styles from './Hud.module.css';
 interface HudProps {
   currentLevelId: string;
   playing?: boolean;
-  whisperOpen?: boolean;
-  onToggleWhisper?: () => void;
   onReplay?: () => void;
 }
 
-export function Hud({
-  currentLevelId,
-  playing = false,
-  whisperOpen = false,
-  onToggleWhisper,
-  onReplay,
-}: HudProps) {
+export function Hud({ currentLevelId, playing = false, onReplay }: HudProps) {
   const go = useIrisNavigate();
   const levels = getAllLevels();
   const current = getLevelById(currentLevelId);
   const results = useProgressStore((s) => s.results);
   const override = useProgressStore((s) => s.casesUnlockedOverride);
-  const voiceSpeed = useProgressStore((s) => s.voiceSpeed);
-  const toggleVoiceSpeed = useProgressStore((s) => s.toggleVoiceSpeed);
-
-  const handleSpeed = () => {
-    unlockAudio();
-    const next = voiceSpeed === 1.5 ? 1.0 : 1.5;
-    toggleVoiceSpeed();
-    syncAudioSpeedState(next);
-    sfx.pop();
-  };
 
   return (
     <header className={styles.hud}>
@@ -93,32 +74,6 @@ export function Hud({
       </nav>
 
       <div className={styles.right}>
-        {playing && onToggleWhisper && (
-          <button
-            type="button"
-            className={styles.iconBtn}
-            data-active={whisperOpen ? 'true' : 'false'}
-            onClick={onToggleWhisper}
-            aria-pressed={whisperOpen}
-            aria-label="破局提示"
-            title="破局提示"
-          >
-            <Eye size={14} aria-hidden="true" />
-          </button>
-        )}
-
-        {playing && (
-          <button
-            type="button"
-            className={styles.speedBtn}
-            onClick={handleSpeed}
-            aria-label={`语音倍速 ${voiceSpeed}x`}
-            title="切换语音倍速"
-          >
-            {voiceSpeed.toFixed(1)}×
-          </button>
-        )}
-
         {playing && onReplay && (
           <button
             type="button"

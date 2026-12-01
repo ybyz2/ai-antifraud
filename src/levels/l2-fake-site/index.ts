@@ -4,12 +4,11 @@ const level: LevelDefinition = {
   id: 'l2-fake-site',
   order: 2,
   stage: 1,
-  stageName: '日常盲区',
   title: '第一条搜索结果',
   sceneTime: '21:24',
   device: 'desktop',
-  openingLine: '写实验报告要用热门模型「灵析 AI」，你在浏览器里搜了一下。',
-  idleWhisper: '可以留意地址栏域名、锁标里的 SSL 证书主体，或下载包的属性数字签名。',
+  backdrop: 'media/l2-fake-site/wallpaper.webp',
+  openingLine: '写实验报告要用热门模型灵析 AI，你在浏览器里搜了一下。',
   signals: [
     { id: 'ad-domain', label: '识破广告域名 cdn-lingxi-nw.hl.cn' },
     { id: 'dv-cert', label: '查验 HTTPS 锁标证书主体' },
@@ -37,14 +36,18 @@ const level: LevelDefinition = {
       stamp: '中招',
       headline: '银狐远控，微信被封',
       consequence: '离开电脑期间微信被操控向 14 个群群发木马。',
-      loss: '微信封号 · 远控驻留',
+      loss: '微信封号、远控驻留',
     },
   },
-  realCaseLine: '2025–2026 年奇安信与火绒连续披露假冒 DeepSeek 官网样本：1:1 克隆官网并套用 HTTPS，借 .msi 释放银狐木马并在设备空闲时操控 PC 微信群发钓鱼文件。',
-  advice: '有 HTTPS 绿锁不等于是真官网——认准官方主域名，对搜索引擎前排突然冒出的“Windows 客户端”保持警惕。',
+  getArtifact: (outcome) => ({
+    type: 'domains',
+    goodDomain: 'lingxi.ai (OV)',
+    badDomain: 'cdn-lingxi-nw.hl.cn (DV)',
+    value:
+      outcome.kind !== 'scammed' ? '未运行假安装包，系统安全' : '银狐远控木马，微信已被封',
+  }),
   transition: '作业收尾，刷手机歇一会儿时，一条日结三百的兼职笔记划进了屏幕。',
   caseIds: ['case-fake-site'],
-  preload: ['media/l2-fake-site/wallpaper.webp'],
   load: () => import('./Level'),
 };
 

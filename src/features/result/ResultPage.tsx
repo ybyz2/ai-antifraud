@@ -136,7 +136,7 @@ function downloadCertificate(report: EvaluationReport) {
   ctx.fillStyle = '#6d6963';
   ctx.font = '400 13px "JetBrains Mono", monospace';
   const stamp = new Date().toISOString().slice(0, 10);
-  ctx.fillText(`REPORT · ${stamp}`, w - 230, 92);
+  ctx.fillText(`REPORT  ${stamp}`, w - 230, 92);
 
   ctx.fillStyle = '#efeae1';
   ctx.font = 'italic 400 220px "Instrument Serif", Georgia, serif';
@@ -152,7 +152,7 @@ function downloadCertificate(report: EvaluationReport) {
 
   ctx.fillStyle = '#6d6963';
   ctx.font = '400 15px "JetBrains Mono", monospace';
-  ctx.fillText(`识破 ${report.sharpCount}   ·   中招 ${report.scammedCount}`, 288, 344);
+  ctx.fillText(`识破 ${report.sharpCount}  /  中招 ${report.scammedCount}`, 288, 344);
 
   report.stageScores.forEach((s, idx) => {
     const y = 210 + idx * 66;
@@ -208,7 +208,7 @@ function downloadCertificate(report: EvaluationReport) {
 
   ctx.fillStyle = '#6d6963';
   ctx.font = '400 13px "JetBrains Mono", monospace';
-  ctx.fillText('AI ILLUSION · 本游戏借助AI制作', 80, 616);
+  ctx.fillText('AI ILLUSION  本游戏借助AI制作', 80, 616);
 
   const a = document.createElement('a');
   a.href = canvas.toDataURL('image/png');
