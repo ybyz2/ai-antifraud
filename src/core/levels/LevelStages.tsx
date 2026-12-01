@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { Monitor, Smartphone } from 'lucide-react';
 import {
   ArrowRight,
   Cpu,
@@ -14,8 +15,11 @@ import {
 } from 'lucide-react';
 import type { DebriefArtifact, LevelDefinition, OutcomeDef } from './types';
 import { Button } from '../../ui/Button';
-import { useMagnetic } from '../../ui/hooks';
-import { unlockAudio } from '../audio/sfx';
+import { useCountUp, useMagnetic, useTypewriter } from '../../ui/hooks';
+import { fx, unlockAudio } from '../audio/sfx';
+import { useFunStore } from '../fun/store';
+import { getSealForLevel } from '../fun/achievements';
+import { scoreLevel } from '../progress/scoring';
 import styles from './LevelStages.module.css';
 
 function formatElapsed(ms: number): string {
@@ -34,8 +38,15 @@ interface LevelIntroProps {
   onStart: () => void;
 }
 
+const STAGE_NAME: Record<1 | 2 | 3, string> = { 1: '日常盲区', 2: '赚钱与求职', 3: '熟人视听' };
+
 export function LevelIntro({ level, onStart }: LevelIntroProps) {
   const magnetRef = useMagnetic<HTMLSpanElement>(0.26);
+  const line = useTypewriter(level.openingLine, { speed: 38, delay: 700 });
+  const seals = useFunStore((st) => st.seals);
+  const seal = getSealForLevel(level.id);
+  const sealFound = Boolean(seal && seals[seal.id]);
+  const [hh, mm] = level.sceneTime.split(':');
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -52,6 +63,8 @@ export function LevelIntro({ level, onStart }: LevelIntroProps) {
 
   return (
     <section className={styles.introWrap}>
+      <span className={styles.letterboxTop} aria-hidden="true" />
+      <span className={styles.letterboxBottom} aria-hidden="true" />
       <span className={styles.introGhostNum} aria-hidden="true">
         {String(level.order).padStart(2, '0')}
       </span>
@@ -60,11 +73,40 @@ export function LevelIntro({ level, onStart }: LevelIntroProps) {
         <div className={styles.introMeta}>
           <span className={styles.metaNum}>{String(level.order).padStart(2, '0')}</span>
           <i className={styles.metaRule} aria-hidden="true" />
-          <span>{level.sceneTime}</span>
+          <span>第 {level.order} 幕</span>
+          <i className={styles.metaRule} aria-hidden="true" />
+          <span>{STAGE_NAME[level.stage]}</span>
         </div>
 
-        <h1 className={styles.introTitle}>{level.title}</h1>
-        <p className={styles.introLine}>{level.openingLine}</p>
+        <div className={styles.sceneClock} aria-label={`场景时间 ${level.sceneTime}`}>
+          <span>{hh}</span>
+          <i>:</i>
+          <span>{mm}</span>
+        </div>
+
+        <h1 className={styles.introTitle} aria-label={level.title}>
+          {Array.from(level.title).map((ch, i) => (
+            <span key={i} aria-hidden="true" style={{ animationDelay: `${120 + i * 45}ms` }}>
+              {ch}
+            </span>
+          ))}
+        </h1>
+        <p className={styles.introLine} aria-label={level.openingLine}>
+          <span aria-hidden="true">{line}</span>
+          <i className={styles.introCaret} aria-hidden="true" />
+        </p>
+
+        <div className={styles.introChips}>
+          <span>
+            {level.device === 'phone' ? <Smartphone size={12} /> : <Monitor size={12} />}
+            {level.device === 'phone' ? '手机' : '电脑'}
+          </span>
+          <span>{level.signals.length} 处破绽待发现</span>
+          <span data-seal={sealFound ? 'true' : 'false'}>
+            <i aria-hidden="true" />
+            {sealFound ? `暗印已得：${seal?.title}` : '本幕藏着一枚暗印'}
+          </span>
+        </div>
 
         <div className={styles.introActions}>
           <span ref={magnetRef} className={styles.magnetWrap}>
@@ -245,6 +287,19 @@ export function OutcomeDebrief({
   onContinue,
 }: OutcomeDebriefProps) {
   const magnetRef = useMagnetic<HTMLSpanElement>(0.24);
+  const seals = useFunStore((st) => st.seals);
+  const seal = getSealForLevel(level.id);
+  const sealFound = Boolean(seal && seals[seal.id]);
+  const score = scoreLevel({ outcomeKind: outcome.kind, notedSignals, totalSignals: level.signals.length });
+  const animatedScore = useCountUp(score, { duration: 900, delay: 250 });
+
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      fx.thud();
+      if (outcome.kind === 'scammed') fx.glitch();
+    }, 160);
+    return () => window.clearTimeout(id);
+  }, [outcome.kind]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -260,12 +315,16 @@ export function OutcomeDebrief({
 
   return (
     <section className={styles.debriefWrap}>
+      <span className={styles.impact} data-kind={outcome.kind} aria-hidden="true" />
       <article className={styles.dossier} data-kind={outcome.kind}>
         <div className={styles.glowAura} aria-hidden="true" />
 
         <div className={styles.dossierBar}>
           <span>
             {String(level.order).padStart(2, '0')} / {String(totalLevels).padStart(2, '0')}
+          </span>
+          <span className={styles.barScore}>
+            得分 <b>{animatedScore}</b>
           </span>
           <span>{formatElapsed(durationMs)}</span>
         </div>
@@ -315,6 +374,18 @@ export function OutcomeDebrief({
           })}
         </ul>
 
+        {seal && (
+          <div className={styles.sealRow} data-found={sealFound ? 'true' : 'false'}>
+            <span className={styles.sealDisc} aria-hidden="true">
+              <i>{String(level.order).padStart(2, '0')}</i>
+            </span>
+            <div>
+              <strong>{sealFound ? `暗印：${seal.title}` : '本幕暗印尚未发现'}</strong>
+              <p>{sealFound ? seal.lesson : `线索：${seal.hint} 重演本幕时找找看。`}</p>
+            </div>
+          </div>
+        )}
+
         <div className={styles.debriefActions}>
           <Button variant="ghost" size="md" onClick={onReplay}>
             <RotateCcw size={14} aria-hidden="true" />
@@ -338,8 +409,15 @@ interface TransitionCurtainProps {
 }
 
 export function TransitionCurtain({ text, onDone }: TransitionCurtainProps) {
+  const shown = useTypewriter(text, { speed: 40, delay: 380 });
+  const total = Math.min(4200, 1500 + text.length * 40);
+
   useEffect(() => {
-    const id = window.setTimeout(onDone, 2200);
+    fx.whoosh();
+  }, []);
+
+  useEffect(() => {
+    const id = window.setTimeout(onDone, total);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
@@ -351,19 +429,27 @@ export function TransitionCurtain({ text, onDone }: TransitionCurtainProps) {
       window.clearTimeout(id);
       window.removeEventListener('keydown', onKey);
     };
-  }, [onDone]);
+  }, [onDone, total]);
 
   return (
     <button
       type="button"
       className={styles.transitionBtn}
       onClick={onDone}
-      aria-label="继续"
+      aria-label={`${text}（点击继续）`}
     >
+      <span className={styles.letterboxTop} data-tight="true" aria-hidden="true" />
+      <span className={styles.letterboxBottom} data-tight="true" aria-hidden="true" />
       <div className={styles.transitionInner}>
-        <span className={styles.transitionLine}>{text}</span>
+        <span className={styles.transitionLine} aria-hidden="true">
+          {shown}
+          <i className={styles.introCaret} />
+        </span>
         <span className={styles.transitionBar} aria-hidden="true">
-          <i />
+          <i style={{ animationDuration: `${total}ms` }} />
+        </span>
+        <span className={styles.transitionSkip} aria-hidden="true">
+          点击或按回车跳过
         </span>
       </div>
     </button>

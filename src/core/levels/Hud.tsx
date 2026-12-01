@@ -1,9 +1,11 @@
-import { RotateCcw } from 'lucide-react';
+import { RotateCcw, Trophy } from 'lucide-react';
 import { getAllLevels, getLevelById } from './registry';
 import { isLevelUnlocked, useProgressStore } from '../progress/store';
 import { unlockAudio } from '../audio/sfx';
 import { SoundToggle } from '../../ui/SoundToggle';
 import { useIrisNavigate } from '../../ui/transition';
+import { useFunStore } from '../fun/store';
+import { SEALS } from '../fun/achievements';
 import styles from './Hud.module.css';
 
 interface HudProps {
@@ -18,6 +20,9 @@ export function Hud({ currentLevelId, playing = false, onReplay }: HudProps) {
   const current = getLevelById(currentLevelId);
   const results = useProgressStore((s) => s.results);
   const override = useProgressStore((s) => s.casesUnlockedOverride);
+  const seals = useFunStore((s) => s.seals);
+  const setVaultOpen = useFunStore((s) => s.setVaultOpen);
+  const sealCount = SEALS.filter((x) => seals[x.id]).length;
 
   return (
     <header className={styles.hud}>
@@ -74,6 +79,21 @@ export function Hud({ currentLevelId, playing = false, onReplay }: HudProps) {
       </nav>
 
       <div className={styles.right}>
+        <button
+          type="button"
+          className={styles.vaultBtn}
+          onClick={() => {
+            unlockAudio();
+            setVaultOpen(true);
+          }}
+          aria-label={`收藏柜，暗印 ${sealCount}/${SEALS.length}`}
+          title="收藏柜 (V)"
+        >
+          <Trophy size={13} aria-hidden="true" />
+          <span>
+            {sealCount}/{SEALS.length}
+          </span>
+        </button>
         {playing && onReplay && (
           <button
             type="button"
