@@ -13,7 +13,20 @@ import {
 } from 'lucide-react';
 import type { LevelProps } from '../../core/levels/types';
 import { PhoneFrame } from '../../shells/phone/PhoneFrame';
+import { fun } from '../../core/fun/store';
+import { fx } from '../../core/audio/sfx';
+import { haptic } from '../../core/fun/feedback';
+import { useTapEgg } from '../../ui/useTapEgg';
 import styles from './Level.module.css';
+
+interface Floater {
+  id: number;
+  x: number;
+  y: number;
+  hue: number;
+}
+
+const HEART_COLORS = [350, 20, 45, 300, 200];
 
 const M = './media/l4-ai-host';
 
@@ -35,8 +48,72 @@ export default function Level4AiHost({ api }: LevelProps) {
   const [sheet, setSheet] = useState<SheetKind>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [checkout, setCheckout] = useState<'std' | 'vip' | null>(null);
-  const [liveVideoFailed, setLiveVideoFailed] = useState(false);
   const [serviceAsked, setServiceAsked] = useState(false);
+  const [extraDanmaku, setExtraDanmaku] = useState<Array<{ id: string; user: string; text: string; tone?: 'self' | 'host' | 'sys' }>>([]);
+  const [sayOpen, setSayOpen] = useState(false);
+  const [asked, setAsked] = useState<Record<string, boolean>>({});
+  const [banned, setBanned] = useState(false);
+  const [hearts, setHearts] = useState<Floater[]>([]);
+  const [likes, setLikes] = useState(0);
+  const [following, setFollowing] = useState(false);
+  const [teardown, setTeardown] = useState(false);
+
+  const pushDanmaku = (user: string, text: string, tone?: 'self' | 'host' | 'sys') =>
+    setExtraDanmaku((prev) => [...prev, { id: `x-${Date.now()}-${prev.length}`, user, text, tone }].slice(-6));
+
+  const spawnHeart = (e: React.MouseEvent<HTMLElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const id = Date.now() + Math.random();
+    const x = ((e.clientX - rect.left) / rect.width) * 100;
+    const y = ((e.clientY - rect.top) / rect.height) * 100;
+    setHearts((prev) => [...prev.slice(-24), { id, x, y, hue: HEART_COLORS[Math.floor(Math.random() * HEART_COLORS.length)] }]);
+    window.setTimeout(() => setHearts((prev) => prev.filter((h) => h.id !== id)), 1100);
+    fx.coin();
+    haptic(6);
+    setLikes((n) => {
+      const next = n + 1;
+      if (next === 50) {
+        fun.unlock('hearts');
+        pushDanmaku('主播', '感谢这位家人疯狂点赞！点赞不要钱，下单才要钱哦～', 'host');
+      }
+      return next;
+    });
+  };
+
+  const sendLive = (key: 'cpu' | 'scam' | 'six') => {
+    if (banned || asked[key]) return;
+    api.sfx.pop();
+    setAsked((prev) => ({ ...prev, [key]: true }));
+    setSayOpen(false);
+    const mine = key === 'cpu' ? '主播，CPU 和显卡是什么型号？' : key === 'scam' ? '这不会是骗局吧？' : '666';
+    pushDanmaku('我', mine, 'self');
+    window.setTimeout(() => {
+      api.sfx.notify();
+      if (key === 'cpu') {
+        api.noteSignal('specs-vague');
+        pushDanmaku('主播', '家人们配置是商业机密！别纠结型号，能回本就是好机器！', 'host');
+      } else if (key === 'scam') {
+        setBanned(true);
+        pushDanmaku('系统', '你已被房管禁言 5 分钟（理由：恶意带节奏）', 'sys');
+        fun.whisper('一质疑就被禁言。正规商家不怕你问。', 'warn');
+      } else {
+        pushDanmaku('主播', '感谢家人的 666！1 号链接最后 37 台，手慢无！', 'host');
+      }
+    }, 900);
+  };
+
+  const productTap = useTapEgg({
+    threshold: 5,
+    onTap: (n) => {
+      if (n < 5) haptic(8);
+    },
+    onTrigger: () => {
+      fx.glitch();
+      api.noteSignal('specs-vague');
+      setTeardown(true);
+      fun.seal('seal-l4');
+    },
+  });
 
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -73,21 +150,19 @@ export default function Level4AiHost({ api }: LevelProps) {
     <PhoneFrame time="20:18" statusBarTheme={view === 'live' ? 'dark' : 'light'}>
       {view === 'live' ? (
         <div className={styles.liveScreen}>
-          {!liveVideoFailed ? (
-            <video
-              src={`${M}/host-live.mp4`}
-              poster={`${M}/host-portrait.webp`}
-              autoPlay
-              loop
-              muted
-              playsInline
-              className={styles.liveBg}
-              onError={() => setLiveVideoFailed(true)}
-            />
-          ) : (
-            <img src={`${M}/host-portrait.webp`} alt="" className={styles.liveBg} />
-          )}
-          <div className={styles.liveScrim} />
+          <img src={`${M}/host-portrait.webp`} alt="" className={`${styles.liveBg} ${styles.liveBgAlive}`} />
+          <div className={styles.liveScrim} onClick={spawnHeart} title="点屏幕点赞" />
+          <div className={styles.heartLayer} aria-hidden="true">
+            {hearts.map((h) => (
+              <span
+                key={h.id}
+                className={styles.floatHeart}
+                style={{ left: `${h.x}%`, top: `${h.y}%`, color: `hsl(${h.hue} 95% 62%)` }}
+              >
+                ♥
+              </span>
+            ))}
+          </div>
 
           <header className={styles.liveTop}>
             <div className={styles.hostPill}>
@@ -95,10 +170,21 @@ export default function Level4AiHost({ api }: LevelProps) {
               <div className={styles.hostMeta}>
                 <div className={styles.hostName}>智算创业严选</div>
                 <div className={styles.hostViewer}>
-                  <Eye size={11} /> 1.4万本场点赞
+                  <Eye size={11} /> {likes > 0 ? `1.4万 + ${likes}` : '1.4万'}本场点赞
                 </div>
               </div>
-              <span className={styles.dyFollowBtn}>关注</span>
+              <button
+                type="button"
+                className={styles.dyFollowBtn}
+                data-on={following ? 'true' : 'false'}
+                onClick={() => {
+                  fx.tick();
+                  setFollowing((v) => !v);
+                  if (!following) pushDanmaku('主播', '欢迎新关注的家人！关注了就是自己人，1 号链接给你留一台！', 'host');
+                }}
+              >
+                {following ? '已关注' : '关注'}
+              </button>
             </div>
 
             <div className={styles.topBtns}>
@@ -130,8 +216,14 @@ export default function Level4AiHost({ api }: LevelProps) {
           <div className={styles.liveBottom}>
             <div className={styles.danmakuList}>
               {DANMAKU.slice(0, danmakuCount).map((d, i) => (
-                <div key={d.id} className={styles.danmakuItem}>
+                <div key={d.id} className={styles.danmakuItem} data-clue={d.id === 'd5' ? '理性弹幕' : undefined}>
                   <span className={styles.dyLvBadge}>Lv.{8 + i * 2}</span>
+                  <span className={styles.danmakuUser}>{d.user}：</span>
+                  <span>{d.text}</span>
+                </div>
+              ))}
+              {extraDanmaku.map((d) => (
+                <div key={d.id} className={styles.danmakuItem} data-tone={d.tone}>
                   <span className={styles.danmakuUser}>{d.user}：</span>
                   <span>{d.text}</span>
                 </div>
@@ -157,8 +249,38 @@ export default function Level4AiHost({ api }: LevelProps) {
               </div>
             </button>
 
+            {sayOpen && !banned && (
+              <div className={styles.sayChips}>
+                {!asked.cpu && (
+                  <button type="button" onClick={() => sendLive('cpu')}>
+                    主播，CPU 和显卡是什么型号？
+                  </button>
+                )}
+                {!asked.scam && (
+                  <button type="button" onClick={() => sendLive('scam')}>
+                    这不会是骗局吧？
+                  </button>
+                )}
+                {!asked.six && (
+                  <button type="button" onClick={() => sendLive('six')}>
+                    666
+                  </button>
+                )}
+              </div>
+            )}
+
             <div className={styles.dyFooterBar}>
-              <div className={styles.dySayInput}>说点什么…</div>
+              <button
+                type="button"
+                className={styles.dySayInput}
+                disabled={banned}
+                onClick={() => {
+                  fx.tick();
+                  setSayOpen((v) => !v);
+                }}
+              >
+                {banned ? '你已被禁言' : '说点什么…'}
+              </button>
               <button
                 type="button"
                 className={styles.dyCartBtn}
@@ -179,7 +301,33 @@ export default function Level4AiHost({ api }: LevelProps) {
           <div className={styles.shopScroll} onScroll={handleShopScroll}>
             {/* Authentic floating top gallery with translucent circular overlay buttons */}
             <div className={styles.heroGallery}>
-              <img src={`${M}/product-box.webp`} alt="AI 算力托管主机" className={styles.heroImg} />
+              <button type="button" className={styles.heroImgBtn} onClick={productTap} aria-label="查看商品主图" data-clue="多戳几下看看里面">
+                <img src={`${M}/product-box.webp`} alt="AI 算力托管主机" className={styles.heroImg} />
+              </button>
+              {teardown && (
+                <div className={styles.teardown} onClick={() => setTeardown(false)}>
+                  <strong>拆机实拍</strong>
+                  <ul>
+                    <li>
+                      <span>处理器</span>
+                      <b>Intel Core i3-4130（2013 年）</b>
+                    </li>
+                    <li>
+                      <span>内存</span>
+                      <b>4GB DDR3</b>
+                    </li>
+                    <li>
+                      <span>显卡</span>
+                      <b>无独立显卡</b>
+                    </li>
+                    <li>
+                      <span>外壳</span>
+                      <b>公模机箱 + RGB 灯条</b>
+                    </li>
+                  </ul>
+                  <small>这样的配置，跑不动任何大模型。点击关闭</small>
+                </div>
+              )}
               <div className={styles.heroNav}>
                 <button
                   type="button"
@@ -190,9 +338,17 @@ export default function Level4AiHost({ api }: LevelProps) {
                   <ChevronLeft size={20} />
                 </button>
                 <div className={styles.heroNavRight}>
-                  <span className={styles.heroCircleBtn} aria-hidden="true">
+                  <button
+                    type="button"
+                    className={styles.heroCircleBtn}
+                    aria-label="分享"
+                    onClick={() => {
+                      fx.tick();
+                      fun.whisper('分享出去拿返佣？那你也成了托。');
+                    }}
+                  >
                     <Share2 size={16} />
-                  </span>
+                  </button>
                   <button
                     type="button"
                     className={styles.heroCircleBtn}
@@ -249,6 +405,7 @@ export default function Level4AiHost({ api }: LevelProps) {
               <button
                 type="button"
                 className={styles.infoRow}
+                data-clue="不支持退货"
                 onClick={() => openSheet('guarantee')}
               >
                 <span className={styles.rowLabel}>保障</span>
@@ -259,6 +416,7 @@ export default function Level4AiHost({ api }: LevelProps) {
               <button
                 type="button"
                 className={styles.infoRow}
+                data-clue="参数没写型号"
                 onClick={() => openSheet('params')}
               >
                 <span className={styles.rowLabel}>参数</span>
@@ -288,6 +446,7 @@ export default function Level4AiHost({ api }: LevelProps) {
                 <button
                   type="button"
                   className={styles.storeBtn}
+                  data-clue="新店低分"
                   onClick={() => openSheet('shop')}
                 >
                   店铺资质
@@ -321,6 +480,7 @@ export default function Level4AiHost({ api }: LevelProps) {
 
               <div
                 className={styles.noticeBox}
+                data-clue="提现门槛"
                 onClick={() => api.noteSignal('bait-terms')}
               >
                 <div className={styles.noticeTitle}>购买须知</div>
