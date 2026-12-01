@@ -287,7 +287,7 @@ export function LandingPage() {
                   data-stage={lvl.stage}
                   disabled={!unlockedLvl}
                   data-cursor-label={unlockedLvl ? (res ? '重演' : '入局') : '未解锁'}
-                  style={{ ['--img' as string]: `url(./${lvl.backdrop.replace(/^\/+/, '')})` }}
+                  style={{ ['--img' as string]: `url("${new URL(lvl.backdrop.replace(/^\/+/, ''), document.baseURI).href}")` }}
                   onMouseEnter={() => {
                     setHovered(lvl);
                     if (unlockedLvl) fx.tick();

@@ -123,6 +123,7 @@
 }
 
 .brandMono {
+  white-space: nowrap;
   font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: 0.22em;
@@ -149,6 +150,8 @@
 
 .vaultBtn,
 .archiveBtn {
+  white-space: nowrap;
+  flex-shrink: 0;
   height: 36px;
   padding: 0 14px;
   border: 0;
@@ -774,8 +777,8 @@
     padding: 16px 16px 0;
   }
   .brandSep,
-  .brandMono[data-dim='true'],
-  .vaultCount,
+  .brandMono,
+  .vaultSeals,
   .chapterHint {
     display: none;
   }

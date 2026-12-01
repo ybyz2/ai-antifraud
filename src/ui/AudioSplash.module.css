@@ -208,3 +208,67 @@
     transform: translateY(10px);
   }
 }
+
+/* ── 电影开场：遮幅、解码标题、虹膜收束退场 ── */
+.overlay {
+  clip-path: circle(150% at 50% 50%);
+  transition: opacity 700ms var(--ease-out), clip-path 760ms var(--ease-in-out);
+}
+
+.overlay[data-exiting='true'] {
+  clip-path: circle(0% at 50% 50%);
+  transform: none;
+}
+
+.letterTop,
+.letterBottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 11vh;
+  background: #000;
+  pointer-events: none;
+  animation: letterIn 900ms var(--ease-in-out) both;
+}
+
+.letterTop {
+  top: 0;
+  transform-origin: top;
+}
+
+.letterBottom {
+  bottom: 0;
+  transform-origin: bottom;
+}
+
+@keyframes letterIn {
+  from { transform: scaleY(0); }
+}
+
+.titleBlock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 18px;
+}
+
+.bigTitle {
+  font-family: var(--font-display);
+  font-size: clamp(40px, 7vw, 68px);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  background: linear-gradient(120deg, #faf5ea 20%, var(--gold) 70%, var(--signal));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  min-height: 1.2em;
+}
+
+.enTitle {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.5em;
+  color: var(--ink-3);
+  min-height: 1.4em;
+}

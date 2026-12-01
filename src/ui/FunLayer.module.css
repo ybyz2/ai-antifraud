@@ -171,8 +171,10 @@
 
 .xrayBadge {
   position: fixed;
-  right: 14px;
+  left: 14px;
   bottom: 14px;
+  pointer-events: none;
+  opacity: 0.85;
   z-index: 8999;
   display: inline-flex;
   align-items: center;

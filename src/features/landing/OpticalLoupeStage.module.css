@@ -524,7 +524,7 @@
 
 @media (max-width: 720px) {
   .stage {
-    min-height: 360px;
+    min-height: 580px;
     cursor: default;
   }
   .telemetry {

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router';
-import { Eye, Sparkles, Trophy, X } from 'lucide-react';
+import { Eye, Sparkles, Trophy } from 'lucide-react';
 import { useFunStore, setRewardFx, fun, type FunToast } from '../core/fun/store';
 import { getAchievement, getSeal, SEALS } from '../core/fun/achievements';
 import { createSequenceMatcher, KONAMI } from '../core/fun/sequence';
@@ -181,7 +181,7 @@ export function FunLayer() {
         fun.whisper('96110：全国反诈预警劝阻专线。接到它，请一定接听。', 'good');
         return;
       }
-      if (is110 && window.location.hash.replace(/^#/, '') === '/') {
+      if (is110 && ['', '/'].includes(window.location.hash.replace(/^#/, ''))) {
         unlockAudio();
         fx.siren();
         haptic([80, 60, 80, 60, 80]);
@@ -222,19 +222,10 @@ export function FunLayer() {
       </div>
 
       {xray && (
-        <button
-          type="button"
-          className={styles.xrayBadge}
-          onClick={() => {
-            setXray(false);
-            fun.whisper('X 光模式已关闭。');
-          }}
-          title="点击关闭 X 光模式"
-        >
+        <div className={styles.xrayBadge} role="status">
           <Eye size={13} />
           <span>X 光模式</span>
-          <X size={12} />
-        </button>
+        </div>
       )}
 
       {police && <div className={styles.police} aria-hidden="true" />}

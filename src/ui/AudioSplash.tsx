@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Headphones } from 'lucide-react';
 import { unlockAudio } from '../core/audio/sfx';
+import { ScrambleText } from './ScrambleText';
 import styles from './AudioSplash.module.css';
 
 const HOLD_MS = 3200;
@@ -55,7 +56,14 @@ export function AudioSplash() {
       <span className={`${styles.corner} ${styles.bl}`} aria-hidden="true" />
       <span className={`${styles.corner} ${styles.br}`} aria-hidden="true" />
 
+      <span className={styles.letterTop} aria-hidden="true" />
+      <span className={styles.letterBottom} aria-hidden="true" />
+
       <div className={styles.card}>
+        <div className={styles.titleBlock}>
+          <ScrambleText text="AI 幻局" className={styles.bigTitle} duration={1000} delay={150} />
+          <ScrambleText text="AI ILLUSION" className={styles.enTitle} duration={900} delay={420} />
+        </div>
         <div className={styles.emblem} aria-hidden="true">
           <span className={styles.ringOuter} />
           <span className={styles.ringInner} />
