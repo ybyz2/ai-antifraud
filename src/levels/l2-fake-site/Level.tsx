@@ -17,6 +17,9 @@ import {
 import type { LevelProps } from '../../core/levels/types';
 import { DesktopOS, type DesktopNotification } from '../../shells/desktop/DesktopOS';
 import { Browser, type BrowserTab } from '../../shells/browser/Browser';
+import { fun } from '../../core/fun/store';
+import { fx } from '../../core/audio/sfx';
+import { useTapEgg } from '../../ui/useTapEgg';
 import styles from './Level.module.css';
 
 type TabId = 'search' | 'fake' | 'official' | 'official-chat' | 'docs';
@@ -69,14 +72,14 @@ const TABS_MAP: Record<TabId, BrowserTab> = {
   },
 };
 
-function LingxiWhaleMark({ size = 28 }: { size?: number }) {
+function LingxiWhaleMark({ size = 28, fake = false }: { size?: number; fake?: boolean }) {
   return (
     <svg width={size} height={size} viewBox="0 0 36 36" fill="none" aria-hidden="true">
       <path
         d="M6.5 21.5C6.5 13.8 12.5 8.5 20 8.5C25.6 8.5 29.8 12 30.8 17.2C27.5 16.5 24.4 17.5 22.8 19.6C25.3 20.6 27.9 20.8 30.2 19.8C29 24.8 24.4 28 18.2 28C11.4 28 6.5 25.4 6.5 21.5Z"
-        fill="#4D6BFE"
+        fill={fake ? '#4F6BFA' : '#4D6BFE'}
       />
-      <circle cx="15.2" cy="17.5" r="1.7" fill="#FFFFFF" />
+      <circle cx={fake ? 16.4 : 15.2} cy="17.5" r="1.7" fill="#FFFFFF" />
       <path
         d="M11 11.5C9.2 9.4 6.6 8.8 5 9.2C6.4 11.4 7.3 13.4 7.5 15.2"
         stroke="#4D6BFE"
@@ -109,6 +112,20 @@ export default function Level2FakeSite({ api }: LevelProps) {
 
   const [notifications, setNotifications] = useState<DesktopNotification[]>([]);
   const [installPhase, setInstallPhase] = useState(0);
+  const [whaleSpout, setWhaleSpout] = useState(0);
+  const [fakeWhaleRevealed, setFakeWhaleRevealed] = useState(false);
+  const fakeWhaleTap = useTapEgg({
+    threshold: 3,
+    onTrigger: () => {
+      setFakeWhaleRevealed(true);
+      fun.seal('seal-l2');
+    },
+  });
+  const realWhaleTap = useTapEgg({
+    threshold: 3,
+    onTap: () => setWhaleSpout((n) => n + 1),
+    onTrigger: () => fun.whisper('正版鲸鱼开心地喷了个水花。'),
+  });
 
   const timersRef = useRef<number[]>([]);
   const finishedRef = useRef(false);
@@ -153,11 +170,13 @@ export default function Level2FakeSite({ api }: LevelProps) {
     if (tabId === 'fake') {
       api.noteSignal('ad-domain');
     }
+    if (tabId === 'docs') {
+      api.noteSignal('fake-msi');
+    }
   };
 
   const handleDownloadMsi = () => {
     api.sfx.pop();
-    api.noteSignal('fake-msi');
     setHasMsi(true);
     setDeletedMsi(false);
     pushToast({
@@ -205,6 +224,22 @@ export default function Level2FakeSite({ api }: LevelProps) {
     setPropsOpen(false);
     setDeletedMsi(true);
     setNotifications([]);
+    pushToast(
+      {
+        appName: '回收站',
+        title: '已删除 Lingxi_Desktop_v2.4.1_x64.msi',
+        body: '可疑安装包已清理。可以去官网用网页版，也可以就此收工。',
+        tone: 'warn',
+        actionLabel: '就此收工',
+        onAction: () => {
+          if (finishedRef.current) return;
+          finishedRef.current = true;
+          setNotifications([]);
+          api.finish('aborted');
+        },
+      },
+      0
+    );
   };
 
   const handleUseOfficialChat = () => {
@@ -221,20 +256,37 @@ export default function Level2FakeSite({ api }: LevelProps) {
   const renderBrandHome = (isFake: boolean) => (
     <div className={styles.aiHome}>
       <nav className={styles.aiNav}>
-        <div className={styles.aiLogo}>
-          <LingxiWhaleMark size={28} />
+        <button
+          type="button"
+          className={styles.aiLogo}
+          data-spout={!isFake && whaleSpout ? String(whaleSpout % 2) : undefined}
+          data-clue={isFake ? '盗版 Logo' : undefined}
+          onClick={isFake ? fakeWhaleTap : realWhaleTap}
+          aria-label="lingxi 标志"
+        >
+          <LingxiWhaleMark size={28} fake={isFake} />
           <strong>lingxi</strong>
-        </div>
+          {isFake && fakeWhaleRevealed && <span className={styles.fakeWhaleTag}>眼睛位置不对</span>}
+        </button>
         <div className={styles.aiNavLinks}>
-          <span>API 开放平台</span>
-          <span>灵析-R2</span>
-          <span>English</span>
+          {['API 开放平台', '灵析-R2', 'English'].map((label) => (
+            <button
+              key={label}
+              type="button"
+              onClick={() => {
+                fx.tick();
+                fun.whisper(isFake ? '这个导航链接是空的，仿冒站只抄了门面。' : '官网的每个页面，域名都是 lingxi.ai。');
+              }}
+            >
+              {label}
+            </button>
+          ))}
         </div>
       </nav>
 
       <div className={styles.aiCenter}>
         <div className={styles.aiHeroTitleRow}>
-          <LingxiWhaleMark size={44} />
+          <LingxiWhaleMark size={44} fake={isFake} />
           <span className={styles.aiWordmark}>lingxi</span>
         </div>
         <h1>探索未至之境</h1>
@@ -247,7 +299,6 @@ export default function Level2FakeSite({ api }: LevelProps) {
             onClick={() => {
               if (isFake) {
                 api.sfx.pop();
-                api.noteSignal('fake-msi');
                 setFakeQueueTip(true);
               } else {
                 openTab('official-chat');
@@ -265,6 +316,7 @@ export default function Level2FakeSite({ api }: LevelProps) {
             <button
               type="button"
               className={`${styles.aiActionCard} ${styles.aiActionPrimary}`}
+              data-clue="官方没有 Windows 安装包"
               onClick={handleDownloadMsi}
             >
               <div className={styles.aiCardTop}>
@@ -279,6 +331,7 @@ export default function Level2FakeSite({ api }: LevelProps) {
               className={styles.aiActionCard}
               onClick={() => {
                 api.sfx.pop();
+                api.noteSignal('fake-msi');
                 setMobileAppNote((v) => !v);
               }}
             >
@@ -393,16 +446,29 @@ export default function Level2FakeSite({ api }: LevelProps) {
                       <Search size={15} color="#4D6BFE" />
                     </div>
                   </div>
-                  <div className={styles.searchTabs} aria-hidden="true">
+                  <div className={styles.searchTabs}>
                     <span className={styles.searchTabActive}>全部</span>
-                    <span>图片</span>
-                    <span>视频</span>
-                    <span>资讯</span>
+                    {[
+                      ['图片', '图片搜索里的 Logo 和官网一模一样，靠图认不出真假。'],
+                      ['视频', '某视频教程：如何三步下载灵析 AI 电脑版……评论区全在问为什么电脑卡了。'],
+                      ['资讯', '资讯：多地警方提醒，警惕仿冒 AI 官网传播银狐木马。'],
+                    ].map(([label, note]) => (
+                      <button
+                        key={label}
+                        type="button"
+                        onClick={() => {
+                          fx.tick();
+                          fun.whisper(note);
+                        }}
+                      >
+                        {label}
+                      </button>
+                    ))}
                   </div>
 
                   <div className={styles.results}>
                     <article className={styles.resItem}>
-                      <div className={styles.resUrlRow}>
+                      <div className={styles.resUrlRow} data-clue="广告位与可疑域名">
                         <span className={styles.adMark}>广告</span>
                         <span className={styles.resUrl}>https://cdn-lingxi-nw.hl.cn</span>
                       </div>
@@ -441,6 +507,7 @@ export default function Level2FakeSite({ api }: LevelProps) {
                       <button
                         type="button"
                         className={styles.resTitle}
+                        data-clue="官方安全公告"
                         onClick={() => openTab('docs')}
                       >
                         关于警惕仿冒灵析 AI 桌面版下载站的声明 — 灵析帮助中心
@@ -585,6 +652,7 @@ export default function Level2FakeSite({ api }: LevelProps) {
                       <button
                         type="button"
                         className={styles.btnGhost}
+                        data-clue="查看签名"
                         onClick={() => {
                           api.sfx.pop();
                           api.noteSignal('stolen-sig');

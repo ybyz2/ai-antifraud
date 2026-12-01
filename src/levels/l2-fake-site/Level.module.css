@@ -880,3 +880,64 @@
     margin-left: auto;
   }
 }
+
+/* ── 趣味交互 ── */
+button.aiLogo {
+  position: relative;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+button.aiLogo svg {
+  transition: transform 260ms var(--ease-spring);
+}
+
+button.aiLogo:active svg {
+  transform: scale(0.88) rotate(-8deg);
+}
+
+button.aiLogo[data-spout='0'] svg { animation: spoutA 640ms var(--ease-spring); }
+button.aiLogo[data-spout='1'] svg { animation: spoutB 640ms var(--ease-spring); }
+
+@keyframes spoutA { 30% { transform: translateY(-6px) rotate(-6deg); } 60% { transform: translateY(1px); } }
+@keyframes spoutB { 30% { transform: translateY(-6px) rotate(6deg); } 60% { transform: translateY(1px); } }
+
+.fakeWhaleTag {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 6px);
+  white-space: nowrap;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #fee2e2;
+  color: #b91c1c;
+  font-size: 11px;
+  letter-spacing: 0;
+  animation: tagIn 300ms var(--ease-spring) both;
+}
+
+@keyframes tagIn {
+  from { opacity: 0; transform: translateY(-4px); }
+}
+
+.aiNavLinks button,
+.searchTabs button {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.searchTabs button {
+  padding: 6px 0 9px;
+}
+
+.aiNavLinks button:hover,
+.searchTabs button:hover {
+  color: #4d6bfe;
+}
