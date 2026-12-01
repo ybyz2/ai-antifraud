@@ -203,7 +203,7 @@ export function PhoneFrame({
             </div>
           )}
 
-          {locked && <div className={styles.lockFlash} aria-hidden="true" />}
+          {locked && <div className={styles.lockFlash} data-strobe aria-hidden="true" />}
 
           {sos && (
             <div className={styles.sosLayer} role="dialog" aria-label="紧急联络">

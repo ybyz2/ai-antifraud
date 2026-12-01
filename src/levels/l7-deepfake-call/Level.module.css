@@ -896,10 +896,3 @@ button.wxInputBox {
   from { opacity: 0; transform: translateY(10px); }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .videoBox[data-clip='wave'] .ghostR,
-  .videoBox[data-clip='turn'] .ghostR {
-    clip-path: inset(30% 0 52% 0);
-    transform: translateX(8px);
-  }
-}

@@ -311,7 +311,7 @@ export function DesktopOS({
         </div>
       )}
 
-      {powerFlash && <div className={styles.powerFlash} aria-hidden="true" />}
+      {powerFlash && <div className={styles.powerFlash} data-strobe aria-hidden="true" />}
 
       {notifications.length > 0 && (
         <div className={styles.toastStack} aria-live="polite">

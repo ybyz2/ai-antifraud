@@ -1,16 +1,9 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 
-export function prefersReducedMotion(): boolean {
-  if (typeof window === 'undefined') return false;
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
-
 /** Eased number counter */
 export function useCountUp(target: number, { duration = 1400, delay = 0 } = {}): number {
-  const reduced = prefersReducedMotion();
-  const [value, setValue] = useState(reduced ? target : 0);
+  const [value, setValue] = useState(0);
   useEffect(() => {
-    if (reduced) return;
     let raf = 0;
     let start = 0;
     const tick = (now: number) => {
@@ -22,8 +15,8 @@ export function useCountUp(target: number, { duration = 1400, delay = 0 } = {}):
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [target, duration, delay, reduced]);
-  return reduced ? target : value;
+  }, [target, duration, delay]);
+  return value;
 }
 
 /** Element drifts toward the pointer while hovered — a tiny bit of mass. */
@@ -31,7 +24,7 @@ export function useMagnetic<T extends HTMLElement>(strength = 0.28): RefObject<T
   const ref = useRef<T | null>(null);
   useEffect(() => {
     const el = ref.current;
-    if (!el || prefersReducedMotion() || !window.matchMedia('(pointer: fine)').matches) return;
+    if (!el || !window.matchMedia('(pointer: fine)').matches) return;
     let raf = 0;
     const pos = { x: 0, y: 0, tx: 0, ty: 0 };
     const loop = () => {
@@ -83,12 +76,10 @@ export function useClock(): string {
   return now;
 }
 
-/** 打字机效果：逐字显示文本；尊重减少动态偏好。文本变化时请给组件换 key 以重新开始。 */
+/** 打字机效果：逐字显示文本。文本变化时请给组件换 key 以重新开始。 */
 export function useTypewriter(text: string, { speed = 42, delay = 0 } = {}): string {
-  const reduced = prefersReducedMotion();
-  const [count, setCount] = useState(reduced ? text.length : 0);
+  const [count, setCount] = useState(0);
   useEffect(() => {
-    if (reduced) return;
     let i = 0;
     let timer = 0;
     const start = window.setTimeout(() => {
@@ -102,8 +93,8 @@ export function useTypewriter(text: string, { speed = 42, delay = 0 } = {}): str
       window.clearTimeout(start);
       window.clearInterval(timer);
     };
-  }, [text, speed, delay, reduced]);
-  return reduced ? text : text.slice(0, count);
+  }, [text, speed, delay]);
+  return text.slice(0, count);
 }
 
 /** 卡片 3D 倾斜：把指针位置写入 --rx/--ry/--mx/--my */

@@ -315,7 +315,7 @@ export function OutcomeDebrief({
 
   return (
     <section className={styles.debriefWrap}>
-      <span className={styles.impact} data-kind={outcome.kind} aria-hidden="true" />
+      <span className={styles.impact} data-kind={outcome.kind} data-strobe aria-hidden="true" />
       <article className={styles.dossier} data-kind={outcome.kind}>
         <div className={styles.glowAura} aria-hidden="true" />
 

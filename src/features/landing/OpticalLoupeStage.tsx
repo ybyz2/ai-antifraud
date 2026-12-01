@@ -32,9 +32,6 @@ export function OpticalLoupeStage() {
     el.style.setProperty('--ly', '46%');
     el.style.setProperty('--lr', `${BASE_RADIUS}px`);
 
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduced) return;
-
     let raf = 0;
     const start = performance.now();
 

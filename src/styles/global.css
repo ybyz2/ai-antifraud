@@ -168,20 +168,18 @@ html[data-vt='fade']::view-transition-new(root) {
   }
 }
 
+/* ── 防频闪保护：全屏闪烁类效果统一不超过每秒 3 次，且无硬切换 ──
+   其余动效一律保留（作者要求不做减少动态降级）。在系统开启“减少动态”时，
+   仅把全屏闪烁层改为一次柔和淡入淡出。 */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+  [data-strobe] {
+    animation: strobeSafe 1.2s ease-in-out both !important;
   }
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
-    animation: none !important;
-  }
+}
+
+@keyframes strobeSafe {
+  0%, 100% { opacity: 0; }
+  45% { opacity: 0.55; }
 }
 
 /* ── X 光模式（控制台 huanju.xray()）：高亮关卡中带 data-clue 的破绽元素 ── */

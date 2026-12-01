@@ -1,15 +1,12 @@
 import { useEffect, useState } from 'react';
-import { prefersReducedMotion } from './hooks';
 
 const GLYPHS = '幻局骗诈真假识破AI01#%&*@$▓▒░';
 
 /** 解码式文字：随机字符逐步收敛为目标文本 */
 export function ScrambleText({ text, duration = 1100, delay = 0, className }: { text: string; duration?: number; delay?: number; className?: string }) {
-  const reduced = prefersReducedMotion();
-  const [out, setOut] = useState(reduced ? text : '');
+  const [out, setOut] = useState('');
 
   useEffect(() => {
-    if (reduced) return;
     let raf = 0;
     let start = 0;
     const chars = Array.from(text);
@@ -27,11 +24,11 @@ export function ScrambleText({ text, duration = 1100, delay = 0, className }: { 
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [text, duration, delay, reduced]);
+  }, [text, duration, delay]);
 
   return (
     <span className={className} aria-label={text}>
-      <span aria-hidden="true">{reduced ? text : out}</span>
+      <span aria-hidden="true">{out}</span>
     </span>
   );
 }

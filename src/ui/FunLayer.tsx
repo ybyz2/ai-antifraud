@@ -217,7 +217,7 @@ export function FunLayer() {
         </div>
       )}
 
-      {police && <div className={styles.police} aria-hidden="true" />}
+      {police && <div className={styles.police} data-strobe aria-hidden="true" />}
 
       {vaultOpen && <Vault onClose={() => setVaultOpen(false)} />}
     </>

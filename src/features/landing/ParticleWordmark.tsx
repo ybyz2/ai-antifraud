@@ -27,7 +27,6 @@ export function ParticleWordmark() {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let width = 0;
     let height = 0;
     let particles: Particle[] = [];
@@ -86,8 +85,8 @@ export function ParticleWordmark() {
             next.push({
               tx: x,
               ty: y,
-              x: reduceMotion ? x : x + (Math.random() - 0.5) * 90,
-              y: reduceMotion ? y : y + (Math.random() - 0.5) * 56,
+              x: x + (Math.random() - 0.5) * 90,
+              y: y + (Math.random() - 0.5) * 56,
               vx: 0,
               vy: 0,
               color: `rgba(${r},${g},${b},${Math.min(1, (alpha / 255) * 1.05).toFixed(2)})`,
@@ -104,17 +103,17 @@ export function ParticleWordmark() {
     const drawFrame = (now: number) => {
       ctx.clearRect(0, 0, width, height);
 
-      if (!reduceMotion && Math.random() < 0.0085 && now > glitchUntil) {
+      if (Math.random() < 0.0085 && now > glitchUntil) {
         glitchUntil = now + 135;
       }
-      const isGlitching = !reduceMotion && now < glitchUntil;
+      const isGlitching = now < glitchUntil;
       const t = now * 0.0018;
 
       for (let i = 0; i < particles.length; i += 1) {
         const p = particles[i];
         let nearPointer = false;
 
-        if (!reduceMotion) {
+        {
           const dx = p.x - pointer.x;
           const dy = p.y - pointer.y;
           const distSq = dx * dx + dy * dy;
@@ -148,19 +147,13 @@ export function ParticleWordmark() {
         ctx.fillRect(p.x + glitchOffset, p.y, p.size, p.size);
       }
 
-      if (!reduceMotion) {
-        rafId = window.requestAnimationFrame(drawFrame);
-      }
+      rafId = window.requestAnimationFrame(drawFrame);
     };
 
     const init = () => {
       buildParticles();
-      if (reduceMotion) {
-        drawFrame(0);
-      } else {
-        window.cancelAnimationFrame(rafId);
-        rafId = window.requestAnimationFrame(drawFrame);
-      }
+      window.cancelAnimationFrame(rafId);
+      rafId = window.requestAnimationFrame(drawFrame);
     };
 
     init();
@@ -185,7 +178,6 @@ export function ParticleWordmark() {
     // 点击冲击波：粒子被炸开后重新聚合；连点 5 次触发粒子风暴彩蛋
     let taps: TapState = { count: 0, last: -Infinity };
     const onPointerDown = (e: PointerEvent) => {
-      if (reduceMotion) return;
       unlockAudio();
       const rect = canvas.getBoundingClientRect();
       const cx = e.clientX - rect.left;

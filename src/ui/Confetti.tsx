@@ -1,5 +1,4 @@
 import { forwardRef, useEffect, useImperativeHandle, useState } from 'react';
-import { prefersReducedMotion } from './hooks';
 
 export interface ConfettiHandle {
   burst: (x?: number, y?: number, count?: number) => void;
@@ -57,7 +56,6 @@ function runLoop(refs: Refs) {
 }
 
 function doBurst(refs: Refs, x?: number, y?: number, count = 90) {
-  if (prefersReducedMotion()) return;
   const canvas = refs.canvas;
   if (!canvas) return;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
