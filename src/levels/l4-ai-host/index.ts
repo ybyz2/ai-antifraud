@@ -10,10 +10,30 @@ const level: LevelDefinition = {
   backdrop: 'media/l4-ai-host/backdrop.webp',
   openingLine: '直播间里主播拍着一台 RGB 小主机：插电联网自动卖大模型 Token，30 天回本。',
   signals: [
-    { id: 'specs-vague', label: '核查商品参数：CPU 与显卡均未标明型号' },
-    { id: 'no-return', label: '留意保障条款：不支持 7 天无理由退货' },
-    { id: 'low-shop', label: '查验店铺资质：新开 12 天且体验分偏低' },
-    { id: 'bait-terms', label: '细读购买须知：首月限提 ¥120，续提须升 ¥6,980' },
+    {
+      id: 'specs-vague',
+      label: '核查商品参数：CPU 与显卡均未标明型号',
+      tip: '真正的算力设备会写清 CPU、显卡型号和算力指标。只说能赚钱、不说配置，就是在掩饰硬件不值钱。',
+      hint: '查看商品参数，或者问问主播型号。',
+    },
+    {
+      id: 'no-return',
+      label: '留意保障条款：不支持 7 天无理由退货',
+      tip: '号称稳赚的设备却不支持七天无理由退货，说明商家自己都知道你会想退。',
+      hint: '看看商品页的服务保障。',
+    },
+    {
+      id: 'low-shop',
+      label: '查验店铺资质：新开 12 天且体验分偏低',
+      tip: '新开没几天、体验分低、没交保证金的店，出事后很难追责。',
+      hint: '点开店铺资质。',
+    },
+    {
+      id: 'bait-terms',
+      label: '细读购买须知：首月限提 ¥120，续提须升 ¥6,980',
+      tip: '先给小额提现尝甜头，再用升级套餐锁住你，是投资返利骗局的经典结构。细则往往藏在详情页最底部。',
+      hint: '把商品详情翻到最底下。',
+    },
   ],
   outcomes: {
     reported: {

@@ -368,7 +368,10 @@ export function OutcomeDebrief({
                     <i className={styles.missedDot} />
                   )}
                 </span>
-                <span className={styles.todoLabel}>{sig.label}</span>
+                <span className={styles.todoText}>
+                  <span className={styles.todoLabel}>{sig.label}</span>
+                  <small className={styles.todoTip}>{checked ? sig.tip : `下次留意：${sig.hint}`}</small>
+                </span>
               </li>
             );
           })}

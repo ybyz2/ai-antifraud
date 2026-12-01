@@ -10,10 +10,30 @@ const level: LevelDefinition = {
   backdrop: 'media/l7-deepfake-call/backdrop.webp',
   openingLine: '刚放下手机，“爸爸”的微信突然弹来一通视频通话。',
   signals: [
-    { id: 'face-glitch', label: '挥手转头试出 AI 换脸撕裂' },
-    { id: 'short-drop', label: '察觉 12 秒视频仓促挂断' },
-    { id: 'stranger-card', label: '识破陌生个人卡“李强”' },
-    { id: 'real-phone', label: '直拨原手机号核实真爸爸' },
+    {
+      id: 'face-glitch',
+      label: '挥手转头试出 AI 换脸撕裂',
+      tip: '实时换脸在手挡脸和大角度转头时最容易崩：边缘撕裂、五官漂移、背景弯曲。',
+      hint: '请对方挥挥手或转转头。',
+    },
+    {
+      id: 'short-drop',
+      label: '察觉 12 秒视频仓促挂断',
+      tip: '骗子只敢露脸几秒建立信任，随即借口信号差挂断，转到文字里要钱。',
+      hint: '留意这通视频为什么这么短。',
+    },
+    {
+      id: 'stranger-card',
+      label: '识破陌生个人卡“李强”',
+      tip: '家人急用钱却让你转给陌生人的卡，是冒充熟人诈骗的典型特征。',
+      hint: '看看收款卡是谁的。',
+    },
+    {
+      id: 'real-phone',
+      label: '直拨原手机号核实真爸爸',
+      tip: '挂掉，用通讯录里原本的号码打回去。这是识破一切冒充熟人诈骗最可靠的一步。',
+      hint: '用你本来就存着的号码打给他。',
+    },
   ],
   outcomes: {
     verified: {

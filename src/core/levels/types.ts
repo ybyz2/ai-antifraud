@@ -5,6 +5,20 @@ export type OutcomeKind = 'sharp' | 'cautious' | 'scammed';
 export interface SignalDef {
   id: string;
   label: string;
+  /** 发现这条破绽的瞬间弹出的一句讲解 */
+  tip: string;
+  /** 线索笔记里未发现时显示的方向提示（不剧透答案） */
+  hint: string;
+}
+
+export type CoachTone = 'tip' | 'warn' | 'good';
+
+export interface CoachOptions {
+  tone?: CoachTone;
+  /** 同一个 key 本局只提示一次 */
+  key?: string;
+  /** 标题，默认按 tone 取 */
+  title?: string;
 }
 
 export interface OutcomeDef {
@@ -80,6 +94,8 @@ export interface LevelAudio {
 
 export interface LevelApi {
   noteSignal: (id: string) => void;
+  /** 情境教学：玩家注意到或错过线索时的即时提示 */
+  coach: (text: string, opts?: CoachOptions) => void;
   finish: (outcomeId: string) => void;
   sfx: LevelSfx;
   audio: LevelAudio;
