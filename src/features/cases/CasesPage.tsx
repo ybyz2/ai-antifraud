@@ -18,6 +18,7 @@ import { areAllLevelsCompleted, useProgressStore } from '../../core/progress/sto
 import { sfx, unlockAudio } from '../../core/audio/sfx';
 import { SoundToggle } from '../../ui/SoundToggle';
 import { useIrisNavigate } from '../../ui/transition';
+import { useFunStore } from '../../core/fun/store';
 import styles from './CasesPage.module.css';
 
 const CATEGORY_LABELS: Record<'all' | CaseCategory, string> = {
@@ -55,6 +56,11 @@ export function CasesPage() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, [caseId]);
+
+  // 记录已读档案，全部读完解锁成就
+  useEffect(() => {
+    if (selected) useFunStore.getState().markCaseViewed(selected.id, allCases.length);
+  }, [selected, allCases.length]);
 
   // Keyboard shortcuts: "/" focuses search in list; Esc/Arrows navigate in detail
   useEffect(() => {

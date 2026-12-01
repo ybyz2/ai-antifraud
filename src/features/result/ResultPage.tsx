@@ -1,9 +1,13 @@
-import { useMemo, useRef, useState } from 'react';
-import { ArrowRight, BookOpen, Check, Download, RotateCcw } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowRight, BookOpen, Check, Download, RotateCcw, Sparkles, Trophy } from 'lucide-react';
 import { getAllLevels } from '../../core/levels/registry';
 import { areAllLevelsCompleted, useProgressStore } from '../../core/progress/store';
 import { evaluateProgress, FIXED_CLOSING_MESSAGE, type EvaluationReport } from '../../core/progress/grading';
-import { sfx, unlockAudio } from '../../core/audio/sfx';
+import { fx, sfx, unlockAudio } from '../../core/audio/sfx';
+import { fun, useFunStore } from '../../core/fun/store';
+import { ACHIEVEMENTS, SEALS } from '../../core/fun/achievements';
+import { Confetti, type ConfettiHandle } from '../../ui/Confetti';
+import { useTapEgg } from '../../ui/useTapEgg';
 import { Button } from '../../ui/Button';
 import { SoundToggle } from '../../ui/SoundToggle';
 import { useCountUp, useMagnetic } from '../../ui/hooks';
@@ -153,6 +157,9 @@ function downloadCertificate(report: EvaluationReport) {
   ctx.fillStyle = '#6d6963';
   ctx.font = '400 15px "JetBrains Mono", monospace';
   ctx.fillText(`识破 ${report.sharpCount}  /  中招 ${report.scammedCount}`, 288, 344);
+  const sealsFound = Object.keys(useFunStore.getState().seals).length;
+  ctx.fillStyle = sealsFound >= 7 ? '#ff6a4d' : '#6d6963';
+  ctx.fillText(`暗印 ${sealsFound} / 7`, 288, 374);
 
   report.stageScores.forEach((s, idx) => {
     const y = 210 + idx * 66;
@@ -225,10 +232,36 @@ export function ResultPage() {
   const magnetRef = useMagnetic<HTMLSpanElement>(0.26);
   const foilRef = useRef<HTMLDivElement | null>(null);
   const [saved, setSaved] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const confettiRef = useRef<ConfettiHandle | null>(null);
+  const seals = useFunStore((st) => st.seals);
+  const unlockedAch = useFunStore((st) => st.unlocked);
+  const setVaultOpen = useFunStore((st) => st.setVaultOpen);
+  const sealCount = SEALS.filter((x) => seals[x.id]).length;
+  const achCount = ACHIEVEMENTS.filter((a) => unlockedAch[a.id]).length;
+  const allSeals = sealCount === SEALS.length;
 
   const report = useMemo(() => evaluateProgress(levels, results), [levels, results]);
   const unlocked = areAllLevelsCompleted(levels, results, override);
   const animatedScore = useCountUp(report.totalScore, { duration: 1000 });
+  const celebrate = unlocked && (report.grade.letter === 'S' || report.grade.letter === 'A');
+
+  useEffect(() => {
+    const id = window.setTimeout(() => fx.thud(), 380);
+    return () => window.clearTimeout(id);
+  }, []);
+
+  const gradeTap = useTapEgg({
+    threshold: 5,
+    onTap: () => {
+      const el = foilRef.current?.querySelector('[data-grade-letter]');
+      const r = el?.getBoundingClientRect();
+      confettiRef.current?.burst(r ? r.left + r.width / 2 : undefined, r ? r.top + r.height / 2 : undefined, 36);
+    },
+    onTrigger: () => {
+      fun.whisper(report.grade.letter === 'S' ? '已经是 S 了，再点也不会变成 SS。' : '评级不会因为多点几下变高，但重演一幕可以。');
+    },
+  });
   const cautiousCount = report.levelBreakdown.filter(
     (item) => item.result?.outcomeKind === 'cautious'
   ).length;
@@ -263,6 +296,7 @@ export function ResultPage() {
   return (
     <div className={styles.page}>
       <div className={styles.glow} aria-hidden="true" />
+      <Confetti ref={confettiRef} auto={celebrate} />
 
       <header className={styles.topBar}>
         <button type="button" className={styles.brand} onClick={(e) => go('/', e, 'fade')}>
@@ -280,12 +314,18 @@ export function ResultPage() {
             size="sm"
             onClick={(e) => {
               unlockAudio();
+              if (!confirmReset) {
+                fx.tick();
+                setConfirmReset(true);
+                window.setTimeout(() => setConfirmReset(false), 2600);
+                return;
+              }
               resetAll();
               if (levels[0]) go(`/play/${levels[0].id}`, e);
             }}
           >
             <RotateCcw size={13} />
-            <span>重来</span>
+            <span>{confirmReset ? '确认清空进度？' : '重来'}</span>
           </Button>
           <SoundToggle className={styles.soundBtn} />
         </div>
@@ -304,7 +344,15 @@ export function ResultPage() {
             <div className={styles.foilSheen} aria-hidden="true" />
 
             <div className={styles.gradeLockup}>
-              <span className={styles.gradeLetter}>{report.grade.letter}</span>
+              <button
+                type="button"
+                className={styles.gradeLetter}
+                data-grade-letter
+                onClick={gradeTap}
+                aria-label={`评级 ${report.grade.letter}`}
+              >
+                {report.grade.letter}
+              </button>
               <div className={styles.gradeMeta}>
                 <h1 className={styles.gradeTitle}>{report.grade.title}</h1>
                 <div className={styles.gradeScore}>
@@ -366,6 +414,56 @@ export function ResultPage() {
               );
             })}
           </div>
+        </section>
+
+        {/* ── 2.5 Seals shelf & achievements ── */}
+        <section className={styles.shelf} aria-label="暗印与成就">
+          <div className={styles.shelfHead}>
+            <h2>七枚暗印</h2>
+            <span>
+              {sealCount}/{SEALS.length}
+            </span>
+            <button
+              type="button"
+              className={styles.shelfVault}
+              onClick={() => {
+                unlockAudio();
+                setVaultOpen(true);
+              }}
+            >
+              <Trophy size={13} />
+              <span>
+                成就 {achCount}/{ACHIEVEMENTS.length}
+              </span>
+              <ArrowRight size={13} />
+            </button>
+          </div>
+          <ol className={styles.sealShelf}>
+            {SEALS.map((sd, i) => {
+              const found = Boolean(seals[sd.id]);
+              return (
+                <li key={sd.id} data-found={found ? 'true' : 'false'} style={{ animationDelay: `${i * 80}ms` }}>
+                  <span className={styles.shelfDisc} title={found ? sd.lesson : sd.hint}>
+                    <i>{String(sd.order).padStart(2, '0')}</i>
+                  </span>
+                  <small>{found ? sd.title : '？？？'}</small>
+                </li>
+              );
+            })}
+          </ol>
+          {allSeals ? (
+            <div className={styles.secretEnding}>
+              <Sparkles size={16} />
+              <div>
+                <strong>隐藏结语</strong>
+                <p>
+                  你找齐了七枚暗印。可现实里的骗局不会给你留暗印，它只会给你制造紧迫感。真正能护住你的那一枚印，叫作：不急着转账，先换个渠道核实。
+                </p>
+              </div>
+            </div>
+          ) : (
+            <p className={styles.shelfHint}>每一幕都藏着一枚暗印。重演关卡，翻翻那些看起来只是装饰的地方。</p>
+          )}
         </section>
 
         {/* ── 3. Closing Dedication & Archive Entry ── */}
