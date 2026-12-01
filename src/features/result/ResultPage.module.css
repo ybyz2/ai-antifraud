@@ -642,3 +642,31 @@ button.gradeLetter:active {
     flex-wrap: wrap;
   }
 }
+
+/* ── 七幕记录逐行入场与进度条生长 ───────── */
+.row {
+  animation: rowIn 620ms var(--ease-out) both;
+  animation-delay: calc(500ms + var(--i, 0) * 80ms);
+}
+
+@keyframes rowIn {
+  from { opacity: 0; transform: translateY(14px); filter: blur(4px); }
+}
+
+.rowBar i {
+  transform-origin: left;
+  animation: barGrow 1100ms var(--ease-out) both;
+  animation-delay: calc(760ms + var(--i, 0) * 80ms);
+}
+
+@keyframes barGrow {
+  from { transform: scaleX(0); }
+}
+
+.row:hover .rowTitle {
+  transform: translateX(4px);
+}
+
+.rowTitle {
+  transition: transform 260ms var(--ease-spring);
+}

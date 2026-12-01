@@ -385,7 +385,7 @@ export function ResultPage() {
         {/* ── 2. Pure Typographic 7-Act Ledger (No thumbnails) ── */}
         <section className={styles.ledgerSection} aria-label="七幕记录">
           <div className={styles.ledger}>
-            {report.levelBreakdown.map(({ level, result, score }) => {
+            {report.levelBreakdown.map(({ level, result, score }, idx) => {
               const kind = result?.outcomeKind ?? 'idle';
               const stamp = result ? level.outcomes[result.outcomeId]?.stamp ?? '完成' : '未演';
               return (
@@ -394,6 +394,7 @@ export function ResultPage() {
                   type="button"
                   className={styles.row}
                   data-kind={kind}
+                  style={{ ['--i' as string]: idx }}
                   data-cursor-label="重演"
                   onClick={(e) => {
                     unlockAudio();
