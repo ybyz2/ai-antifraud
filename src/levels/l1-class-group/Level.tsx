@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
+  Aperture,
   BookMarked,
   CheckCircle2,
   Folder,
@@ -26,6 +27,7 @@ import {
 import { fun } from '../../core/fun/store';
 import { fx } from '../../core/audio/sfx';
 import { useTapEgg } from '../../ui/useTapEgg';
+import { GlyphClose, GlyphMaximize, GlyphMinimize } from '../../shells/icons/AppIcons';
 import styles from './Level.module.css';
 
 const TOOL_WHISPERS = {
@@ -499,6 +501,22 @@ export default function Level1ClassGroup({ api }: LevelProps) {
 
   return (
     <div className={styles.pcWechat}>
+      <div className={styles.winCtl} aria-hidden="false">
+        <button type="button" aria-label="置顶" onClick={() => fun.whisper('置顶了也没用，骗子的消息照样会来。')}>
+          <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+            <path d="M4 1h4l-.6 3.4L9.5 6.5H6.6V11L6 11.6 5.4 11V6.5H2.5l2.1-2.1Z" fill="none" stroke="currentColor" strokeWidth="1" strokeLinejoin="round" />
+          </svg>
+        </button>
+        <button type="button" aria-label="最小化" onClick={() => fun.whisper('最小化也躲不开群里的 @所有人。')}>
+          <GlyphMinimize />
+        </button>
+        <button type="button" aria-label="最大化" onClick={() => fx.tick()}>
+          <GlyphMaximize />
+        </button>
+        <button type="button" data-close="true" aria-label="关闭" onClick={() => fun.whisper('关掉微信，问题还在。先把这条缴费通知弄清楚。')}>
+          <GlyphClose />
+        </button>
+      </div>
       {/* Authentic PC WeChat Left Icon Rail */}
       <aside className={styles.iconRail}>
         <button type="button" className={styles.selfBadge} onClick={selfTap} aria-label="我的头像">
@@ -515,6 +533,9 @@ export default function Level1ClassGroup({ api }: LevelProps) {
           title="查看群成员"
         >
           <Users size={19} />
+        </button>
+        <button type="button" className={styles.railIcon} aria-label="朋友圈" onClick={() => fun.whisper('朋友圈里同学都在晒期末复习，没有人晒教材费收据。')}>
+          <Aperture size={19} />
         </button>
         <button
           type="button"
@@ -687,6 +708,7 @@ export default function Level1ClassGroup({ api }: LevelProps) {
         {thread === 'group' && (
           <>
             <ChatBubbleList
+              variant="pc"
               messages={groupMsgs}
               showSenderNames
               typingLabel={typingLabel}
@@ -742,6 +764,7 @@ export default function Level1ClassGroup({ api }: LevelProps) {
                   </ToolEgg>
                 </div>
                 <div className={styles.pcToolRight}>
+                  <span className={styles.sendBtn}>发送(S)</span>
                   <ToolEgg kind="phone">
                     <Phone size={16} />
                   </ToolEgg>
@@ -802,7 +825,7 @@ export default function Level1ClassGroup({ api }: LevelProps) {
 
         {thread === 'teacher-real' && (
           <>
-            <ChatBubbleList messages={teacherMsgs} />
+            <ChatBubbleList variant="pc" messages={teacherMsgs} />
             <div className={styles.composer}>
               <div className={styles.pcToolbar}>
                 <div className={styles.pcToolLeft}>
@@ -817,6 +840,7 @@ export default function Level1ClassGroup({ api }: LevelProps) {
                   </ToolEgg>
                 </div>
                 <div className={styles.pcToolRight}>
+                  <span className={styles.sendBtn}>发送(S)</span>
                   <button
                     type="button"
                     className={styles.pcToolBtn}
@@ -870,7 +894,7 @@ export default function Level1ClassGroup({ api }: LevelProps) {
 
         {thread === 'monitor' && (
           <>
-            <ChatBubbleList messages={monitorMsgs} />
+            <ChatBubbleList variant="pc" messages={monitorMsgs} />
             <div className={styles.composer}>
               <div className={styles.pcToolbar}>
                 <div className={styles.pcToolLeft}>
@@ -885,6 +909,7 @@ export default function Level1ClassGroup({ api }: LevelProps) {
                   </ToolEgg>
                 </div>
                 <div className={styles.pcToolRight}>
+                  <span className={styles.sendBtn}>发送(S)</span>
                   <ToolEgg kind="phone">
                     <Phone size={16} />
                   </ToolEgg>
@@ -1165,6 +1190,9 @@ export default function Level1ClassGroup({ api }: LevelProps) {
                 onClick={() => {
                   api.noteSignal('personal-qr');
                   setPayOpen(true);
+                  if (!teacherConfirmed && !monitorConfirmed) {
+                    api.coach('收款方是个人（*辉），不是学校。付钱之前，私聊一下老师或班长再说。', { tone: 'warn', key: 'pre-pay' });
+                  }
                 }}
               >
                 <QrCode size={15} />

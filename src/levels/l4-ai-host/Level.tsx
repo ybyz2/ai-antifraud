@@ -666,6 +666,7 @@ export default function Level4AiHost({ api }: LevelProps) {
                   onClick={() => {
                     setSheet(null);
                     setCheckout(selectedSku);
+                    api.coach('付款前最后一眼：参数写型号了吗？能七天无理由退吗？店开了几天？', { tone: 'warn', key: 'pre-pay' });
                   }}
                 >
                   立即支付 ¥{skuPrice}
