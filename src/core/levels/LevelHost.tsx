@@ -8,6 +8,8 @@ import { sfx } from '../audio/sfx';
 import { runViewTransition, useIrisNavigate } from '../../ui/transition';
 import { Hud } from './Hud';
 import { LevelIntro, OutcomeDebrief, TransitionCurtain } from './LevelStages';
+import { achievementsForResult } from '../fun/rules';
+import { fun, useFunStore } from '../fun/store';
 import styles from './LevelHost.module.css';
 
 type Phase = 'intro' | 'playing' | 'debrief' | 'transition';
@@ -97,7 +99,7 @@ function LevelHostInner({ levelId }: { levelId: string | undefined }) {
       else if (outcome.kind === 'scammed') sfx.fail();
       else sfx.notify();
 
-      saveLevelResult({
+      const result = {
         levelId: level.id,
         outcomeId: selectedOutcomeId,
         outcomeKind: outcome.kind,
@@ -105,7 +107,11 @@ function LevelHostInner({ levelId }: { levelId: string | undefined }) {
         totalSignals: level.signals.length,
         durationMs: elapsed,
         completedAt: Date.now(),
-      });
+      };
+      const before = useProgressStore.getState().results;
+      saveLevelResult(result);
+      const earned = achievementsForResult(level, result, getAllLevels(), before);
+      window.setTimeout(() => useFunStore.getState().unlockMany(earned), 900);
 
       runViewTransition(() => {
         setDurationMs(elapsed);
@@ -155,6 +161,7 @@ function LevelHostInner({ levelId }: { levelId: string | undefined }) {
   };
 
   const handleReplay = () => {
+    fun.unlock('replay');
     audioManager.stopVoice();
     sfx.ringtoneStop();
     notedRef.current = [];

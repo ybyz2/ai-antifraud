@@ -183,3 +183,31 @@ html[data-vt='fade']::view-transition-new(root) {
     animation: none !important;
   }
 }
+
+/* ── X 光模式（Konami 彩蛋）：高亮关卡中带 data-clue 的破绽元素 ── */
+html[data-xray='on'] [data-clue] {
+  outline: 2px dashed #ff5233 !important;
+  outline-offset: 2px;
+  border-radius: 6px;
+  animation-name: xrayBlink;
+  animation-duration: 1.4s;
+  animation-iteration-count: infinite;
+  animation-timing-function: ease-in-out;
+}
+
+html[data-xray='on'] body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 8000;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 82, 51, 0.035) 0 1px, transparent 1px 3px),
+    radial-gradient(120% 90% at 50% 50%, transparent 55%, rgba(255, 82, 51, 0.12) 100%);
+}
+
+@keyframes xrayBlink {
+  50% {
+    outline-color: rgba(255, 82, 51, 0.35);
+  }
+}
