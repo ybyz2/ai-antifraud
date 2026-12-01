@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Wifi, Signal, BatteryFull, PhoneCall, ShieldAlert, Volume2, VolumeX } from 'lucide-react';
+import { PhoneCall, ShieldAlert, Volume2, VolumeX } from 'lucide-react';
 import { useProgressStore } from '../../core/progress/store';
 import { syncAudioMuteState } from '../../core/audio/audioManager';
 import { fx, unlockAudio } from '../../core/audio/sfx';
@@ -9,9 +9,41 @@ import { ANTI_FRAUD_TIPS } from '../../core/fun/tips';
 import { useTapEgg } from '../../ui/useTapEgg';
 import styles from './PhoneFrame.module.css';
 
+/** iOS 状态栏字形：信号格、Wi-Fi、电池 */
+function IosSignal() {
+  return (
+    <svg width="17" height="11" viewBox="0 0 17 11" aria-hidden="true">
+      {[0, 1, 2, 3].map((i) => (
+        <rect key={i} x={i * 4.5} y={7.5 - i * 2.4} width="3" height={3.5 + i * 2.4} rx="0.8" fill="currentColor" />
+      ))}
+    </svg>
+  );
+}
+
+function IosWifi() {
+  return (
+    <svg width="15" height="11" viewBox="0 0 15 11" aria-hidden="true">
+      <path d="M7.5 2.2c2.1 0 4 .8 5.5 2.2l1-1A9.3 9.3 0 0 0 7.5.8 9.3 9.3 0 0 0 1 3.4l1 1a7.9 7.9 0 0 1 5.5-2.2Z" fill="currentColor" />
+      <path d="M7.5 5.1c1.3 0 2.5.5 3.4 1.3l1-1a6.3 6.3 0 0 0-8.8 0l1 1a4.9 4.9 0 0 1 3.4-1.3Z" fill="currentColor" />
+      <path d="M7.5 8c.5 0 1 .2 1.3.5L7.5 10 6.2 8.5c.3-.3.8-.5 1.3-.5Z" fill="currentColor" />
+    </svg>
+  );
+}
+
+function IosBattery({ level = 0.23 }: { level?: number }) {
+  return (
+    <svg width="26" height="12" viewBox="0 0 26 12" aria-hidden="true">
+      <rect x="0.5" y="0.5" width="22" height="11" rx="3.2" fill="none" stroke="currentColor" strokeOpacity="0.4" />
+      <rect x="2" y="2" width={19 * level} height="8" rx="1.8" fill="currentColor" />
+      <path d="M24 4v4c.8-.3 1.3-1.1 1.3-2S24.8 4.3 24 4Z" fill="currentColor" fillOpacity="0.45" />
+    </svg>
+  );
+}
+
 interface PhoneFrameProps {
   time?: string;
-  statusBarTheme?: 'light' | 'dark';
+  /** light：浅色页面；dark：深色页面；overlay：透明叠在全屏画面上（视频通话） */
+  statusBarTheme?: 'light' | 'dark' | 'overlay';
   children: ReactNode;
 }
 
@@ -175,9 +207,9 @@ export function PhoneFrame({
                 fun.whisper('信号满格，电量 23%。警惕性请保持 100%。');
               }}
             >
-              <Signal size={12} />
-              <Wifi size={12} />
-              <BatteryFull size={15} />
+              <IosSignal />
+              <IosWifi />
+              <IosBattery />
             </button>
           </div>
           <div className={styles.content}>{children}</div>

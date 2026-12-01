@@ -74,7 +74,7 @@
 }
 
 .badge[data-pos='top'] {
-  top: 10px;
+  top: var(--badge-top, 10px);
 }
 
 .badge i {

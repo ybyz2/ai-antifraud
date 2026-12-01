@@ -259,7 +259,7 @@ function LevelHostInner({ levelId }: { levelId: string | undefined }) {
         clues={phase === 'playing' ? { found: notedSignals.length, total: level.signals.length, onOpen: () => setNotebookOpen(true) } : undefined}
       />
 
-      {phase === 'playing' && <ClueLayer cards={clueCards} onDismiss={dismissCard} />}
+      {phase === 'playing' && <ClueLayer cards={clueCards} onDismiss={dismissCard} placement={level.device === 'phone' ? 'right' : 'left'} />}
       <ClueNotebook
         open={notebookOpen && phase === 'playing'}
         onClose={() => setNotebookOpen(false)}

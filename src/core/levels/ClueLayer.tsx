@@ -25,9 +25,9 @@ function CardTimer({ card, onDone }: { card: ClueCard; onDone: (key: string) => 
 }
 
 /** 关卡内即时教学：发现线索时的讲解卡，以及错过线索时的情境提醒 */
-export function ClueLayer({ cards, onDismiss }: { cards: ClueCard[]; onDismiss: (key: string) => void }) {
+export function ClueLayer({ cards, onDismiss, placement = 'left' }: { cards: ClueCard[]; onDismiss: (key: string) => void; placement?: 'left' | 'right' }) {
   return (
-    <div className={styles.layer} aria-live="polite">
+    <div className={styles.layer} data-placement={placement} aria-live="polite">
       <AnimatePresence initial={false}>
         {cards.slice(-2).map((card) => (
           <motion.div
@@ -38,7 +38,7 @@ export function ClueLayer({ cards, onDismiss }: { cards: ClueCard[]; onDismiss: 
             data-tone={card.tone}
             initial={{ opacity: 0, y: 18, scale: 0.94, filter: 'blur(6px)' }}
             animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
-            exit={{ opacity: 0, x: -24, scale: 0.96, filter: 'blur(4px)', transition: { duration: 0.22 } }}
+            exit={{ opacity: 0, x: placement === 'left' ? -24 : 24, scale: 0.96, filter: 'blur(4px)', transition: { duration: 0.22 } }}
             transition={{ type: 'spring', stiffness: 420, damping: 32 }}
             role="status"
           >

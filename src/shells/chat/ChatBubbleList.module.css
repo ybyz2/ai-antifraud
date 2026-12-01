@@ -27,6 +27,80 @@
   display: flex;
   align-items: flex-start;
   gap: 10px;
+  animation: msgIn 360ms var(--ease-spring) both;
+  transform-origin: left bottom;
+}
+
+.msgRow[data-self='true'] {
+  transform-origin: right bottom;
+}
+
+.systemRow {
+  animation: sysIn 320ms var(--ease-out) both;
+}
+
+@keyframes msgIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.94); }
+}
+
+@keyframes sysIn {
+  from { opacity: 0; transform: translateY(4px); }
+}
+
+/* iOS 微信：17pt 正文缩放到 390 设计宽 */
+.scroll[data-variant='ios'] {
+  padding: 14px 12px;
+  gap: 16px;
+  font-family: -apple-system, 'PingFang SC', var(--font-sans);
+}
+
+.scroll[data-variant='ios'] .bubble {
+  font-size: 15.5px;
+  line-height: 1.45;
+  padding: 9px 12px;
+}
+
+.scroll[data-variant='ios'] .avatarBtn,
+.scroll[data-variant='ios'] .selfAvatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 5px;
+}
+
+/* 电脑微信 4.x 浅色：聊天区纯白，对方气泡浅灰 */
+.scroll[data-variant='pc'] {
+  background: #ffffff;
+  padding: 18px 24px;
+  gap: 18px;
+}
+
+.scroll[data-variant='pc'] .bubble:not([data-self='true']) {
+  background: #f2f2f2;
+}
+
+.scroll[data-variant='pc'] .bubble:not([data-self='true'])::before {
+  border-right-color: #f2f2f2;
+}
+
+.scroll[data-variant='pc'] .voiceBubble,
+.scroll[data-variant='pc'] .transcript {
+  background: #f2f2f2;
+}
+
+.scroll[data-variant='pc'] .voiceBubble::before {
+  border-right-color: #f2f2f2;
+}
+
+.scroll[data-variant='pc'] .systemPill {
+  background: transparent;
+  color: #a3a3a3;
+}
+
+.scroll[data-variant='pc'] .avatarBtn,
+.scroll[data-variant='pc'] .selfAvatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
 }
 
 .msgRow[data-self='true'] {
@@ -68,6 +142,7 @@
   width: 38px;
   height: 38px;
   border-radius: 4px;
+  overflow: hidden;
   background: #3d6b56;
   color: #ffffff;
   font-size: 13px;

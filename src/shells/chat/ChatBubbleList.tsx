@@ -13,6 +13,10 @@ interface ChatBubbleListProps {
   onSenderClick?: (senderId: string) => void;
   onVoicePlay?: (msg: ChatMessage) => void;
   renderCustom?: (msg: ChatMessage) => ReactNode;
+  /** ios：手机微信（#EDEDED 底、白气泡）；pc：电脑微信 4.x（白底、浅灰气泡） */
+  variant?: 'ios' | 'pc';
+  /** 自己的头像，不传则显示“我” */
+  selfAvatar?: string;
 }
 
 function WechatVoiceWaves({ playing }: { playing: boolean }) {
@@ -53,6 +57,8 @@ export function ChatBubbleList({
   onSenderClick,
   onVoicePlay,
   renderCustom,
+  variant = 'ios',
+  selfAvatar,
 }: ChatBubbleListProps) {
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const [pats, setPats] = useState<Array<{ id: string; afterId: string; text: string }>>([]);
@@ -83,7 +89,7 @@ export function ChatBubbleList({
   };
 
   return (
-    <div className={styles.scroll}>
+    <div className={styles.scroll} data-variant={variant}>
       {messages.map((msg) => {
         const patRows = pats
           .filter((p) => p.afterId === msg.id)
@@ -108,7 +114,7 @@ export function ChatBubbleList({
 
         return (
           <Fragment key={msg.id}>
-          <div className={styles.msgRow} data-self={isSelf ? 'true' : 'false'}>
+          <div className={styles.msgRow} data-self={isSelf ? 'true' : 'false'} data-kind={msg.kind}>
             {!isSelf && (
               <button
                 type="button"
@@ -176,7 +182,7 @@ export function ChatBubbleList({
                 onDoubleClick={() => pat(msg, true)}
                 aria-label="我（双击拍一拍自己）"
               >
-                我
+                {selfAvatar ? <img src={selfAvatar} alt="" className={styles.avatarImg} /> : '我'}
               </button>
             )}
           </div>
