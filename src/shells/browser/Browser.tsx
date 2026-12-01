@@ -1,4 +1,6 @@
 import { useState, type ReactNode } from 'react';
+import { fx } from '../../core/audio/sfx';
+import { fun } from '../../core/fun/store';
 import { ArrowLeft, ArrowRight, Lock, RotateCw, Star, X } from 'lucide-react';
 import styles from './Browser.module.css';
 
@@ -34,7 +36,11 @@ export function Browser({
   children,
 }: BrowserProps) {
   const [certOpen, setCertOpen] = useState(false);
+  const [starred, setStarred] = useState<Record<string, boolean>>({});
+  const [reloadKey, setReloadKey] = useState(0);
+  const [nudge, setNudge] = useState(0);
   const activeTab = tabs.find((t) => t.id === activeTabId) ?? tabs[0];
+  const isStarred = Boolean(activeTab && starred[activeTab.id]);
 
   return (
     <div className={styles.browser}>
@@ -82,12 +88,31 @@ export function Browser({
         >
           <ArrowLeft size={14} />
         </button>
-        <span className={styles.navBtnStatic} aria-hidden="true">
+        <button
+          type="button"
+          className={styles.navBtn}
+          data-nudge={nudge ? (nudge % 2 ? 'a' : 'b') : undefined}
+          onClick={() => {
+            fx.tick();
+            setNudge((n) => n + 1);
+          }}
+          aria-label="前进"
+        >
           <ArrowRight size={14} />
-        </span>
-        <span className={styles.navBtnStatic} aria-hidden="true">
+        </button>
+        <button
+          type="button"
+          className={styles.navBtn}
+          data-spin={reloadKey > 0 ? String(reloadKey % 2) : undefined}
+          onClick={() => {
+            fx.tick();
+            setCertOpen(false);
+            setReloadKey((k) => k + 1);
+          }}
+          aria-label="刷新"
+        >
           <RotateCw size={13} />
-        </span>
+        </button>
 
         <div className={styles.urlWrap}>
           <button
@@ -116,9 +141,24 @@ export function Browser({
               );
             })()}
           </span>
-          <span className={styles.urlStar} aria-hidden="true">
-            <Star size={13} />
-          </span>
+          <button
+            type="button"
+            className={styles.urlStar}
+            data-on={isStarred ? 'true' : 'false'}
+            aria-label={isStarred ? '取消收藏' : '收藏此页'}
+            onClick={() => {
+              if (!activeTab) return;
+              fx.pop();
+              const next = !isStarred;
+              setStarred((prev) => ({ ...prev, [activeTab.id]: next }));
+              if (next) {
+                const host = activeTab.url.replace(/^https?:\/\//, '').split('/')[0];
+                fun.whisper(`已收藏 ${host}。收藏前，先确认这真是你要的那个网站。`);
+              }
+            }}
+          >
+            <Star size={13} fill={isStarred ? 'currentColor' : 'none'} />
+          </button>
 
           {certOpen && activeTab && (
             <div className={styles.certPopover}>
@@ -148,7 +188,12 @@ export function Browser({
         </div>
       </div>
 
-      <div className={styles.viewport} onClick={() => certOpen && setCertOpen(false)}>
+      <div
+        key={reloadKey}
+        className={styles.viewport}
+        data-reloaded={reloadKey > 0 ? 'true' : 'false'}
+        onClick={() => certOpen && setCertOpen(false)}
+      >
         {children}
       </div>
     </div>

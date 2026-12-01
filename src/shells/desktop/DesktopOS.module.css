@@ -419,3 +419,148 @@
     display: none;
   }
 }
+
+/* ── 趣味交互扩展：壁纸层、开始菜单、右键菜单、小程序窗口 ── */
+.wallpaperLayer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-size: cover;
+  background-position: center;
+  transition: filter 600ms var(--ease-out);
+}
+
+.desktop > .taskbar {
+  position: relative;
+}
+
+.shortcutRail[data-wiggle='true'] .shortcut {
+  animation: refreshWiggle 520ms var(--ease-spring) both;
+}
+
+.shortcutRail[data-wiggle='true'] .shortcut:nth-child(2) { animation-delay: 40ms; }
+.shortcutRail[data-wiggle='true'] .shortcut:nth-child(3) { animation-delay: 80ms; }
+.shortcutRail[data-wiggle='true'] .shortcut:nth-child(n + 4) { animation-delay: 120ms; }
+
+@keyframes refreshWiggle {
+  0% { opacity: 0; transform: translateY(-6px) scale(0.92); }
+  100% { opacity: 1; transform: none; }
+}
+
+.railDivider {
+  height: 1px;
+  margin: 2px 12px;
+  background: rgba(255, 255, 255, 0.5);
+}
+
+button.winStartIcon {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  transition: background-color 140ms ease, transform 200ms var(--ease-spring);
+}
+
+button.winStartIcon:hover,
+button.winStartIcon[data-open='true'] {
+  background: rgba(255, 255, 255, 0.75);
+}
+
+button.winStartIcon:active {
+  transform: scale(0.88);
+}
+
+.trayIcons button {
+  border: 0;
+  background: transparent;
+  padding: 4px;
+  border-radius: 4px;
+  color: inherit;
+  display: grid;
+  place-items: center;
+}
+
+.trayIcons button:hover,
+button.winClock:hover {
+  background: rgba(255, 255, 255, 0.75);
+}
+
+button.winClock {
+  border: 0;
+  background: transparent;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.miniLayer {
+  position: absolute;
+  inset: 0 0 44px 0;
+  z-index: 45;
+  pointer-events: none;
+}
+
+.miniSlot {
+  position: absolute;
+  right: calc(18px + var(--i, 0) * 26px);
+  bottom: calc(14px + var(--i, 0) * 22px);
+  pointer-events: auto;
+}
+
+.ctxMenu {
+  position: absolute;
+  z-index: 75;
+  min-width: 168px;
+  padding: 5px;
+  border-radius: 8px;
+  background: rgba(249, 250, 251, 0.97);
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.25);
+  display: flex;
+  flex-direction: column;
+  animation: popIn 160ms var(--ease-out) both;
+}
+
+.ctxMenu button {
+  border: 0;
+  background: transparent;
+  text-align: left;
+  padding: 7px 12px;
+  border-radius: 5px;
+  font-size: 12.5px;
+  color: #111827;
+}
+
+.ctxMenu button:hover {
+  background: #e5edf9;
+}
+
+.powerFlash {
+  position: absolute;
+  inset: 0;
+  z-index: 95;
+  background: #000;
+  pointer-events: none;
+  animation: powerFlash 900ms ease both;
+}
+
+@keyframes powerFlash {
+  0% { opacity: 0; }
+  25% { opacity: 1; }
+  60% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes popIn {
+  from { opacity: 0; transform: translateY(6px) scale(0.97); }
+}
+
+@media (max-width: 900px) {
+  .winStartIcon {
+    display: grid !important;
+  }
+  .miniSlot {
+    right: 8px;
+    left: 8px;
+    bottom: calc(8px + var(--i, 0) * 14px);
+  }
+}

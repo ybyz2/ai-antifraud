@@ -121,6 +121,11 @@ const DTMF: Record<string, [number, number]> = {
 
 /** 额外的趣味音效：成就、暗印、点击、拨号音等。全部用 WebAudio 即时合成，无需额外资源。 */
 export const fx = {
+  pop: () => sfx.pop(),
+  glitch: () => sfx.glitch(),
+  notify: () => sfx.notify(),
+  success: () => sfx.success(),
+  fail: () => sfx.fail(),
   /** 很轻的点按声，用于装饰性交互 */
   tick() {
     playTone(1400 + Math.random() * 300, 0.03, 'triangle', 0.025);

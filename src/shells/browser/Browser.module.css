@@ -208,3 +208,37 @@
   overflow-y: auto;
   background: #ffffff;
 }
+
+/* ── 可交互的浏览器按钮 ── */
+button.urlStar {
+  border: 0;
+  background: transparent;
+  padding: 2px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: color 160ms ease, transform 260ms var(--ease-spring);
+}
+
+button.urlStar:hover {
+  color: #374151;
+}
+
+button.urlStar[data-on='true'] {
+  color: #f59e0b;
+  transform: scale(1.12);
+}
+
+.navBtn[data-nudge='a'] svg { animation: nudgeA 380ms var(--ease-spring); }
+.navBtn[data-nudge='b'] svg { animation: nudgeB 380ms var(--ease-spring); }
+.navBtn[data-spin='0'] svg { animation: spinA 620ms var(--ease-out); }
+.navBtn[data-spin='1'] svg { animation: spinB 620ms var(--ease-out); }
+
+.viewport[data-reloaded='true'] {
+  animation: reloadFade 520ms ease both;
+}
+
+@keyframes nudgeA { 40% { transform: translateX(4px); } 70% { transform: translateX(-2px); } }
+@keyframes nudgeB { 40% { transform: translateX(4px); } 70% { transform: translateX(-2px); } }
+@keyframes spinA { to { transform: rotate(360deg); } }
+@keyframes spinB { to { transform: rotate(360deg); } }
+@keyframes reloadFade { 0% { opacity: 0.2; filter: blur(2px); } 100% { opacity: 1; filter: none; } }

@@ -1,5 +1,12 @@
-import type { ReactNode } from 'react';
-import { BatteryFull, Minus, Square, Volume2, Wifi, X } from 'lucide-react';
+import { useEffect, useState, type ReactNode, type MouseEvent as ReactMouseEvent } from 'react';
+import { BatteryFull, FileText, Minus, Square, Trash2, Volume2, VolumeX, Wifi, X } from 'lucide-react';
+import { useProgressStore } from '../../core/progress/store';
+import { syncAudioMuteState } from '../../core/audio/audioManager';
+import { fx, unlockAudio } from '../../core/audio/sfx';
+import { fun } from '../../core/fun/store';
+import { haptic } from '../../core/fun/feedback';
+import { useTapEgg } from '../../ui/useTapEgg';
+import { MiniAppWindow, StartMenu, type MiniAppId } from './DesktopExtras';
 import styles from './DesktopOS.module.css';
 
 export interface DesktopShortcut {
@@ -60,20 +67,87 @@ export function DesktopOS({
   overlay,
 }: DesktopOSProps) {
   const openWindows = windows.filter((w) => w.open);
+  const muted = useProgressStore((s) => s.muted);
+  const toggleMuted = useProgressStore((s) => s.toggleMuted);
+
+  const [startOpen, setStartOpen] = useState(false);
+  const [miniApps, setMiniApps] = useState<MiniAppId[]>([]);
+  const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number } | null>(null);
+  const [blankDocs, setBlankDocs] = useState(0);
+  const [wiggle, setWiggle] = useState(0);
+  const [hue, setHue] = useState(0);
+  const [powerFlash, setPowerFlash] = useState(false);
+
+  useEffect(() => {
+    if (!startOpen && !ctxMenu) return;
+    const close = () => {
+      setStartOpen(false);
+      setCtxMenu(null);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close();
+    window.addEventListener('pointerdown', close);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('pointerdown', close);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [startOpen, ctxMenu]);
+
+  const openMini = (app: MiniAppId) => {
+    unlockAudio();
+    fx.pop();
+    setStartOpen(false);
+    setCtxMenu(null);
+    if (app === 'notepad') fun.unlock('notepad');
+    if (app === 'recycle') fun.unlock('recycle');
+    setMiniApps((prev) => [...prev.filter((a) => a !== app), app].slice(-3));
+  };
+
+  const closeMini = (app: MiniAppId) => {
+    fx.tick();
+    setMiniApps((prev) => prev.filter((a) => a !== app));
+  };
+
+  const wallTap = useTapEgg({
+    threshold: 7,
+    tick: false,
+    onTrigger: () => {
+      fx.glitch();
+      fun.whisper('壁纸不会骗你，但弹窗会。');
+    },
+  });
+
+  const onDesktopContext = (e: ReactMouseEvent<HTMLDivElement>) => {
+    const t = e.target as HTMLElement;
+    if (t.closest('section, footer, button, input, textarea')) return;
+    e.preventDefault();
+    const rect = e.currentTarget.getBoundingClientRect();
+    fx.tick();
+    setStartOpen(false);
+    setCtxMenu({ x: e.clientX - rect.left, y: e.clientY - rect.top });
+  };
 
   return (
     <div
       className={styles.desktop}
       data-sharing={screenShareBorder ? 'true' : undefined}
-      style={
-        wallpaper
-          ? { backgroundImage: `url(./${wallpaper.replace(/^\/+/, '')})` }
-          : undefined
-      }
+      onContextMenu={onDesktopContext}
+      onClick={(e) => {
+        if (e.target === e.currentTarget || (e.target as HTMLElement).dataset.desk === 'bg') wallTap();
+      }}
     >
+      <div
+        className={styles.wallpaperLayer}
+        data-desk="bg"
+        aria-hidden="true"
+        style={{
+          ...(wallpaper ? { backgroundImage: `url(./${wallpaper.replace(/^\/+/, '')})` } : {}),
+          ...(hue ? { filter: `hue-rotate(${hue}deg) saturate(1.2)` } : {}),
+        }}
+      />
       {screenShareBar && <div className={styles.shareBar}>{screenShareBar}</div>}
 
-      <div className={styles.shortcutRail}>
+      <div className={styles.shortcutRail} key={`rail-${wiggle}`} data-wiggle={wiggle > 0 ? 'true' : 'false'}>
         {shortcuts.map((sc) => (
           <button
             key={sc.id}
@@ -88,9 +162,30 @@ export function DesktopOS({
             <span className={styles.shortcutLabel}>{sc.label}</span>
           </button>
         ))}
+        <span className={styles.railDivider} aria-hidden="true" />
+        <button type="button" className={styles.shortcut} onClick={() => openMini('recycle')}>
+          <span className={styles.shortcutIcon}>
+            <Trash2 size={18} />
+          </span>
+          <span className={styles.shortcutLabel}>回收站</span>
+        </button>
+        <button type="button" className={styles.shortcut} onClick={() => openMini('notepad')}>
+          <span className={styles.shortcutIcon}>
+            <FileText size={18} />
+          </span>
+          <span className={styles.shortcutLabel}>反诈备忘录.txt</span>
+        </button>
+        {Array.from({ length: blankDocs }).map((_, i) => (
+          <button key={i} type="button" className={styles.shortcut} onClick={() => openMini('blank')}>
+            <span className={styles.shortcutIcon}>
+              <FileText size={18} />
+            </span>
+            <span className={styles.shortcutLabel}>新建文本文档{i ? ` (${i + 1})` : ''}.txt</span>
+          </button>
+        ))}
       </div>
 
-      <div className={styles.windowLayer}>
+      <div className={styles.windowLayer} data-desk="bg">
         {openWindows.map((win, idx) => {
           const isActive = win.id === activeWindowId;
           return (
@@ -149,6 +244,75 @@ export function DesktopOS({
         })}
       </div>
 
+      {miniApps.length > 0 && (
+        <div className={styles.miniLayer}>
+          {miniApps.map((app, i) => (
+            <div key={app} className={styles.miniSlot} style={{ zIndex: 30 + i, ['--i' as string]: i }}>
+              <MiniAppWindow app={app} onClose={() => closeMini(app)} />
+            </div>
+          ))}
+        </div>
+      )}
+
+      {startOpen && (
+        <StartMenu
+          onOpen={openMini}
+          onPower={() => {
+            setStartOpen(false);
+            setPowerFlash(true);
+            fx.glitch();
+            haptic(30);
+            window.setTimeout(() => setPowerFlash(false), 900);
+            fun.whisper('关机也没用，骗子不下班。还是把这局打完吧。');
+          }}
+        />
+      )}
+
+      {ctxMenu && (
+        <div
+          className={styles.ctxMenu}
+          style={{ left: ctxMenu.x, top: ctxMenu.y }}
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          <button
+            type="button"
+            onClick={() => {
+              setCtxMenu(null);
+              setWiggle((w) => w + 1);
+              fx.whoosh();
+            }}
+          >
+            刷新
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setCtxMenu(null);
+              fx.pop();
+              setBlankDocs((n) => Math.min(3, n + 1));
+              if (blankDocs >= 2) fun.whisper('桌面已经够乱了。');
+            }}
+          >
+            新建文本文档
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setCtxMenu(null);
+              fx.tick();
+              setHue((h) => (h + 70) % 360);
+            }}
+          >
+            个性化
+          </button>
+          <button type="button" onClick={() => openMini('settings')}>
+            显示设置
+          </button>
+        </div>
+      )}
+
+      {powerFlash && <div className={styles.powerFlash} aria-hidden="true" />}
+
       {notifications.length > 0 && (
         <div className={styles.toastStack} aria-live="polite">
           {notifications.map((n) => (
@@ -185,12 +349,27 @@ export function DesktopOS({
       <footer className={styles.taskbar}>
         <div className={styles.taskbarLeft} aria-hidden="true" />
         <div className={styles.taskbarApps}>
-          <span className={styles.winStartIcon} aria-hidden="true">
+          <button
+            type="button"
+            className={styles.winStartIcon}
+            data-open={startOpen ? 'true' : 'false'}
+            aria-label="开始"
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={() => {
+              unlockAudio();
+              fx.tick();
+              setCtxMenu(null);
+              setStartOpen((v) => {
+                if (!v) fun.unlock('start-menu');
+                return !v;
+              });
+            }}
+          >
             <i />
             <i />
             <i />
             <i />
-          </span>
+          </button>
           {windows.map((w) => {
             const active = w.open && w.id === activeWindowId;
             return (
@@ -210,15 +389,37 @@ export function DesktopOS({
         </div>
 
         <div className={styles.taskbarTray}>
-          <span className={styles.trayIcons} aria-hidden="true">
-            <Wifi size={13} />
-            <Volume2 size={13} />
-            <BatteryFull size={15} />
+          <span className={styles.trayIcons}>
+            <button type="button" aria-label="网络" onClick={() => openMini('wifi')}>
+              <Wifi size={13} />
+            </button>
+            <button
+              type="button"
+              aria-label={muted ? '打开声音' : '静音'}
+              onClick={() => {
+                unlockAudio();
+                toggleMuted();
+                syncAudioMuteState(!muted);
+                if (muted) window.setTimeout(() => fx.tick(), 30);
+              }}
+            >
+              {muted ? <VolumeX size={13} /> : <Volume2 size={13} />}
+            </button>
+            <button
+              type="button"
+              aria-label="电池"
+              onClick={() => {
+                fx.tick();
+                fun.whisper('电量 64%，警惕性请保持 100%。');
+              }}
+            >
+              <BatteryFull size={15} />
+            </button>
           </span>
-          <div className={styles.winClock}>
+          <button type="button" className={styles.winClock} onClick={() => openMini('calendar')} aria-label="日历">
             <span>{clock}</span>
             <small>2026/11/30</small>
-          </div>
+          </button>
         </div>
       </footer>
 
