@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   ChevronLeft,
   Film,
@@ -115,6 +115,38 @@ const STEPS: ScriptStep[] = [
   },
 ];
 
+function XhsComment({ name, hue, likes, meta, truth, children }: { name: string; hue: number; likes: number; meta: string; truth?: boolean; children: ReactNode }) {
+  const [liked, setLiked] = useState(false);
+  return (
+    <div className={styles.xhsComment} data-truth={truth ? 'true' : 'false'} data-clue={truth ? '被折叠的真话' : undefined}>
+      <span className={styles.xhsCAvatar} style={{ background: `hsl(${hue} 70% 82%)`, color: `hsl(${hue} 50% 35%)` }}>
+        {name.slice(0, 1)}
+      </span>
+      <div className={styles.xhsCBody}>
+        <span className={styles.xhsCName}>{name}</span>
+        <p>{children}</p>
+        <span className={styles.xhsCMeta}>
+          {meta}
+          <b>回复</b>
+        </span>
+      </div>
+      <button
+        type="button"
+        className={styles.xhsCLike}
+        data-on={liked ? 'true' : 'false'}
+        onClick={() => {
+          fx.tick();
+          setLiked((v) => !v);
+        }}
+        aria-label="赞"
+      >
+        <Heart size={14} fill={liked ? '#ff2442' : 'none'} />
+        <span>{likes + (liked ? 1 : 0)}</span>
+      </button>
+    </div>
+  );
+}
+
 export default function Level3Parttime({ api }: LevelProps) {
   const [screen, setScreen] = useState<Screen>('feed');
   const [started, setStarted] = useState(false);
@@ -151,6 +183,7 @@ export default function Level3Parttime({ api }: LevelProps) {
       }
       if (msg.id === 'm-reward') {
         api.noteSignal('bait-15');
+        api.coach('15 块来得这么痛快，是为了让你相信下一步。先别急着高兴，看看她接下来要什么。', { key: 'bait-reward' });
       }
       if (msg.id === 'm-offers') {
         setPhase2Done(true);
@@ -232,7 +265,7 @@ export default function Level3Parttime({ api }: LevelProps) {
   };
 
   return (
-    <PhoneFrame time="15:22">
+    <PhoneFrame time="15:22" statusBarTheme="white">
       {screen === 'feed' && (
         <div className={styles.feed}>
           <header className={styles.feedHead}>
@@ -320,20 +353,20 @@ export default function Level3Parttime({ api }: LevelProps) {
 
               <div className={styles.comments}>
                 <div className={styles.xhsCommentCount}>共 42 条评论</div>
-                <div className={styles.commentItem}>
-                  <strong>momo：</strong>刚做完首单 15 块秒到账了！冲冲冲
-                </div>
-                <div className={styles.commentItem}>
-                  <strong>甜筒不加冰：</strong>已私信学姐，求带！
-                </div>
+                <XhsComment name="momo" hue={340} likes={56} meta="2小时前 广东">
+                  刚做完首单 15 块秒到账了！冲冲冲
+                </XhsComment>
+                <XhsComment name="甜筒不加冰" hue={30} likes={12} meta="1小时前 湖南">
+                  已私信学姐，求带！
+                </XhsComment>
                 {commentsOpen ? (
                   <>
-                    <div className={styles.commentItem}>
-                      <strong>阿杰今天不熬夜：</strong>做完试做她让我签分期，我没签就被拉黑了……
-                    </div>
-                    <div className={`${styles.commentItem} ${styles.commentTruth}`} data-clue="被折叠的真话">
-                      <strong>江城反诈小助手：</strong>典型的兼职转培训贷：先给 15 元小甜头，再让你签分期或交押金。正规兼职不收任何费用。
-                    </div>
+                    <XhsComment name="阿杰今天不熬夜" hue={200} likes={3} meta="40分钟前 湖北">
+                      做完试做她让我签分期，我没签就被拉黑了……
+                    </XhsComment>
+                    <XhsComment name="江城反诈小助手" hue={150} likes={1} meta="10分钟前 湖北" truth>
+                      典型的兼职转培训贷：先给 15 元小甜头，再让你签分期或交押金。正规兼职不收任何费用。
+                    </XhsComment>
                   </>
                 ) : (
                   <button
@@ -485,6 +518,7 @@ export default function Level3Parttime({ api }: LevelProps) {
                       onClick={() => {
                         api.noteSignal('loan-clause');
                         setScreen('contract');
+                        api.coach('先学后付、月付 332，这是贷款合同的说法。签之前把条款拉到底看清出借方是谁。', { tone: 'warn', key: 'loan-open' });
                       }}
                     >
                       <FileSignature size={16} />
@@ -499,6 +533,7 @@ export default function Level3Parttime({ api }: LevelProps) {
                       onClick={() => {
                         api.noteSignal('deposit-trap');
                         setDepositOpen(true);
+                        api.coach('正规兼职不收任何保证金。收款人是不是公司？看一眼就知道。', { tone: 'warn', key: 'deposit-open' });
                       }}
                     >
                       <Wallet size={16} />

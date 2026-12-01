@@ -43,7 +43,7 @@ function IosBattery({ level = 0.23 }: { level?: number }) {
 interface PhoneFrameProps {
   time?: string;
   /** light：浅色页面；dark：深色页面；overlay：透明叠在全屏画面上（视频通话） */
-  statusBarTheme?: 'light' | 'dark' | 'overlay';
+  statusBarTheme?: 'light' | 'dark' | 'overlay' | 'white';
   children: ReactNode;
 }
 

@@ -918,3 +918,77 @@ button.feedIconBtn {
 @keyframes slideIn {
   from { opacity: 0; transform: translateY(6px); }
 }
+
+/* ── 小红书笔记评论区（头像、昵称灰字、时间地点、右侧点赞） ───────── */
+.xhsComment {
+  display: grid;
+  grid-template-columns: 32px 1fr auto;
+  gap: 10px;
+  padding: 10px 0;
+  animation: xhsIn 360ms var(--ease-out) both;
+}
+
+.xhsComment[data-truth='true'] {
+  margin: 4px -8px;
+  padding: 10px 8px;
+  border-radius: 10px;
+  background: #fff6f0;
+}
+
+@keyframes xhsIn {
+  from { opacity: 0; transform: translateY(6px); }
+}
+
+.xhsCAvatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.xhsCBody {
+  min-width: 0;
+}
+
+.xhsCName {
+  font-size: 13px;
+  color: #8a8a8a;
+}
+
+.xhsCBody p {
+  margin: 3px 0 4px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #333;
+}
+
+.xhsCMeta {
+  display: flex;
+  gap: 12px;
+  font-size: 12px;
+  color: #a8a8a8;
+}
+
+.xhsCMeta b {
+  font-weight: 500;
+  color: #8a8a8a;
+}
+
+.xhsCLike {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 11px;
+  color: #8a8a8a;
+  padding-top: 18px;
+  transition: transform 220ms var(--ease-spring);
+}
+
+.xhsCLike[data-on='true'] {
+  color: #ff2442;
+  transform: scale(1.12);
+}
