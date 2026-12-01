@@ -1,22 +1,14 @@
 import { useEffect, useState } from 'react';
-import {
-  ChevronLeft,
-  ChevronRight,
-  Eye,
-  Headphones,
-  MoreHorizontal,
-  Share2,
-  ShieldAlert,
-  ShoppingBag,
-  Store,
-  X,
-} from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import { ChevronLeft, ChevronRight, Gift, Headphones, MoreHorizontal, Share2, ShieldAlert, Store, X } from 'lucide-react';
 import type { LevelProps } from '../../core/levels/types';
 import { PhoneFrame } from '../../shells/phone/PhoneFrame';
 import { fun } from '../../core/fun/store';
 import { fx } from '../../core/audio/sfx';
 import { haptic } from '../../core/fun/feedback';
 import { useTapEgg } from '../../ui/useTapEgg';
+import { VideoStage } from '../../ui/VideoStage';
+import { L4_CLIPS } from '../../content/videos';
 import styles from './Level.module.css';
 
 interface Floater {
@@ -29,6 +21,9 @@ interface Floater {
 const HEART_COLORS = [350, 20, 45, 300, 200];
 
 const M = './media/l4-ai-host';
+const CLIPS = Object.values(L4_CLIPS);
+type ClipId = keyof typeof L4_CLIPS;
+const ENTRIES = ['小周同学', '夜猫子阿杰', '宝妈副业日记', '电子厂阿强', '冷静吃瓜', '风清扬'];
 
 const DANMAKU = [
   { id: 'd1', user: '风清扬', text: '上个月买了两台，今天已经回本一半了！' },
@@ -57,6 +52,9 @@ export default function Level4AiHost({ api }: LevelProps) {
   const [likes, setLikes] = useState(0);
   const [following, setFollowing] = useState(false);
   const [teardown, setTeardown] = useState(false);
+  const [clip, setClip] = useState<ClipId>('pitch');
+  const [entry, setEntry] = useState(0);
+  const [stock, setStock] = useState(37);
 
   const pushDanmaku = (user: string, text: string, tone?: 'self' | 'host' | 'sys') =>
     setExtraDanmaku((prev) => [...prev, { id: `x-${Date.now()}-${prev.length}`, user, text, tone }].slice(-6));
@@ -74,6 +72,7 @@ export default function Level4AiHost({ api }: LevelProps) {
       const next = n + 1;
       if (next === 50) {
         fun.unlock('hearts');
+        setClip('rush');
         pushDanmaku('主播', '感谢这位家人疯狂点赞！点赞不要钱，下单才要钱哦～', 'host');
       }
       return next;
@@ -90,14 +89,18 @@ export default function Level4AiHost({ api }: LevelProps) {
     window.setTimeout(() => {
       api.sfx.notify();
       if (key === 'cpu') {
+        setClip('dodge');
         api.noteSignal('specs-vague');
+        api.coach('问型号被当成商业机密，这本身就是答案：真东西不怕你查参数。', { key: 'cpu-dodge' });
         pushDanmaku('主播', '家人们配置是商业机密！别纠结型号，能回本就是好机器！', 'host');
       } else if (key === 'scam') {
+        setClip('ban');
         setBanned(true);
         pushDanmaku('系统', '你已被房管禁言 5 分钟（理由：恶意带节奏）', 'sys');
         fun.whisper('一质疑就被禁言。正规商家不怕你问。', 'warn');
       } else {
-        pushDanmaku('主播', '感谢家人的 666！1 号链接最后 37 台，手慢无！', 'host');
+        setClip('rush');
+        pushDanmaku('主播', `感谢家人的 666！1 号链接最后 ${stock} 台，手慢无！`, 'host');
       }
     }, 900);
   };
@@ -129,6 +132,14 @@ export default function Level4AiHost({ api }: LevelProps) {
     return () => window.clearInterval(id);
   }, []);
 
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setEntry((n) => n + 1);
+      setStock((n) => (n > 9 ? n - 1 : n));
+    }, 2600);
+    return () => window.clearInterval(id);
+  }, []);
+
   const openSheet = (kind: SheetKind) => {
     api.sfx.pop();
     if (kind === 'params') api.noteSignal('specs-vague');
@@ -147,18 +158,24 @@ export default function Level4AiHost({ api }: LevelProps) {
   const skuPrice = selectedSku === 'std' ? '2,780' : '6,980';
 
   return (
-    <PhoneFrame time="20:18" statusBarTheme={view === 'live' ? 'dark' : 'light'}>
+    <PhoneFrame time="20:18" statusBarTheme={view === 'live' ? 'overlay' : 'light'}>
       {view === 'live' ? (
         <div className={styles.liveScreen}>
-          <img src={`${M}/host-portrait.webp`} alt="" className={`${styles.liveBg} ${styles.liveBgAlive}`} />
-          <div className={styles.liveScrim} onClick={spawnHeart} title="点屏幕点赞" />
+          <VideoStage
+            clips={CLIPS}
+            active={clip}
+            fallbackPoster={`${M}/host-portrait.webp`}
+            label="主播直播画面"
+            badge="top"
+            className={styles.liveVideo}
+            onEnded={(id) => {
+              if (id !== 'pitch') setClip('pitch');
+            }}
+          />
+          <div className={styles.liveScrim} onClick={spawnHeart} title="双击屏幕点赞" />
           <div className={styles.heartLayer} aria-hidden="true">
             {hearts.map((h) => (
-              <span
-                key={h.id}
-                className={styles.floatHeart}
-                style={{ left: `${h.x}%`, top: `${h.y}%`, color: `hsl(${h.hue} 95% 62%)` }}
-              >
+              <span key={h.id} className={styles.floatHeart} style={{ left: `${h.x}%`, top: `${h.y}%`, color: `hsl(${h.hue} 95% 62%)` }}>
                 ♥
               </span>
             ))}
@@ -166,12 +183,10 @@ export default function Level4AiHost({ api }: LevelProps) {
 
           <header className={styles.liveTop}>
             <div className={styles.hostPill}>
-              <img src={`${M}/product-box.webp`} alt="" className={styles.hostMiniAvatar} />
+              <img src={`${M}/host-portrait.webp`} alt="" className={styles.hostMiniAvatar} />
               <div className={styles.hostMeta}>
                 <div className={styles.hostName}>智算创业严选</div>
-                <div className={styles.hostViewer}>
-                  <Eye size={11} /> {likes > 0 ? `1.4万 + ${likes}` : '1.4万'}本场点赞
-                </div>
+                <div className={styles.hostViewer}>{(14200 + likes).toLocaleString('zh-CN')} 本场点赞</div>
               </div>
               <button
                 type="button"
@@ -180,7 +195,10 @@ export default function Level4AiHost({ api }: LevelProps) {
                 onClick={() => {
                   fx.tick();
                   setFollowing((v) => !v);
-                  if (!following) pushDanmaku('主播', '欢迎新关注的家人！关注了就是自己人，1 号链接给你留一台！', 'host');
+                  if (!following) {
+                    setClip('rush');
+                    pushDanmaku('主播', '欢迎新关注的家人！关注了就是自己人，1 号链接给你留一台！', 'host');
+                  }
                 }}
               >
                 {following ? '已关注' : '关注'}
@@ -188,25 +206,22 @@ export default function Level4AiHost({ api }: LevelProps) {
             </div>
 
             <div className={styles.topBtns}>
+              <span className={styles.audience} aria-hidden="true">
+                <i style={{ background: '#f6c1a7' }} />
+                <i style={{ background: '#9ec5ff' }} />
+                <i style={{ background: '#ffd36b' }} />
+              </span>
               <span className={styles.onlinePill}>1.4万</span>
-              <button
-                type="button"
-                className={styles.roundBtn}
-                onClick={() => setMenuOpen(true)}
-                aria-label="更多"
-              >
-                <MoreHorizontal size={18} />
-              </button>
-              <button
-                type="button"
-                className={styles.roundBtn}
-                onClick={() => api.finish('left')}
-                aria-label="关闭直播间"
-              >
+              <button type="button" className={styles.roundBtn} onClick={() => api.finish('left')} aria-label="关闭直播间">
                 <X size={18} />
               </button>
             </div>
           </header>
+
+          <div className={styles.rankRow}>
+            <span>小时榜 第3名</span>
+            <span>带货榜</span>
+          </div>
 
           <div className={styles.liveTicker}>
             <span>实时算力收益</span>
@@ -217,7 +232,9 @@ export default function Level4AiHost({ api }: LevelProps) {
             <div className={styles.danmakuList}>
               {DANMAKU.slice(0, danmakuCount).map((d, i) => (
                 <div key={d.id} className={styles.danmakuItem} data-clue={d.id === 'd5' ? '理性弹幕' : undefined}>
-                  <span className={styles.dyLvBadge}>Lv.{8 + i * 2}</span>
+                  <span className={styles.dyLvBadge} data-lv={i % 3}>
+                    {8 + i * 2}
+                  </span>
                   <span className={styles.danmakuUser}>{d.user}：</span>
                   <span>{d.text}</span>
                 </div>
@@ -228,6 +245,18 @@ export default function Level4AiHost({ api }: LevelProps) {
                   <span>{d.text}</span>
                 </div>
               ))}
+              <AnimatePresence mode="popLayout">
+                <motion.div
+                  key={entry}
+                  className={styles.entryRow}
+                  initial={{ opacity: 0, x: -30 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.3 }}
+                >
+                  {ENTRIES[entry % ENTRIES.length]} 来了
+                </motion.div>
+              </AnimatePresence>
             </div>
 
             <button
@@ -238,10 +267,13 @@ export default function Level4AiHost({ api }: LevelProps) {
                 setView('shop');
               }}
             >
-              <img src={`${M}/product-box.webp`} alt="" className={styles.prodThumb} />
+              <span className={styles.prodThumbWrap}>
+                <img src={`${M}/product-box.webp`} alt="" className={styles.prodThumb} />
+                <em className={styles.explaining}>讲解中</em>
+              </span>
               <div className={styles.prodMeta}>
                 <div className={styles.prodTitle}>1号链接 AI 算力托管创业主机</div>
-                <div className={styles.prodSub}>插电联网自动运行，直播间专享价</div>
+                <div className={styles.prodSub}>仅剩 {stock} 件</div>
                 <div className={styles.prodBottom}>
                   <span className={styles.prodPrice}>¥2,780</span>
                   <span className={styles.prodCta}>去抢购</span>
@@ -279,7 +311,7 @@ export default function Level4AiHost({ api }: LevelProps) {
                   setSayOpen((v) => !v);
                 }}
               >
-                {banned ? '你已被禁言' : '说点什么…'}
+                {banned ? '你已被禁言' : '说点什么...'}
               </button>
               <button
                 type="button"
@@ -288,10 +320,23 @@ export default function Level4AiHost({ api }: LevelProps) {
                   api.sfx.pop();
                   setView('shop');
                 }}
-                aria-label="打开商品小黄车"
+                aria-label="打开商品橱窗"
               >
-                <ShoppingBag size={17} />
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M6 8h12l-1 11.2a1.5 1.5 0 0 1-1.5 1.3h-7A1.5 1.5 0 0 1 7 19.2Z" fill="#ffc300" />
+                  <path d="M9 8V6.5a3 3 0 0 1 6 0V8" fill="none" stroke="#ffc300" strokeWidth="1.8" />
+                  <path d="M9.5 12.5a2.5 2.5 0 0 0 5 0" fill="none" stroke="#7a4b00" strokeWidth="1.5" strokeLinecap="round" />
+                </svg>
                 <span>1</span>
+              </button>
+              <button type="button" className={styles.dyIcon} onClick={() => fun.whisper('刷礼物也是在给骗局充值。')} aria-label="礼物">
+                <Gift size={20} />
+              </button>
+              <button type="button" className={styles.dyIcon} onClick={() => setMenuOpen(true)} aria-label="更多">
+                <MoreHorizontal size={20} />
+              </button>
+              <button type="button" className={styles.dyIcon} onClick={() => fun.whisper('分享出去拿返佣？那你也成了托。')} aria-label="分享">
+                <Share2 size={19} />
               </button>
             </div>
           </div>
