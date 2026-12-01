@@ -225,7 +225,7 @@ export function Browser({ tabs, activeTabId, onSelectTab, onCloseTab, canBack, o
                     )}
                   </motion.div>
                 )}
-                <div className={styles.certFoot}>此站点的权限 · Cookie 和站点数据</div>
+                <div className={styles.certFoot}>此站点的权限　Cookie 和站点数据</div>
               </motion.div>
             )}
           </AnimatePresence>
