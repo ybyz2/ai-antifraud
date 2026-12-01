@@ -5,11 +5,9 @@ import {
   CreditCard,
   FileText,
   MessageCircle,
-  Mic,
   Phone,
   PlusCircle,
   Search,
-  Smile,
   User,
   UserPlus,
   Users,
@@ -28,6 +26,7 @@ import {
 import { fun } from '../../core/fun/store';
 import { fx } from '../../core/audio/sfx';
 import { haptic } from '../../core/fun/feedback';
+import { WxInputBar as IosInputBar, type WxTool } from '../../shells/chat/WechatIos';
 import styles from './Level.module.css';
 
 const M = './media/l6-voice-clone';
@@ -69,26 +68,13 @@ const AMBIENT_SESSIONS = [
 ];
 
 function WxInputBar() {
-  const say = (text: string) => {
-    fx.tick();
-    fun.whisper(text);
+  const notes: Record<WxTool, string> = {
+    voice: '按住说话？这一幕里，用上方的快捷回复行动更快。',
+    field: '想打字？先想好要问对方什么只有真朋友才知道的事。',
+    emoji: '表情包救不了钱包。',
+    plus: '转账和红包都在这里。动钱之前，先换个渠道核实。',
   };
-  return (
-    <div className={styles.wxInputBar}>
-      <button type="button" className={styles.wxInputIcon} aria-label="语音" onClick={() => say('按住说话？这一幕里，用上方的快捷回复行动更快。')}>
-        <Mic size={19} />
-      </button>
-      <button type="button" className={styles.wxInputBox} onClick={() => say('想打字？先想好要问对方什么只有真朋友才知道的事。')}>
-        发消息…
-      </button>
-      <button type="button" className={styles.wxInputIcon} aria-label="表情" onClick={() => say('表情包救不了钱包。')}>
-        <Smile size={19} />
-      </button>
-      <button type="button" className={styles.wxInputIcon} aria-label="更多功能" onClick={() => say('转账和红包都在这里。动钱之前，先换个渠道核实。')}>
-        <PlusCircle size={19} />
-      </button>
-    </div>
-  );
+  return <IosInputBar placeholder="" onTool={(t) => fun.whisper(notes[t])} />;
 }
 
 const AMBIENT_THREADS: Record<AmbientId, { title: string; msgs: ChatMessage[] }> = {
