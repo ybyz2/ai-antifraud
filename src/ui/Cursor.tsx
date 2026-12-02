@@ -7,7 +7,7 @@ const INTERACTIVE = 'a, button, [role="button"], [data-cursor="link"], label, su
 /**
  * Two-part cursor: a precise dot and a lagging lens ring.
  * Disabled inside levels (the simulated apps need their native cursor),
- * and hidden over anything marked data-cursor="hide" (the loupe stage has its own lens).
+ * hidden over data-cursor="hide", and stops its rAF loop completely once settled.
  */
 export function Cursor() {
   const { pathname } = useLocation();
@@ -36,14 +36,27 @@ export function Cursor() {
     let raf = 0;
     let visible = false;
 
-    const loop = () => {
-      pos.rx += (pos.x - pos.rx) * 0.2;
-      pos.ry += (pos.y - pos.ry) * 0.2;
+    const renderFrame = () => {
+      const dx = pos.x - pos.rx;
+      const dy = pos.y - pos.ry;
+      if (Math.abs(dx) < 0.15 && Math.abs(dy) < 0.15) {
+        pos.rx = pos.x;
+        pos.ry = pos.y;
+        dot.style.transform = `translate3d(${pos.x}px, ${pos.y}px, 0)`;
+        ring.style.transform = `translate3d(${pos.rx}px, ${pos.ry}px, 0)`;
+        raf = 0;
+        return;
+      }
+      pos.rx += dx * 0.2;
+      pos.ry += dy * 0.2;
       dot.style.transform = `translate3d(${pos.x}px, ${pos.y}px, 0)`;
       ring.style.transform = `translate3d(${pos.rx.toFixed(1)}px, ${pos.ry.toFixed(1)}px, 0)`;
-      raf = requestAnimationFrame(loop);
+      raf = requestAnimationFrame(renderFrame);
     };
-    raf = requestAnimationFrame(loop);
+
+    const kick = () => {
+      if (!raf) raf = requestAnimationFrame(renderFrame);
+    };
 
     const onMove = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return;
@@ -55,23 +68,39 @@ export function Cursor() {
         pos.ry = pos.y;
         ring.dataset.visible = 'true';
         dot.dataset.visible = 'true';
+        dot.style.transform = `translate3d(${pos.x}px, ${pos.y}px, 0)`;
+        ring.style.transform = `translate3d(${pos.rx}px, ${pos.ry}px, 0)`;
+      } else {
+        dot.style.transform = `translate3d(${pos.x}px, ${pos.y}px, 0)`;
+        kick();
       }
       const target = e.target as Element | null;
       const hidden = target?.closest('[data-cursor="hide"], input, textarea');
       const hit = target?.closest(INTERACTIVE) as HTMLElement | null;
       const state = hidden ? 'hidden' : hit ? ((hit as HTMLButtonElement).disabled ? 'disabled' : 'link') : 'idle';
-      ring.dataset.state = state;
-      dot.dataset.state = state;
+      if (ring.dataset.state !== state) {
+        ring.dataset.state = state;
+        dot.dataset.state = state;
+      }
       const text = hit?.getAttribute('data-cursor-label') ?? '';
       if (label.textContent !== text) label.textContent = text;
-      ring.dataset.labelled = text ? 'true' : 'false';
+      const labelled = text ? 'true' : 'false';
+      if (ring.dataset.labelled !== labelled) ring.dataset.labelled = labelled;
     };
-    const onDown = () => (ring.dataset.down = 'true');
-    const onUp = () => (ring.dataset.down = 'false');
+    const onDown = () => {
+      ring.dataset.down = 'true';
+    };
+    const onUp = () => {
+      ring.dataset.down = 'false';
+    };
     const onLeave = () => {
       visible = false;
       ring.dataset.visible = 'false';
       dot.dataset.visible = 'false';
+      if (raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
     };
 
     window.addEventListener('pointermove', onMove, { passive: true });

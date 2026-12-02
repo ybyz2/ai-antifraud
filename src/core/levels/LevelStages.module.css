@@ -664,55 +664,17 @@
   }
 }
 
-/* ═══════════ 电影感强化：遮幅、场景时钟、逐字标题、冲击闪光、暗印行 ═══════════ */
-.letterboxTop,
-.letterboxBottom {
-  position: absolute;
-  left: 0;
-  right: 0;
-  z-index: 1;
-  height: clamp(28px, 9vh, 90px);
-  background: #000;
-  pointer-events: none;
-}
-
-.letterboxTop {
-  top: 0;
-  transform-origin: top;
-  animation: letterbox 900ms var(--ease-in-out) both;
-}
-
-.letterboxBottom {
-  bottom: 0;
-  transform-origin: bottom;
-  animation: letterbox 900ms var(--ease-in-out) both;
-}
-
-.letterboxTop[data-tight='true'],
-.letterboxBottom[data-tight='true'] {
-  height: clamp(36px, 12vh, 120px);
-}
-
-@keyframes letterbox {
-  from { transform: scaleY(0); }
-}
-
-.introWrap {
-  position: relative;
-}
-
+/* ═══════════ 电影感强化：场景时钟、逐字标题、冲击闪光、暗印行 ═══════════ */
 .sceneClock {
   display: inline-flex;
   align-items: baseline;
   gap: 2px;
-  margin: -4px 0 -6px;
   font-family: var(--font-mono);
-  font-size: clamp(30px, 4vw, 46px);
+  font-size: clamp(22px, 2.4vw, 30px);
   font-weight: 300;
-  letter-spacing: 0.04em;
-  color: rgba(239, 234, 225, 0.82);
+  letter-spacing: 0.06em;
+  color: rgba(239, 234, 225, 0.8);
   font-variant-numeric: tabular-nums;
-  animation: rise 700ms var(--ease-out) 40ms both;
 }
 
 .sceneClock i {
@@ -750,55 +712,6 @@
 
 @keyframes caretBlink {
   50% { opacity: 0; }
-}
-
-.introChips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  animation: rise 700ms var(--ease-out) 260ms both;
-}
-
-.introChips span {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 11px;
-  border-radius: 999px;
-  border: 1px solid var(--line-2);
-  background: rgba(239, 234, 225, 0.03);
-  font-size: 12px;
-  color: var(--ink-2);
-}
-
-.introChips span i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  border: 1px dashed var(--ink-3);
-}
-
-.introChips span[data-note='true'] kbd {
-  font-family: var(--font-mono, ui-monospace, monospace);
-  font-size: 10px;
-  line-height: 1;
-  padding: 2px 5px;
-  border-radius: 4px;
-  border: 1px solid var(--line-2);
-  border-bottom-width: 2px;
-  color: var(--ink-1, inherit);
-  background: rgba(239, 234, 225, 0.06);
-}
-
-.introChips span[data-seal='true'] {
-  border-color: rgba(255, 82, 51, 0.4);
-  color: #ffb4a6;
-}
-
-.introChips span[data-seal='true'] i {
-  border: 0;
-  background: var(--signal);
-  box-shadow: 0 0 6px rgba(255, 82, 51, 0.8);
 }
 
 .debriefWrap {
@@ -936,11 +849,4 @@
   font-size: 10.5px;
   letter-spacing: 0.2em;
   color: var(--ink-4);
-}
-
-@media (max-width: 680px) {
-  .letterboxTop,
-  .letterboxBottom {
-    height: 22px;
-  }
 }

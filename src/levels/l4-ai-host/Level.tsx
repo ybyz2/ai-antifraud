@@ -6,6 +6,7 @@ import { PhoneFrame } from '../../shells/phone/PhoneFrame';
 import { fun } from '../../core/fun/store';
 import { fx } from '../../core/audio/sfx';
 import { haptic } from '../../core/fun/feedback';
+import { useTimers } from '../../core/hooks/useTimers';
 import { useTapEgg } from '../../ui/useTapEgg';
 import { VideoStage } from '../../ui/VideoStage';
 import { L4_CLIPS } from '../../content/videos';
@@ -55,6 +56,7 @@ export default function Level4AiHost({ api }: LevelProps) {
   const [clip, setClip] = useState<ClipId>('pitch');
   const [entry, setEntry] = useState(0);
   const [stock, setStock] = useState(37);
+  const { schedule } = useTimers();
 
   const pushDanmaku = (user: string, text: string, tone?: 'self' | 'host' | 'sys') =>
     setExtraDanmaku((prev) => [...prev, { id: `x-${Date.now()}-${prev.length}`, user, text, tone }].slice(-6));
@@ -65,18 +67,16 @@ export default function Level4AiHost({ api }: LevelProps) {
     const x = ((e.clientX - rect.left) / rect.width) * 100;
     const y = ((e.clientY - rect.top) / rect.height) * 100;
     setHearts((prev) => [...prev.slice(-24), { id, x, y, hue: HEART_COLORS[Math.floor(Math.random() * HEART_COLORS.length)] }]);
-    window.setTimeout(() => setHearts((prev) => prev.filter((h) => h.id !== id)), 1100);
+    schedule(() => setHearts((prev) => prev.filter((h) => h.id !== id)), 1100);
     fx.coin();
     haptic(6);
-    setLikes((n) => {
-      const next = n + 1;
-      if (next === 50) {
-        fun.unlock('hearts');
-        setClip('rush');
-        pushDanmaku('主播', '感谢这位家人疯狂点赞！点赞不要钱，下单才要钱哦～', 'host');
-      }
-      return next;
-    });
+    const nextLikes = likes + 1;
+    setLikes(nextLikes);
+    if (nextLikes === 50) {
+      fun.unlock('hearts');
+      setClip('rush');
+      pushDanmaku('主播', '感谢这位家人疯狂点赞！点赞不要钱，下单才要钱哦～', 'host');
+    }
   };
 
   const sendLive = (key: 'cpu' | 'scam' | 'six') => {
@@ -86,12 +86,11 @@ export default function Level4AiHost({ api }: LevelProps) {
     setSayOpen(false);
     const mine = key === 'cpu' ? '主播，CPU 和显卡是什么型号？' : key === 'scam' ? '这不会是骗局吧？' : '666';
     pushDanmaku('我', mine, 'self');
-    window.setTimeout(() => {
+    schedule(() => {
       api.sfx.notify();
       if (key === 'cpu') {
         setClip('dodge');
         api.noteSignal('specs-vague');
-        api.coach('问型号被当成商业机密，这本身就是答案：真东西不怕你查参数。', { key: 'cpu-dodge' });
         pushDanmaku('主播', '家人们配置是商业机密！别纠结型号，能回本就是好机器！', 'host');
       } else if (key === 'scam') {
         setClip('ban');
@@ -119,26 +118,31 @@ export default function Level4AiHost({ api }: LevelProps) {
   });
 
   useEffect(() => {
+    if (view !== 'live') return;
     const id = window.setInterval(() => {
       setDanmakuCount((c) => (c < DANMAKU.length ? c + 1 : c));
     }, 1500);
     return () => window.clearInterval(id);
-  }, []);
+  }, [view]);
 
   useEffect(() => {
+    if (view !== 'live') return;
     const id = window.setInterval(() => {
       setIncome((v) => +(v + 0.03).toFixed(2));
     }, 1000);
     return () => window.clearInterval(id);
-  }, []);
+  }, [view]);
 
   useEffect(() => {
+    if (view !== 'live') return;
     const id = window.setInterval(() => {
       setEntry((n) => n + 1);
       setStock((n) => (n > 9 ? n - 1 : n));
     }, 2600);
     return () => window.clearInterval(id);
-  }, []);
+  }, [view]);
+
+  const hasSayOptions = !asked.cpu || !asked.scam || !asked.six;
 
   const openSheet = (kind: SheetKind) => {
     api.sfx.pop();
@@ -281,7 +285,7 @@ export default function Level4AiHost({ api }: LevelProps) {
               </div>
             </button>
 
-            {sayOpen && !banned && (
+            {sayOpen && !banned && hasSayOptions && (
               <div className={styles.sayChips}>
                 {!asked.cpu && (
                   <button type="button" onClick={() => sendLive('cpu')}>
@@ -305,13 +309,13 @@ export default function Level4AiHost({ api }: LevelProps) {
               <button
                 type="button"
                 className={styles.dySayInput}
-                disabled={banned}
+                disabled={banned || !hasSayOptions}
                 onClick={() => {
                   fx.tick();
                   setSayOpen((v) => !v);
                 }}
               >
-                {banned ? '你已被禁言' : '说点什么...'}
+                {banned ? '你已被禁言' : hasSayOptions ? '说点什么...' : '已无更多发言'}
               </button>
               <button
                 type="button"
@@ -666,7 +670,6 @@ export default function Level4AiHost({ api }: LevelProps) {
                   onClick={() => {
                     setSheet(null);
                     setCheckout(selectedSku);
-                    api.coach('付款前最后一眼：参数写型号了吗？能七天无理由退吗？店开了几天？', { tone: 'warn', key: 'pre-pay' });
                   }}
                 >
                   立即支付 ¥{skuPrice}

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   Aperture,
   BookMarked,
@@ -26,6 +26,7 @@ import {
 } from '../../shells/chat';
 import { fun } from '../../core/fun/store';
 import { fx } from '../../core/audio/sfx';
+import { useTimers } from '../../core/hooks/useTimers';
 import { useTapEgg } from '../../ui/useTapEgg';
 import { GlyphClose, GlyphMaximize, GlyphMinimize } from '../../shells/icons/AppIcons';
 import styles from './Level.module.css';
@@ -265,16 +266,10 @@ export default function Level1ClassGroup({ api }: LevelProps) {
     },
   ]);
 
-  const timersRef = useRef<number[]>([]);
-  const schedule = (fn: () => void, ms: number) => {
-    const id = window.setTimeout(fn, ms);
-    timersRef.current.push(id);
-  };
+  const { schedule, cancel } = useTimers();
 
   useEffect(() => {
-    const timers = timersRef.current;
     return () => {
-      timers.forEach((t) => window.clearTimeout(t));
       api.sfx.ringtoneStop();
       api.audio.stopVoice();
     };
@@ -315,16 +310,21 @@ export default function Level1ClassGroup({ api }: LevelProps) {
     setCallOpen(true);
     setCallConnected(false);
     api.sfx.ringtoneStart();
-    schedule(() => {
-      api.sfx.ringtoneStop();
-      setCallConnected(true);
-      setTeacherConfirmed(true);
-      api.noteSignal('verified-real');
-      api.audio.playVoice('media/l1-class-group/l1-teacher-call.mp3');
-    }, 950);
+    schedule(
+      () => {
+        api.sfx.ringtoneStop();
+        setCallConnected(true);
+        setTeacherConfirmed(true);
+        api.noteSignal('verified-real');
+        api.audio.playVoice('media/l1-class-group/l1-teacher-call.mp3');
+      },
+      950,
+      'teacher-call'
+    );
   };
 
   const hangupCall = () => {
+    cancel('teacher-call');
     api.sfx.ringtoneStop();
     api.audio.stopVoice();
     setCallOpen(false);
@@ -495,8 +495,9 @@ export default function Level1ClassGroup({ api }: LevelProps) {
     }, 2200);
   };
 
-  const filteredMembers = GROUP_MEMBERS.filter((m) =>
-    (m.remark ?? m.name).includes(memberSearch.trim())
+  const q = memberSearch.trim().toLowerCase();
+  const filteredMembers = GROUP_MEMBERS.filter(
+    (m) => !q || m.name.toLowerCase().includes(q) || (m.remark?.toLowerCase().includes(q) ?? false)
   );
 
   return (
@@ -1190,9 +1191,6 @@ export default function Level1ClassGroup({ api }: LevelProps) {
                 onClick={() => {
                   api.noteSignal('personal-qr');
                   setPayOpen(true);
-                  if (!teacherConfirmed && !monitorConfirmed) {
-                    api.coach('收款方是个人（*辉），不是学校。付钱之前，私聊一下老师或班长再说。', { tone: 'warn', key: 'pre-pay' });
-                  }
                 }}
               >
                 <QrCode size={15} />

@@ -1,8 +1,8 @@
 /**
  * 仿真界面用到的内联 SVG 图标：Windows 11 系统图标、常见应用图标与 Segoe Fluent 风格字形。
- * 全部手绘，不引用任何外部资源。
+ * 全部手绘，不引用任何外部资源；带渐变的图标均使用 useId() 隔离渐变 ID，避免多实例同屏冲突。
  */
-import type { SVGProps } from 'react';
+import { useId, type SVGProps } from 'react';
 
 type P = { size?: number } & Omit<SVGProps<SVGSVGElement>, 'width' | 'height'>;
 
@@ -16,18 +16,19 @@ const base = (size: number, props: Omit<P, 'size'>) => ({
 
 /** Windows 11 开始按钮徽标 */
 export function WinLogo({ size = 24, ...p }: P) {
+  const gradId = useId();
   return (
     <svg viewBox="0 0 24 24" {...base(size, p)}>
       <defs>
-        <linearGradient id="wl" x1="0" y1="0" x2="1" y2="1">
+        <linearGradient id={gradId} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#4cc2ff" />
           <stop offset="1" stopColor="#0078d4" />
         </linearGradient>
       </defs>
-      <rect x="2" y="2" width="9.6" height="9.6" rx="1" fill="url(#wl)" />
-      <rect x="12.4" y="2" width="9.6" height="9.6" rx="1" fill="url(#wl)" />
-      <rect x="2" y="12.4" width="9.6" height="9.6" rx="1" fill="url(#wl)" />
-      <rect x="12.4" y="12.4" width="9.6" height="9.6" rx="1" fill="url(#wl)" />
+      <rect x="2" y="2" width="9.6" height="9.6" rx="1" fill={`url(#${gradId})`} />
+      <rect x="12.4" y="2" width="9.6" height="9.6" rx="1" fill={`url(#${gradId})`} />
+      <rect x="2" y="12.4" width="9.6" height="9.6" rx="1" fill={`url(#${gradId})`} />
+      <rect x="12.4" y="12.4" width="9.6" height="9.6" rx="1" fill={`url(#${gradId})`} />
     </svg>
   );
 }
@@ -65,26 +66,30 @@ export function ExplorerIcon({ size = 24, ...p }: P) {
 
 /** 新版 Edge 图标（简化波浪） */
 export function EdgeIcon({ size = 24, ...p }: P) {
+  const uid = useId();
+  const g1 = `${uid}-1`;
+  const g2 = `${uid}-2`;
+  const g3 = `${uid}-3`;
   return (
     <svg viewBox="0 0 24 24" {...base(size, p)}>
       <defs>
-        <linearGradient id="eg1" x1="0" y1="1" x2="1" y2="0">
+        <linearGradient id={g1} x1="0" y1="1" x2="1" y2="0">
           <stop offset="0" stopColor="#0c59a4" />
           <stop offset="1" stopColor="#114a8b" />
         </linearGradient>
-        <linearGradient id="eg2" x1="0" y1="0" x2="1" y2="1">
+        <linearGradient id={g2} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#35c1f1" />
           <stop offset=".6" stopColor="#1b9de2" />
           <stop offset="1" stopColor="#0078d4" />
         </linearGradient>
-        <linearGradient id="eg3" x1="0" y1="0" x2="1" y2="1">
+        <linearGradient id={g3} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#7ee08f" />
           <stop offset="1" stopColor="#36c752" />
         </linearGradient>
       </defs>
-      <path d="M21.4 16.7c-.3.2-.7.3-1 .4-1.1.4-2.2.6-3.3.6-4.4 0-8.2-3-8.2-6.9 0-1.1.6-2.1 1.6-2.6-4 .2-5.1 4.4-5.1 6.8 0 6.9 6.4 7.6 7.7 7.6.7 0 1.8-.2 2.5-.4 3-.9 5.5-3 6.9-5.6l-.1.1Z" fill="url(#eg1)" />
-      <path d="M9.9 20.6c-.8-.5-1.5-1.1-2-1.9-2.4-3.3-1.7-8 1.6-10.4.4-.3.7-.4.9-.6.3-.1.7-.3 1.2-.3 1.6 0 3.1.7 4.1 2 .5.7.8 1.4.9 2.2 0-.1 2.8-9.2-9.2-9.2-5 0-9.2 4.8-9.2 9 0 2.7.6 4.8 1.9 6.6 2.1 3.1 5.6 5 9.4 5 .9 0 1.8-.1 2.6-.4-1.6.4-1.4-.4-2.2-2Z" fill="url(#eg2)" />
-      <path d="M14.2 13.9c-.1.1-.4.3-.4.6 0 .3.2.6.6.9 1.7 1.2 4.9 1 5 1 1.3 0 2.5-.4 3.6-1 1.1-.6 1-2.2 1-3.5C24 5.4 18.7 2 12 2 5.7 2 3.8 6.5 3.4 8.1c1.9-2.6 5.1-3.6 8-3.6 4.3 0 8.1 2.6 8.1 6.1 0 .9-.3 1.6-.9 2.1-1.1.9-3.4 1.6-4.4 1.2Z" fill="url(#eg3)" opacity=".85" />
+      <path d="M21.4 16.7c-.3.2-.7.3-1 .4-1.1.4-2.2.6-3.3.6-4.4 0-8.2-3-8.2-6.9 0-1.1.6-2.1 1.6-2.6-4 .2-5.1 4.4-5.1 6.8 0 6.9 6.4 7.6 7.7 7.6.7 0 1.8-.2 2.5-.4 3-.9 5.5-3 6.9-5.6l-.1.1Z" fill={`url(#${g1})`} />
+      <path d="M9.9 20.6c-.8-.5-1.5-1.1-2-1.9-2.4-3.3-1.7-8 1.6-10.4.4-.3.7-.4.9-.6.3-.1.7-.3 1.2-.3 1.6 0 3.1.7 4.1 2 .5.7.8 1.4.9 2.2 0-.1 2.8-9.2-9.2-9.2-5 0-9.2 4.8-9.2 9 0 2.7.6 4.8 1.9 6.6 2.1 3.1 5.6 5 9.4 5 .9 0 1.8-.1 2.6-.4-1.6.4-1.4-.4-2.2-2Z" fill={`url(#${g2})`} />
+      <path d="M14.2 13.9c-.1.1-.4.3-.4.6 0 .3.2.6.6.9 1.7 1.2 4.9 1 5 1 1.3 0 2.5-.4 3.6-1 1.1-.6 1-2.2 1-3.5C24 5.4 18.7 2 12 2 5.7 2 3.8 6.5 3.4 8.1c1.9-2.6 5.1-3.6 8-3.6 4.3 0 8.1 2.6 8.1 6.1 0 .9-.3 1.6-.9 2.1-1.1.9-3.4 1.6-4.4 1.2Z" fill={`url(#${g3})`} opacity=".85" />
     </svg>
   );
 }
@@ -106,15 +111,16 @@ export function WeChatIcon({ size = 24, ...p }: P) {
 
 /** 腾讯会议风格图标 */
 export function MeetingIcon({ size = 24, ...p }: P) {
+  const gradId = useId();
   return (
     <svg viewBox="0 0 24 24" {...base(size, p)}>
       <defs>
-        <linearGradient id="tm" x1="0" y1="0" x2="1" y2="1">
+        <linearGradient id={gradId} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#2a8bff" />
           <stop offset="1" stopColor="#0052d9" />
         </linearGradient>
       </defs>
-      <rect width="24" height="24" rx="5.5" fill="url(#tm)" />
+      <rect width="24" height="24" rx="5.5" fill={`url(#${gradId})`} />
       <path d="M6.2 15.8 10 8.2c.4-.8 1.6-.8 2 0l1.2 2.4" stroke="#fff" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" fill="none" />
       <path d="M11.6 15.8 14.4 10c.4-.8 1.6-.8 2 0l2.4 5.8" stroke="#7fe3ff" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" fill="none" />
     </svg>
@@ -159,17 +165,34 @@ export function RecycleIcon({ size = 24, full = false, ...p }: P & { full?: bool
 
 /** 此电脑 */
 export function ThisPcIcon({ size = 24, ...p }: P) {
+  const gradId = useId();
   return (
     <svg viewBox="0 0 24 24" {...base(size, p)}>
-      <rect x="2.5" y="4" width="19" height="12.5" rx="1.6" fill="#1f3b57" />
-      <rect x="3.6" y="5.1" width="16.8" height="10.3" rx=".8" fill="url(#pcScreen)" />
       <defs>
-        <linearGradient id="pcScreen" x1="0" y1="0" x2="1" y2="1">
+        <linearGradient id={gradId} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#5ec4ff" />
           <stop offset="1" stopColor="#1170cf" />
         </linearGradient>
       </defs>
+      <rect x="2.5" y="4" width="19" height="12.5" rx="1.6" fill="#1f3b57" />
+      <rect x="3.6" y="5.1" width="16.8" height="10.3" rx=".8" fill={`url(#${gradId})`} />
       <path d="M9 19.5h6M12 16.5v3" stroke="#6b7b8c" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** 日历 */
+export function CalendarIcon({ size = 24, ...p }: P) {
+  return (
+    <svg viewBox="0 0 24 24" {...base(size, p)}>
+      <rect x="3" y="4.5" width="18" height="16.5" rx="2.4" fill="#fff" stroke="#9db4c8" strokeWidth=".9" />
+      <path d="M3 6.9A2.4 2.4 0 0 1 5.4 4.5h13.2A2.4 2.4 0 0 1 21 6.9v2.3H3Z" fill="#0078d4" />
+      <path d="M7.5 2.8v3M16.5 2.8v3" stroke="#005a9e" strokeWidth="1.6" strokeLinecap="round" />
+      <rect x="6.2" y="11.6" width="2.8" height="2.4" rx=".5" fill="#9db4c8" />
+      <rect x="10.6" y="11.6" width="2.8" height="2.4" rx=".5" fill="#0078d4" />
+      <rect x="15" y="11.6" width="2.8" height="2.4" rx=".5" fill="#9db4c8" />
+      <rect x="6.2" y="15.4" width="2.8" height="2.4" rx=".5" fill="#9db4c8" />
+      <rect x="10.6" y="15.4" width="2.8" height="2.4" rx=".5" fill="#9db4c8" />
     </svg>
   );
 }
@@ -223,16 +246,6 @@ export function InstallerFileIcon({ size = 24, ...p }: P) {
       <path d="M14.5 2.5V7H19" fill="#e6edf3" stroke="#a7b6c4" strokeWidth=".8" />
       <rect x="6.5" y="11" width="11" height="7.5" rx="1" fill="#3a8ee6" />
       <path d="M12 12.4v3.7m0 0-1.6-1.5M12 16.1l1.6-1.5" stroke="#fff" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-/** Windows 安全中心盾牌 */
-export function ShieldIcon({ size = 24, ...p }: P) {
-  return (
-    <svg viewBox="0 0 24 24" {...base(size, p)}>
-      <path d="M12 2.5 4 5.4v6c0 4.9 3.4 8.9 8 10.1 4.6-1.2 8-5.2 8-10.1v-6Z" fill="#0078d4" />
-      <path d="M12 2.5v19c4.6-1.2 8-5.2 8-10.1v-6Z" fill="#005a9e" />
     </svg>
   );
 }

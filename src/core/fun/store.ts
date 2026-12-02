@@ -35,6 +35,7 @@ interface FunState {
   setVaultOpen: (open: boolean) => void;
   whisper: (text: string, tone?: 'info' | 'warn' | 'good') => void;
   dismissToast: (key: string) => void;
+  clearToasts: () => void;
   resetFun: () => void;
 }
 
@@ -109,6 +110,10 @@ export const useFunStore = create<FunState>()(
 
       dismissToast(key) {
         set((s) => ({ toasts: s.toasts.filter((t) => t.key !== key) }));
+      },
+
+      clearToasts() {
+        if (get().toasts.length > 0) set({ toasts: [] });
       },
 
       resetFun() {

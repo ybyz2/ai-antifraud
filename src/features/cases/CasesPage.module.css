@@ -257,6 +257,17 @@
   transition: border-color 220ms ease, transform 260ms var(--ease-out);
 }
 
+.card:nth-child(n + 4) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto none auto 190px;
+}
+
+@supports not (content-visibility: auto) {
+  .card:nth-child(n + 4) {
+    contain: layout style paint;
+  }
+}
+
 .card::before {
   content: '';
   position: absolute;
@@ -640,9 +651,16 @@
   color: var(--ink-2);
 }
 
+.copyWrap {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
 .copyBtn {
   flex-shrink: 0;
-  height: 28px;
+  min-inline-size: 28px;
+  min-block-size: 28px;
   padding: 0 11px;
   border: 0;
   border-radius: 999px;
@@ -653,11 +671,16 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  transition: background-color 180ms ease;
+  transition: background-color 180ms ease, color 180ms ease;
 }
 
 .copyBtn:hover {
   background: rgba(127, 224, 176, 0.24);
+}
+
+.copyBtn[data-failed='true'] {
+  background: rgba(255, 82, 51, 0.16);
+  color: var(--signal);
 }
 
 /* ── Detail Footer ── */

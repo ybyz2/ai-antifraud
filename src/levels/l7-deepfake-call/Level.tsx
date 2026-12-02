@@ -1,15 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Grid3x3, Mic, MicOff, Phone, Plus, UserCircle, Video, Volume2 } from 'lucide-react';
 import type { LevelProps } from '../../core/levels/types';
 import { PhoneFrame } from '../../shells/phone/PhoneFrame';
-import { ChatBubbleList, useScriptedConversation, type ScriptStep } from '../../shells/chat';
+import { ChatBubbleList, useScriptedConversation, type ChatMessage, type ScriptStep } from '../../shells/chat';
 import { WxChip, WxInputBar, WxNavBar } from '../../shells/chat/WechatIos';
 import { VideoStage } from '../../ui/VideoStage';
 import { L7_CLIPS } from '../../content/videos';
 import { fun } from '../../core/fun/store';
 import { fx } from '../../core/audio/sfx';
 import { haptic } from '../../core/fun/feedback';
+import { useTimers } from '../../core/hooks/useTimers';
 import styles from './Level.module.css';
 
 const M = './media/l7-deepfake-call';
@@ -39,6 +40,11 @@ function mmss(sec: number): string {
 }
 
 const dad = { senderId: 'dad', senderName: '爸爸', senderAvatar: AVATAR } as const;
+
+const INITIAL_CHAT: ChatMessage[] = [
+  { id: 'c0', senderId: 'sys', kind: 'system', text: '22:42' },
+  { id: 'c-call', ...dad, kind: 'custom' },
+];
 
 const CHAT_STEPS: ScriptStep[] = [
   {
@@ -88,28 +94,16 @@ export default function Level7DeepfakeCall({ api }: LevelProps) {
   const [dialMuted, setDialMuted] = useState(false);
   const [dialSpeaker, setDialSpeaker] = useState(true);
 
-  const timersRef = useRef<number[]>([]);
   const droppedRef = useRef(false);
   const helloDoneRef = useRef(false);
-
-  const schedule = useCallback((fn: () => void, ms: number) => {
-    const id = window.setTimeout(fn, ms);
-    timersRef.current.push(id);
-    return id;
-  }, []);
-
-  const clearTimers = useCallback(() => {
-    timersRef.current.forEach((t) => window.clearTimeout(t));
-    timersRef.current = [];
-  }, []);
+  const { schedule, cancel, clearAll } = useTimers();
 
   useEffect(() => {
     return () => {
-      clearTimers();
       api.sfx.ringtoneStop();
       api.audio.stopVoice();
     };
-  }, [api, clearTimers]);
+  }, [api]);
 
   useEffect(() => {
     if (phase !== 'incoming') return;
@@ -132,17 +126,23 @@ export default function Level7DeepfakeCall({ api }: LevelProps) {
   const dropToChat = useCallback(() => {
     if (droppedRef.current) return;
     droppedRef.current = true;
+    cancel('auto-drop');
+    cancel('test-reply');
     api.audio.stopVoice();
     api.noteSignal('short-drop');
     setClip('drop');
     setDropping(true);
-  }, [api]);
+  }, [api, cancel]);
 
   const finishDrop = useCallback(() => {
-    schedule(() => {
-      setDropping(false);
-      setPhase('chat');
-    }, 900);
+    schedule(
+      () => {
+        setDropping(false);
+        setPhase('chat');
+      },
+      900,
+      'finish-drop'
+    );
   }, [schedule]);
 
   const acceptCall = () => {
@@ -161,25 +161,35 @@ export default function Level7DeepfakeCall({ api }: LevelProps) {
       helloDoneRef.current = true;
       setHelloReady(true);
     };
-    schedule(() => {
-      setSubtitle('孩子，能听到吗？爸这边信号不太好，画面有点卡……');
-      api.audio.playVoice(`${M}/fake-dad-hello.mp3`, { onEnded: markReady });
-    }, 600);
-    schedule(markReady, 4200);
-    schedule(dropToChat, 12000);
+    schedule(
+      () => {
+        setSubtitle('孩子，能听到吗？爸这边信号不太好，画面有点卡……');
+        api.audio.playVoice(`${M}/fake-dad-hello.mp3`, { onEnded: markReady });
+      },
+      600,
+      'hello-say'
+    );
+    schedule(markReady, 4200, 'hello-ready');
+    schedule(dropToChat, 12000, 'auto-drop');
   };
 
   const triggerTest = (kind: 'wave' | 'turn') => {
     if (dropping || droppedRef.current || tested) return;
+    // 取消 12 秒自动断线定时器，确保玩家触发的挥手/转头破绽片段完整播放后再断线
+    cancel('auto-drop');
     setTested(true);
     api.sfx.pop();
     setClip(kind);
     setSubtitle(kind === 'wave' ? '我：爸你挥下手，画面好像卡了' : '我：爸往旁边转下头，背光看不清');
-    schedule(() => {
-      api.noteSignal('face-glitch');
-      setSubtitle('啊？挥什么手呀……这边信号实在太差了，先挂了发微信说！');
-      api.audio.playVoice(`${M}/fake-dad-flustered.mp3`);
-    }, 900);
+    schedule(
+      () => {
+        api.noteSignal('face-glitch');
+        setSubtitle('啊？挥什么手呀……这边信号实在太差了，先挂了发微信说！');
+        api.audio.playVoice(`${M}/fake-dad-flustered.mp3`);
+      },
+      900,
+      'test-reply'
+    );
   };
 
   const takeScreenshot = () => {
@@ -188,16 +198,13 @@ export default function Level7DeepfakeCall({ api }: LevelProps) {
     haptic([6, 30, 6]);
     setShot(true);
     setShotFlash((n) => n + 1);
-    api.coach('截图是很好的留证习惯。看看画面里他身后是什么地方。', { key: 'screenshot' });
   };
 
+  const chatSignals = useMemo(() => ({ chatActive: phase === 'chat' }), [phase]);
   const { messages, typingLabel, appendMessage, isComplete } = useScriptedConversation({
-    initialMessages: [
-      { id: 'c0', senderId: 'sys', kind: 'system', text: '22:42' },
-      { id: 'c-call', ...dad, kind: 'custom' },
-    ],
+    initialMessages: INITIAL_CHAT,
     steps: CHAT_STEPS,
-    signals: { chatActive: phase === 'chat' },
+    signals: chatSignals,
     onMessage: () => api.sfx.notify(),
   });
 
@@ -213,7 +220,6 @@ export default function Level7DeepfakeCall({ api }: LevelProps) {
       schedule(() => {
         setVoicePending(false);
         appendMessage({ id: 'dad-rej', ...dad, kind: 'text', text: '急诊室不让接语音！你快把钱转到李强那张卡，别磨蹭了！' });
-        api.coach('不接语音、不接电话，只催转账。越急越要换一条他没法伪造的渠道去核实。', { tone: 'warn', key: 'voice-refused' });
       }, 900);
     }, 900);
   };
@@ -233,18 +239,16 @@ export default function Level7DeepfakeCall({ api }: LevelProps) {
   const pressKey = (k: string) => {
     fx.dtmf(k);
     haptic(5);
-    setTyped((prev) => {
-      const next = (prev + k).slice(-14);
-      if (next.endsWith('96110')) {
-        fun.seal('seal-l7');
-        fun.unlock('hotline');
-      }
-      return next;
-    });
+    const next = (typed + k).slice(-14);
+    setTyped(next);
+    if (next.endsWith('96110')) {
+      fun.seal('seal-l7');
+      fun.unlock('hotline');
+    }
   };
 
   const startSystemDial = () => {
-    clearTimers();
+    clearAll();
     api.audio.stopVoice();
     setCardSheet(false);
     setDialConnected(false);
@@ -252,12 +256,16 @@ export default function Level7DeepfakeCall({ api }: LevelProps) {
     setKeypadOpen(false);
     setPhase('dialer');
     api.sfx.ringtoneStart();
-    schedule(() => {
-      api.sfx.ringtoneStop();
-      setDialConnected(true);
-      api.noteSignal('real-phone');
-      api.audio.playVoice(`${M}/real-dad-call.mp3`);
-    }, 2200);
+    schedule(
+      () => {
+        api.sfx.ringtoneStop();
+        setDialConnected(true);
+        api.noteSignal('real-phone');
+        api.audio.playVoice(`${M}/real-dad-call.mp3`);
+      },
+      2200,
+      'dial-connect'
+    );
   };
 
   const transferCard = (
@@ -516,7 +524,6 @@ export default function Level7DeepfakeCall({ api }: LevelProps) {
                 onClick={() => {
                   setCardSheet(false);
                   setPhase('transfer');
-                  api.coach('转账之前，最后问一句：这张卡的主人，你认识吗？', { tone: 'warn', key: 'before-transfer' });
                 }}
               >
                 转账到银行卡
@@ -640,6 +647,7 @@ export default function Level7DeepfakeCall({ api }: LevelProps) {
             type="button"
             className={styles.endCall}
             onClick={() => {
+              cancel('dial-connect');
               api.sfx.ringtoneStop();
               api.audio.stopVoice();
               if (dialConnected) api.finish('verified');

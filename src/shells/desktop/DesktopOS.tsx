@@ -1,16 +1,31 @@
-import { createContext, useContext, useEffect, useState, type ReactNode, type MouseEvent as ReactMouseEvent } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent as ReactMouseEvent,
+  type ReactNode,
+} from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { MoreHorizontal } from 'lucide-react';
 import { useProgressStore } from '../../core/progress/store';
-import { syncAudioMuteState } from '../../core/audio/audioManager';
 import { fx, unlockAudio } from '../../core/audio/sfx';
 import { fun } from '../../core/fun/store';
 import { haptic } from '../../core/fun/feedback';
+import { useTimers } from '../../core/hooks/useTimers';
+import { resolveAssetUrl } from '../../core/utils/assets';
 import { useTapEgg } from '../../ui/useTapEgg';
-import { MiniAppWindow, StartMenu, type MiniAppId } from './DesktopExtras';
+import { MiniAppIcon, MiniAppWindow, StartMenu } from './DesktopExtras';
+import {
+  INITIAL_RECYCLE_FILES,
+  MINI_APP_TITLES,
+  type MiniAppId,
+  type RecycleFileItem,
+} from './miniApps';
 import {
   EdgeIcon,
-  ExplorerIcon,
   FluentSearch,
   GlyphBattery,
   GlyphBell,
@@ -33,6 +48,7 @@ export interface DesktopShortcut {
   label: string;
   icon: ReactNode;
   badge?: number;
+  windowId?: string;
   onOpen: () => void;
 }
 
@@ -73,6 +89,8 @@ interface DesktopOSProps {
   windows: DesktopWindowConfig[];
   activeWindowId: string | null;
   onFocusWindow: (id: string) => void;
+  /** 关卡内用户删除并移入回收站的额外文件 */
+  extraRecycleFiles?: RecycleFileItem[];
   notifications?: DesktopNotification[];
   screenShareBorder?: boolean;
   screenShareBar?: ReactNode;
@@ -167,6 +185,7 @@ export function DesktopOS({
   windows,
   activeWindowId,
   onFocusWindow,
+  extraRecycleFiles,
   notifications = [],
   screenShareBorder = false,
   screenShareBar,
@@ -174,10 +193,17 @@ export function DesktopOS({
 }: DesktopOSProps) {
   const muted = useProgressStore((s) => s.muted);
   const toggleMuted = useProgressStore((s) => s.toggleMuted);
+  const { schedule } = useTimers();
 
   const [startOpen, setStartOpen] = useState(false);
   const [minimized, setMinimized] = useState<Record<string, boolean>>({});
-  const [miniApps, setMiniApps] = useState<MiniAppId[]>([]);
+  const [miniState, setMiniState] = useState<{ open: MiniAppId[]; order: MiniAppId[] }>({
+    open: [],
+    order: [],
+  });
+  const miniApps = miniState.open;
+  const miniOrder = miniState.order;
+  const [removedRecycleIds, setRemovedRecycleIds] = useState<string[]>([]);
   const [ctxMenu, setCtxMenu] = useState<{ x: number; y: number } | null>(null);
   const [blankDocs, setBlankDocs] = useState(0);
   const [selectedIcon, setSelectedIcon] = useState<string | null>(null);
@@ -185,6 +211,25 @@ export function DesktopOS({
   const [hue, setHue] = useState(0);
   const [powerFlash, setPowerFlash] = useState(false);
   const [quickOpen, setQuickOpen] = useState(false);
+
+  const prevActiveWinRef = useRef<string | null>(activeWindowId);
+
+  // 持久化的回收站内容：单条删除或清空后，关闭再打开仍保持已删状态
+  const recycleFiles = useMemo(() => {
+    const removed = new Set(removedRecycleIds);
+    const merged = [...(extraRecycleFiles ?? []), ...INITIAL_RECYCLE_FILES];
+    return merged.filter((f) => !removed.has(f.id));
+  }, [extraRecycleFiles, removedRecycleIds]);
+
+  const recycleFull = recycleFiles.length > 0;
+
+  // 当外部切换焦点到某个已最小化的窗口（如点击下载通知“在文件夹中显示”），自动取消最小化
+  useEffect(() => {
+    if (activeWindowId && activeWindowId !== prevActiveWinRef.current) {
+      setMinimized((prev) => (prev[activeWindowId] ? { ...prev, [activeWindowId]: false } : prev));
+    }
+    prevActiveWinRef.current = activeWindowId;
+  }, [activeWindowId]);
 
   const openWindows = windows.filter((w) => w.open && !minimized[w.id]);
 
@@ -209,7 +254,7 @@ export function DesktopOS({
   }, [startOpen, ctxMenu, quickOpen]);
 
   const focusWindow = (id: string) => {
-    setMinimized((m) => ({ ...m, [id]: false }));
+    setMinimized((m) => (m[id] ? { ...m, [id]: false } : m));
     onFocusWindow(id);
   };
 
@@ -218,14 +263,56 @@ export function DesktopOS({
     fx.pop();
     setStartOpen(false);
     setCtxMenu(null);
+    setQuickOpen(false);
     if (app === 'notepad') fun.unlock('notepad');
     if (app === 'recycle') fun.unlock('recycle');
-    setMiniApps((prev) => [...prev.filter((a) => a !== app), app].slice(-3));
+    setMiniState((prev) => {
+      const has = prev.open.includes(app);
+      let nextOpen = has ? prev.open : [...prev.open, app];
+      let evicted: MiniAppId | null = null;
+      if (nextOpen.length > 3) {
+        evicted = nextOpen[0] ?? null;
+        nextOpen = nextOpen.slice(1);
+      }
+      const nextOrder = [...prev.order.filter((a) => a !== app && a !== evicted), app];
+      return { open: nextOpen, order: nextOrder };
+    });
+  };
+
+  const focusMini = (app: MiniAppId) => {
+    setMiniState((prev) => {
+      if (prev.order.at(-1) === app) return prev;
+      return {
+        open: prev.open,
+        order: [...prev.order.filter((a) => a !== app), app],
+      };
+    });
   };
 
   const closeMini = (app: MiniAppId) => {
     fx.tick();
-    setMiniApps((prev) => prev.filter((a) => a !== app));
+    setMiniState((prev) => ({
+      open: prev.open.filter((a) => a !== app),
+      order: prev.order.filter((a) => a !== app),
+    }));
+  };
+
+  const toggleMiniFromTaskbar = (app: MiniAppId) => {
+    if (miniApps.includes(app) && miniOrder.at(-1) === app) {
+      closeMini(app);
+    } else {
+      openMini(app);
+    }
+  };
+
+  const handleDeleteRecycleFile = (id: string) => {
+    setRemovedRecycleIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+  };
+
+  const handleEmptyRecycle = () => {
+    const ids = recycleFiles.map((f) => f.id);
+    if (ids.length === 0) return;
+    setRemovedRecycleIds((prev) => Array.from(new Set([...prev, ...ids])));
   };
 
   const wallTap = useTapEgg({
@@ -242,14 +329,47 @@ export function DesktopOS({
     if (t.closest('section, footer, button, input, textarea')) return;
     e.preventDefault();
     const rect = e.currentTarget.getBoundingClientRect();
+    const menuW = 228;
+    const menuH = 264;
+    const taskbarH = 48;
+    const x = Math.max(8, Math.min(e.clientX - rect.left, Math.max(8, rect.width - menuW)));
+    const y = Math.max(8, Math.min(e.clientY - rect.top, Math.max(8, rect.height - taskbarH - menuH)));
     fx.tick();
     setStartOpen(false);
-    setCtxMenu({ x: e.clientX - rect.left, y: e.clientY - rect.top });
+    setQuickOpen(false);
+    setCtxMenu({ x, y });
+  };
+
+  const handleLaunchPinned = (id: 'edge' | 'explorer' | 'wechat' | 'store'): boolean => {
+    const target =
+      id === 'edge'
+        ? windows.find((w) => w.id === 'browser' || w.id === 'edge')
+        : id === 'explorer'
+          ? windows.find((w) => w.id === 'explorer')
+          : undefined;
+    if (!target) return false;
+    setStartOpen(false);
+    fx.pop();
+    focusWindow(target.id);
+    return true;
   };
 
   const desktopIcons: Array<{ id: string; label: string; icon: ReactNode; badge?: number; onOpen: () => void }> = [
-    { id: 'recycle', label: '回收站', icon: <RecycleIcon size={40} full />, onOpen: () => openMini('recycle') },
-    ...shortcuts.map((s) => ({ id: s.id, label: s.label, icon: s.icon, badge: s.badge, onOpen: s.onOpen })),
+    { id: 'recycle', label: '回收站', icon: <RecycleIcon size={40} full={recycleFull} />, onOpen: () => openMini('recycle') },
+    ...shortcuts.map((s) => ({
+      id: s.id,
+      label: s.label,
+      icon: s.icon,
+      badge: s.badge,
+      onOpen: () => {
+        if (s.windowId) {
+          setMinimized((prev) => (prev[s.windowId!] ? { ...prev, [s.windowId!]: false } : prev));
+        } else {
+          setMinimized({});
+        }
+        s.onOpen();
+      },
+    })),
     { id: 'notepad', label: '反诈备忘录.txt', icon: <NotepadIcon size={40} />, onOpen: () => openMini('notepad') },
     ...Array.from({ length: blankDocs }).map((_, i) => ({
       id: `blank-${i}`,
@@ -258,6 +378,9 @@ export function DesktopOS({
       onOpen: () => openMini('blank'),
     })),
   ];
+
+  const openTaskMiniApps = miniApps.filter((a) => a !== 'recycle');
+  const topMini = miniOrder.at(-1) ?? miniApps.at(-1) ?? null;
 
   return (
     <div
@@ -277,7 +400,7 @@ export function DesktopOS({
         data-desk="bg"
         aria-hidden="true"
         style={{
-          ...(wallpaper ? { backgroundImage: `url(./${wallpaper.replace(/^\/+/, '')})` } : {}),
+          ...(wallpaper ? { backgroundImage: `url(${resolveAssetUrl(wallpaper)})` } : {}),
           ...(hue ? { filter: `hue-rotate(${hue}deg) saturate(1.2)` } : {}),
         }}
       />
@@ -347,7 +470,10 @@ export function DesktopOS({
                       fx.tick();
                       setMinimized((m) => ({ ...m, [win.id]: true }));
                     },
-                    onClose: win.onClose,
+                    onClose: () => {
+                      setMinimized((m) => (m[win.id] ? { ...m, [win.id]: false } : m));
+                      win.onClose();
+                    },
                   }}
                 >
                   {!win.frameless && (
@@ -369,11 +495,27 @@ export function DesktopOS({
 
       {miniApps.length > 0 && (
         <div className={styles.miniLayer}>
-          {miniApps.map((app, i) => (
-            <div key={app} className={styles.miniSlot} style={{ zIndex: 30 + i, ['--i' as string]: i }}>
-              <MiniAppWindow app={app} onClose={() => closeMini(app)} />
-            </div>
-          ))}
+          {miniApps.map((app, i) => {
+            const zRank = miniOrder.indexOf(app);
+            return (
+              <div
+                key={app}
+                className={styles.miniSlot}
+                data-app={app}
+                style={{ zIndex: 30 + (zRank === -1 ? i : zRank), ['--i' as string]: i }}
+              >
+                <MiniAppWindow
+                  app={app}
+                  date={date}
+                  recycleFiles={recycleFiles}
+                  onDeleteRecycleFile={handleDeleteRecycleFile}
+                  onEmptyRecycle={handleEmptyRecycle}
+                  onFocus={() => focusMini(app)}
+                  onClose={() => closeMini(app)}
+                />
+              </div>
+            );
+          })}
         </div>
       )}
 
@@ -381,13 +523,15 @@ export function DesktopOS({
         {startOpen && (
           <StartMenu
             key="start"
+            recycleFull={recycleFull}
             onOpen={openMini}
+            onLaunchPinned={handleLaunchPinned}
             onPower={() => {
               setStartOpen(false);
               setPowerFlash(true);
               fx.glitch();
               haptic(30);
-              window.setTimeout(() => setPowerFlash(false), 900);
+              schedule(() => setPowerFlash(false), 900, 'power-flash');
               fun.whisper('关机也没用，骗子不下班。还是把这局打完吧。');
             }}
           />
@@ -398,6 +542,7 @@ export function DesktopOS({
         {quickOpen && (
           <motion.div
             className={styles.quickPanel}
+            data-popup-anchor="true"
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 24 }}
@@ -433,7 +578,12 @@ export function DesktopOS({
       </AnimatePresence>
 
       {ctxMenu && (
-        <div className={styles.ctxMenu} style={{ left: ctxMenu.x, top: ctxMenu.y }} onPointerDown={(e) => e.stopPropagation()}>
+        <div
+          className={styles.ctxMenu}
+          data-popup-anchor="true"
+          style={{ left: ctxMenu.x, top: ctxMenu.y }}
+          onPointerDown={(e) => e.stopPropagation()}
+        >
           <button
             type="button"
             onClick={() => {
@@ -553,6 +703,7 @@ export function DesktopOS({
               unlockAudio();
               fx.tick();
               setCtxMenu(null);
+              setQuickOpen(false);
               setStartOpen((v) => {
                 if (!v) fun.unlock('start-menu');
                 return !v;
@@ -577,8 +728,13 @@ export function DesktopOS({
           <TaskIcon label="任务视图" onClick={() => fun.whisper('任务视图里只有你和骗子两个窗口。')}>
             <TaskViewIcon size={22} />
           </TaskIcon>
-          <TaskIcon label="文件资源管理器" onClick={() => openMini('recycle')}>
-            <ExplorerIcon size={24} />
+          <TaskIcon
+            label="回收站"
+            open={miniApps.includes('recycle')}
+            active={topMini === 'recycle'}
+            onClick={() => toggleMiniFromTaskbar('recycle')}
+          >
+            <RecycleIcon size={24} full={recycleFull} />
           </TaskIcon>
           {windows.map((w) => (
             <TaskIcon
@@ -598,6 +754,17 @@ export function DesktopOS({
               {w.icon}
             </TaskIcon>
           ))}
+          {openTaskMiniApps.map((app) => (
+            <TaskIcon
+              key={`mini-${app}`}
+              label={MINI_APP_TITLES[app]}
+              open
+              active={topMini === app}
+              onClick={() => toggleMiniFromTaskbar(app)}
+            >
+              <MiniAppIcon app={app} size={22} recycleFull={recycleFull} />
+            </TaskIcon>
+          ))}
         </div>
 
         <div className={styles.taskbarTray}>
@@ -615,13 +782,13 @@ export function DesktopOS({
             onClick={() => {
               unlockAudio();
               fx.tick();
+              setStartOpen(false);
               setQuickOpen((v) => !v);
             }}
             onContextMenu={(e) => {
               e.preventDefault();
               unlockAudio();
               toggleMuted();
-              syncAudioMuteState(!muted);
             }}
           >
             <GlyphWifi />

@@ -1,118 +1,26 @@
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { QrCode, ShieldCheck, ShieldAlert, TrendingUp, Video, FileCode2, ScanFace } from 'lucide-react';
 import { fun } from '../../core/fun/store';
+import { useTimers } from '../../core/hooks/useTimers';
 import styles from './OpticalLoupeStage.module.css';
 
 const BASE_RADIUS = 108;
 const EXPAND_RADIUS = 182;
 
-export function OpticalLoupeStage() {
-  const stageRef = useRef<HTMLDivElement | null>(null);
-  const readRef = useRef<HTMLSpanElement | null>(null);
-  const targetRef = useRef({ x: 52, y: 46, r: BASE_RADIUS });
-  const currentRef = useRef({ x: 52, y: 46, r: BASE_RADIUS });
-  const userRadiusRef = useRef(BASE_RADIUS);
-  const pointerActiveRef = useRef(false);
-  const pressingRef = useRef(false);
-
+/** 隔离每秒跳动的收益数字，避免每秒触发整个光学透视台双层 8 张卡片的 React 重渲染 */
+function LiveIncomeTicker() {
   const [ticker, setTicker] = useState(42.18);
-  const [expanded, setExpanded] = useState(false);
-
   useEffect(() => {
     const id = window.setInterval(() => {
-      setTicker((v) => +(v + 0.03).toFixed(2));
+      if (!document.hidden) setTicker((v) => +(v + 0.03).toFixed(2));
     }, 1000);
     return () => window.clearInterval(id);
   }, []);
+  return <span>¥ {ticker.toFixed(2)}</span>;
+}
 
-  useEffect(() => {
-    const el = stageRef.current;
-    if (!el) return;
-    el.style.setProperty('--lx', '52%');
-    el.style.setProperty('--ly', '46%');
-    el.style.setProperty('--lr', `${BASE_RADIUS}px`);
-
-    let raf = 0;
-    const start = performance.now();
-
-    const loop = (now: number) => {
-      if (!pointerActiveRef.current) {
-        const t = (now - start) / 1000;
-        targetRef.current.x = 50 + Math.sin(t * 0.48) * 26;
-        targetRef.current.y = 50 + Math.sin(t * 0.84) * 20;
-      }
-      targetRef.current.r = pressingRef.current ? EXPAND_RADIUS : userRadiusRef.current;
-
-      currentRef.current.x += (targetRef.current.x - currentRef.current.x) * 0.15;
-      currentRef.current.y += (targetRef.current.y - currentRef.current.y) * 0.15;
-      currentRef.current.r += (targetRef.current.r - currentRef.current.r) * 0.16;
-
-      el.style.setProperty('--lx', `${currentRef.current.x.toFixed(2)}%`);
-      el.style.setProperty('--ly', `${currentRef.current.y.toFixed(2)}%`);
-      el.style.setProperty('--lr', `${currentRef.current.r.toFixed(1)}px`);
-
-      if (readRef.current) {
-        const rx = currentRef.current.x.toFixed(1).padStart(4, '0');
-        const ry = currentRef.current.y.toFixed(1).padStart(4, '0');
-        const dia = Math.round(currentRef.current.r * 2);
-        readRef.current.textContent = `X ${rx}  Y ${ry}  Ø ${dia}`;
-      }
-
-      raf = window.requestAnimationFrame(loop);
-    };
-
-    raf = window.requestAnimationFrame(loop);
-    return () => window.cancelAnimationFrame(raf);
-  }, []);
-
-  const updatePoint = (clientX: number, clientY: number) => {
-    const rect = stageRef.current?.getBoundingClientRect();
-    if (!rect || rect.width === 0 || rect.height === 0) return;
-    pointerActiveRef.current = true;
-    const x = ((clientX - rect.left) / rect.width) * 100;
-    const y = ((clientY - rect.top) / rect.height) * 100;
-    targetRef.current.x = Math.max(7, Math.min(93, x));
-    targetRef.current.y = Math.max(9, Math.min(91, y));
-  };
-
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    updatePoint(e.clientX, e.clientY);
-  };
-
-  const holdTimerRef = useRef(0);
-
-  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    updatePoint(e.clientX, e.clientY);
-    pressingRef.current = true;
-    setExpanded(true);
-    window.clearTimeout(holdTimerRef.current);
-    holdTimerRef.current = window.setTimeout(() => {
-      if (pressingRef.current) fun.unlock('loupe');
-    }, 650);
-  };
-
-  const handlePointerUp = () => {
-    pressingRef.current = false;
-    setExpanded(false);
-  };
-
-  const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
-    const t = e.touches[0];
-    if (t) updatePoint(t.clientX, t.clientY);
-  };
-
-  const handlePointerLeave = () => {
-    pointerActiveRef.current = false;
-    pressingRef.current = false;
-    setExpanded(false);
-  };
-
-  const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
-    if (!pointerActiveRef.current) return;
-    userRadiusRef.current = Math.max(78, Math.min(182, userRadiusRef.current - e.deltaY * 0.14));
-  };
-
-  const renderArtifacts = (xray: boolean) => (
+const ArtifactGrid = memo(function ArtifactGrid({ xray }: { xray: boolean }) {
+  return (
     <div className={styles.grid} data-xray={xray ? 'true' : 'false'}>
       <div className={`${styles.card} ${styles.cardNotice}`}>
         {!xray ? (
@@ -179,7 +87,7 @@ export function OpticalLoupeStage() {
               <span className={styles.liveBadge}>LIVE</span>
             </div>
             <div className={styles.hostNum}>
-              <span>¥ {ticker.toFixed(2)}</span>
+              <LiveIncomeTicker />
               <TrendingUp size={16} />
             </div>
             <div className={styles.hostSub}>¥2,780 插电回本</div>
@@ -201,6 +109,9 @@ export function OpticalLoupeStage() {
           <img
             src="./media/l7-deepfake-call/dad-portrait.webp"
             alt=""
+            width={96}
+            height={128}
+            decoding="async"
             className={styles.callThumb}
           />
           {xray && (
@@ -239,6 +150,145 @@ export function OpticalLoupeStage() {
       </div>
     </div>
   );
+});
+
+export function OpticalLoupeStage() {
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const readRef = useRef<HTMLSpanElement | null>(null);
+  const rectRef = useRef<DOMRect | null>(null);
+  const targetRef = useRef({ x: 52, y: 46, r: BASE_RADIUS });
+  const currentRef = useRef({ x: 52, y: 46, r: BASE_RADIUS });
+  const pointerActiveRef = useRef(false);
+  const pressingRef = useRef(false);
+  const { schedule, cancel } = useTimers();
+
+  const [expanded, setExpanded] = useState(false);
+
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    el.style.setProperty('--lx', '52%');
+    el.style.setProperty('--ly', '46%');
+    el.style.setProperty('--lr', `${BASE_RADIUS}px`);
+
+    let raf = 0;
+    let inViewport = true;
+    const start = performance.now();
+
+    const loop = (now: number) => {
+      if (!inViewport || document.hidden) {
+        raf = 0;
+        return;
+      }
+      if (!pointerActiveRef.current) {
+        const t = (now - start) / 1000;
+        targetRef.current.x = 50 + Math.sin(t * 0.48) * 26;
+        targetRef.current.y = 50 + Math.sin(t * 0.84) * 20;
+      }
+      targetRef.current.r = pressingRef.current ? EXPAND_RADIUS : BASE_RADIUS;
+
+      currentRef.current.x += (targetRef.current.x - currentRef.current.x) * 0.15;
+      currentRef.current.y += (targetRef.current.y - currentRef.current.y) * 0.15;
+      currentRef.current.r += (targetRef.current.r - currentRef.current.r) * 0.16;
+
+      el.style.setProperty('--lx', `${currentRef.current.x.toFixed(2)}%`);
+      el.style.setProperty('--ly', `${currentRef.current.y.toFixed(2)}%`);
+      el.style.setProperty('--lr', `${currentRef.current.r.toFixed(1)}px`);
+
+      if (readRef.current) {
+        const rx = currentRef.current.x.toFixed(1).padStart(4, '0');
+        const ry = currentRef.current.y.toFixed(1).padStart(4, '0');
+        const dia = Math.round(currentRef.current.r * 2);
+        readRef.current.textContent = `X ${rx}  Y ${ry}  Ø ${dia}`;
+      }
+
+      raf = window.requestAnimationFrame(loop);
+    };
+
+    const ensureLoop = () => {
+      if (!raf && inViewport && !document.hidden) {
+        raf = window.requestAnimationFrame(loop);
+      }
+    };
+
+    const invalidateRect = () => {
+      rectRef.current = null;
+    };
+
+    const io =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            (entries) => {
+              inViewport = entries.some((e) => e.isIntersecting);
+              if (inViewport) ensureLoop();
+            },
+            { threshold: 0.01 }
+          )
+        : null;
+    io?.observe(el);
+
+    const onVis = () => {
+      if (!document.hidden) ensureLoop();
+    };
+
+    ensureLoop();
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('resize', invalidateRect, { passive: true });
+    window.addEventListener('scroll', invalidateRect, { passive: true });
+    return () => {
+      window.cancelAnimationFrame(raf);
+      io?.disconnect();
+      document.removeEventListener('visibilitychange', onVis);
+      window.removeEventListener('resize', invalidateRect);
+      window.removeEventListener('scroll', invalidateRect);
+    };
+  }, []);
+
+  const updatePoint = (clientX: number, clientY: number) => {
+    const rect = rectRef.current ?? stageRef.current?.getBoundingClientRect();
+    if (!rect || rect.width === 0 || rect.height === 0) return;
+    rectRef.current = rect;
+    pointerActiveRef.current = true;
+    const x = ((clientX - rect.left) / rect.width) * 100;
+    const y = ((clientY - rect.top) / rect.height) * 100;
+    targetRef.current.x = Math.max(7, Math.min(93, x));
+    targetRef.current.y = Math.max(9, Math.min(91, y));
+  };
+
+  const handlePointerEnter = () => {
+    rectRef.current = stageRef.current?.getBoundingClientRect() ?? null;
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    updatePoint(e.clientX, e.clientY);
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    rectRef.current = stageRef.current?.getBoundingClientRect() ?? null;
+    updatePoint(e.clientX, e.clientY);
+    pressingRef.current = true;
+    setExpanded(true);
+    schedule(
+      () => {
+        if (pressingRef.current) fun.unlock('loupe');
+      },
+      650,
+      'loupe-hold'
+    );
+  };
+
+  const handlePointerUp = () => {
+    cancel('loupe-hold');
+    pressingRef.current = false;
+    setExpanded(false);
+  };
+
+  const handlePointerLeave = () => {
+    cancel('loupe-hold');
+    pointerActiveRef.current = false;
+    pressingRef.current = false;
+    setExpanded(false);
+  };
 
   return (
     <div
@@ -246,24 +296,30 @@ export function OpticalLoupeStage() {
       className={styles.stage}
       data-cursor="hide"
       data-expanded={expanded ? 'true' : 'false'}
+      onPointerEnter={handlePointerEnter}
       onPointerMove={handlePointerMove}
       onPointerDown={handlePointerDown}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
-      onTouchMove={handleTouchMove}
       onPointerLeave={handlePointerLeave}
-      onWheel={handleWheel}
       aria-label="表象与真相光学透视展台"
     >
       <div className={styles.gridLines} aria-hidden="true" />
       <div className={styles.telemetry} aria-hidden="true">
-        <span className={styles.teleDot} />
-        <span ref={readRef}>X 52.0  Y 46.0  Ø 216</span>
-        <span className={styles.teleHint}>按住扩镜</span>
+        <span className={styles.teleCoords}>
+          <span className={styles.teleDot} />
+          <span ref={readRef}>X 52.0  Y 46.0  Ø 216</span>
+        </span>
+        <span className={styles.teleHint}>
+          <i className={styles.hintRule} />
+          <span className={styles.hintText}>按住扩镜</span>
+        </span>
       </div>
-      <div className={styles.layerBase}>{renderArtifacts(false)}</div>
+      <div className={styles.layerBase}>
+        <ArtifactGrid xray={false} />
+      </div>
       <div className={styles.layerXray} aria-hidden="true">
-        {renderArtifacts(true)}
+        <ArtifactGrid xray />
       </div>
       <div className={styles.loupeRing} aria-hidden="true">
         <span className={styles.loupeDial} />

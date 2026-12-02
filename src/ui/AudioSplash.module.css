@@ -220,31 +220,6 @@
   transform: none;
 }
 
-.letterTop,
-.letterBottom {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 11vh;
-  background: #000;
-  pointer-events: none;
-  animation: letterIn 900ms var(--ease-in-out) both;
-}
-
-.letterTop {
-  top: 0;
-  transform-origin: top;
-}
-
-.letterBottom {
-  bottom: 0;
-  transform-origin: bottom;
-}
-
-@keyframes letterIn {
-  from { transform: scaleY(0); }
-}
-
 .titleBlock {
   display: flex;
   flex-direction: column;

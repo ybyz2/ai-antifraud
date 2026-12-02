@@ -62,6 +62,7 @@ export function useScriptedConversation({
     return () => {
       window.clearTimeout(outerTimer);
       if (innerTimer !== null) window.clearTimeout(innerTimer);
+      setTypingLabel(null);
     };
   }, [currentStep, signalReady]);
 

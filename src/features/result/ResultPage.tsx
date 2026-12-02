@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ArrowRight, BookOpen, Check, Download, RotateCcw, Sparkles, Trophy } from 'lucide-react';
 import { getAllLevels } from '../../core/levels/registry';
 import { areAllLevelsCompleted, useProgressStore } from '../../core/progress/store';
@@ -6,6 +6,7 @@ import { evaluateProgress, FIXED_CLOSING_MESSAGE, type EvaluationReport } from '
 import { fx, sfx, unlockAudio } from '../../core/audio/sfx';
 import { fun, useFunStore } from '../../core/fun/store';
 import { ACHIEVEMENTS, SEALS } from '../../core/fun/achievements';
+import { useTimers } from '../../core/hooks/useTimers';
 import { Confetti, type ConfettiHandle } from '../../ui/Confetti';
 import { useTapEgg } from '../../ui/useTapEgg';
 import { Button } from '../../ui/Button';
@@ -19,6 +20,7 @@ function OpticRadar({
 }: {
   stages: Array<{ stage: 1 | 2 | 3; name: string; score: number }>;
 }) {
+  const fillId = useId();
   const cx = 140;
   const cy = 128;
   const maxR = 80;
@@ -46,7 +48,7 @@ function OpticRadar({
   return (
     <svg viewBox="0 0 280 236" className={styles.radarSvg} role="img" aria-label="三维度能力雷达图">
       <defs>
-        <linearGradient id="radarFill" x1="0" y1="0" x2="1" y2="1">
+        <linearGradient id={fillId} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stopColor="#d8b986" stopOpacity="0.32" />
           <stop offset="100%" stopColor="#ff5233" stopOpacity="0.2" />
         </linearGradient>
@@ -79,7 +81,7 @@ function OpticRadar({
         );
       })}
 
-      <polygon points={poly} fill="url(#radarFill)" className={styles.radarPoly} />
+      <polygon points={poly} fill={`url(#${fillId})`} className={styles.radarPoly} />
 
       {stages.map((s, i) => {
         const p = pt(i, Math.max(0.12, s.score / 100));
@@ -233,6 +235,7 @@ export function ResultPage() {
   const foilRef = useRef<HTMLDivElement | null>(null);
   const [saved, setSaved] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
+  const { schedule, cancel } = useTimers();
   const confettiRef = useRef<ConfettiHandle | null>(null);
   const seals = useFunStore((st) => st.seals);
   const unlockedAch = useFunStore((st) => st.unlocked);
@@ -290,7 +293,7 @@ export function ResultPage() {
     sfx.pop();
     downloadCertificate(report);
     setSaved(true);
-    window.setTimeout(() => setSaved(false), 2200);
+    schedule(() => setSaved(false), 2200, 'export-saved');
   };
 
   return (
@@ -317,9 +320,10 @@ export function ResultPage() {
               if (!confirmReset) {
                 fx.tick();
                 setConfirmReset(true);
-                window.setTimeout(() => setConfirmReset(false), 2600);
+                schedule(() => setConfirmReset(false), 2600, 'result-reset');
                 return;
               }
+              cancel('result-reset');
               resetAll();
               if (levels[0]) go(`/play/${levels[0].id}`, e);
             }}

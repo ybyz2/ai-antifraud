@@ -1,29 +1,23 @@
-import { BookOpen, RotateCcw, Trophy } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
 import { getAllLevels, getLevelById } from './registry';
 import { isLevelUnlocked, useProgressStore } from '../progress/store';
 import { unlockAudio } from '../audio/sfx';
 import { SoundToggle } from '../../ui/SoundToggle';
 import { useIrisNavigate } from '../../ui/transition';
-import { useFunStore } from '../fun/store';
-import { SEALS } from '../fun/achievements';
 import styles from './Hud.module.css';
 
 interface HudProps {
   currentLevelId: string;
   playing?: boolean;
   onReplay?: () => void;
-  clues?: { found: number; total: number; onOpen: () => void };
 }
 
-export function Hud({ currentLevelId, playing = false, onReplay, clues }: HudProps) {
+export function Hud({ currentLevelId, playing = false, onReplay }: HudProps) {
   const go = useIrisNavigate();
   const levels = getAllLevels();
   const current = getLevelById(currentLevelId);
   const results = useProgressStore((s) => s.results);
   const override = useProgressStore((s) => s.casesUnlockedOverride);
-  const seals = useFunStore((s) => s.seals);
-  const setVaultOpen = useFunStore((s) => s.setVaultOpen);
-  const sealCount = SEALS.filter((x) => seals[x.id]).length;
 
   return (
     <header className={styles.hud}>
@@ -80,36 +74,6 @@ export function Hud({ currentLevelId, playing = false, onReplay, clues }: HudPro
       </nav>
 
       <div className={styles.right}>
-        {clues && (
-          <button
-            type="button"
-            className={styles.clueBtn}
-            onClick={clues.onOpen}
-            aria-label={`线索笔记，已发现 ${clues.found}/${clues.total}`}
-            title="线索笔记 (N)"
-            data-full={clues.found === clues.total ? 'true' : 'false'}
-          >
-            <BookOpen size={13} aria-hidden="true" />
-            <span key={clues.found} className={styles.clueCount}>
-              {clues.found}/{clues.total}
-            </span>
-          </button>
-        )}
-        <button
-          type="button"
-          className={styles.vaultBtn}
-          onClick={() => {
-            unlockAudio();
-            setVaultOpen(true);
-          }}
-          aria-label={`收藏柜，暗印 ${sealCount}/${SEALS.length}`}
-          title="收藏柜 (V)"
-        >
-          <Trophy size={13} aria-hidden="true" />
-          <span>
-            {sealCount}/{SEALS.length}
-          </span>
-        </button>
         {playing && onReplay && (
           <button
             type="button"

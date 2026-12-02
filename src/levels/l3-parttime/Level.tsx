@@ -24,6 +24,7 @@ import {
 import { fun } from '../../core/fun/store';
 import { fx } from '../../core/audio/sfx';
 import { haptic } from '../../core/fun/feedback';
+import { useTimers } from '../../core/hooks/useTimers';
 import styles from './Level.module.css';
 
 const M = './media/l3-parttime';
@@ -171,6 +172,7 @@ export default function Level3Parttime({ api }: LevelProps) {
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [leaveConfirm, setLeaveConfirm] = useState(false);
   const [clipError, setClipError] = useState<string | null>(null);
+  const { schedule, cancel } = useTimers();
 
   const { messages, typingLabel, appendMessage } = useScriptedConversation({
     initialMessages: INITIAL_MSGS,
@@ -183,7 +185,6 @@ export default function Level3Parttime({ api }: LevelProps) {
       }
       if (msg.id === 'm-reward') {
         api.noteSignal('bait-15');
-        api.coach('15 块来得这么痛快，是为了让你相信下一步。先别急着高兴，看看她接下来要什么。', { key: 'bait-reward' });
       }
       if (msg.id === 'm-offers') {
         setPhase2Done(true);
@@ -215,16 +216,20 @@ export default function Level3Parttime({ api }: LevelProps) {
       setPlaced(next);
       if (next.length === CLIPS.length) {
         api.sfx.success();
-        window.setTimeout(() => {
-          setTrialDone(true);
-          setScreen('chat');
-        }, 550);
+        schedule(
+          () => {
+            setTrialDone(true);
+            setScreen('chat');
+          },
+          550,
+          'trial-finish'
+        );
       }
     } else {
       api.sfx.fail();
       haptic([20, 30, 20]);
       setClipError(id);
-      window.setTimeout(() => setClipError((cur) => (cur === id ? null : cur)), 500);
+      schedule(() => setClipError((cur) => (cur === id ? null : cur)), 500, 'clip-error');
     }
   };
 
@@ -247,7 +252,7 @@ export default function Level3Parttime({ api }: LevelProps) {
       kind: 'text',
       text: userText,
     });
-    window.setTimeout(() => {
+    schedule(() => {
       api.sfx.notify();
       setReplyPending(false);
       appendMessage({
@@ -518,7 +523,6 @@ export default function Level3Parttime({ api }: LevelProps) {
                       onClick={() => {
                         api.noteSignal('loan-clause');
                         setScreen('contract');
-                        api.coach('先学后付、月付 332，这是贷款合同的说法。签之前把条款拉到底看清出借方是谁。', { tone: 'warn', key: 'loan-open' });
                       }}
                     >
                       <FileSignature size={16} />
@@ -533,7 +537,6 @@ export default function Level3Parttime({ api }: LevelProps) {
                       onClick={() => {
                         api.noteSignal('deposit-trap');
                         setDepositOpen(true);
-                        api.coach('正规兼职不收任何保证金。收款人是不是公司？看一眼就知道。', { tone: 'warn', key: 'deposit-open' });
                       }}
                     >
                       <Wallet size={16} />
@@ -710,7 +713,15 @@ export default function Level3Parttime({ api }: LevelProps) {
       {screen === 'contract' && (
         <div className={styles.subPage}>
           <header className={styles.chatBar}>
-            <button type="button" className={styles.barBtn} onClick={() => setScreen('chat')}>
+            <button
+              type="button"
+              className={styles.barBtn}
+              onClick={() => {
+                cancel('sign-loan');
+                setFaceScanning(false);
+                setScreen('chat');
+              }}
+            >
               <ChevronLeft size={20} />
             </button>
             <div className={styles.barTitle}>电子签约</div>
@@ -739,7 +750,11 @@ export default function Level3Parttime({ api }: LevelProps) {
             <button
               type="button"
               className={styles.sheetCancelBtn}
-              onClick={() => setScreen('chat')}
+              onClick={() => {
+                cancel('sign-loan');
+                setFaceScanning(false);
+                setScreen('chat');
+              }}
             >
               取消
             </button>
@@ -749,7 +764,7 @@ export default function Level3Parttime({ api }: LevelProps) {
               disabled={!agreed || faceScanning}
               onClick={() => {
                 setFaceScanning(true);
-                window.setTimeout(() => api.finish('loan'), 1000);
+                schedule(() => api.finish('loan'), 1000, 'sign-loan');
               }}
             >
               {faceScanning ? '正在刷脸认证…' : '刷脸签约'}

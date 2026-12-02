@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowLeft, ArrowRight, BookOpen, Globe, Heart, Lock, MoreHorizontal, PanelLeft, Plus, RotateCw, Star, X } from 'lucide-react';
 import { fx } from '../../core/audio/sfx';
@@ -40,6 +40,7 @@ export function Browser({ tabs, activeTabId, onSelectTab, onCloseTab, canBack, o
   const [reloadKey, setReloadKey] = useState(0);
   const [loadedKey, setLoadedKey] = useState('');
   const [nudge, setNudge] = useState(0);
+  const urlWrapRef = useRef<HTMLDivElement | null>(null);
   const activeTab = tabs.find((t) => t.id === activeTabId) ?? tabs[0];
   const isStarred = Boolean(activeTab && starred[activeTab.id]);
 
@@ -49,6 +50,23 @@ export function Browser({ tabs, activeTabId, onSelectTab, onCloseTab, canBack, o
     const id = window.setTimeout(() => setLoadedKey(pageKey), 520);
     return () => window.clearTimeout(id);
   }, [pageKey]);
+
+  useEffect(() => {
+    if (!certOpen) return;
+    const onDown = (e: PointerEvent) => {
+      if (urlWrapRef.current?.contains(e.target as Node)) return;
+      setCertOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setCertOpen(false);
+    };
+    window.addEventListener('pointerdown', onDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [certOpen]);
 
   const url = activeTab?.url ?? '';
   const m = url.match(/^(https?:\/\/)([^/]+)(.*)$/);
@@ -91,7 +109,15 @@ export function Browser({ tabs, activeTabId, onSelectTab, onCloseTab, canBack, o
                     <span className={styles.tabTitle}>{tab.title}</span>
                   </button>
                   {onCloseTab && tabs.length > 1 && (
-                    <button type="button" className={styles.tabClose} onClick={() => onCloseTab(tab.id)} aria-label={`关闭 ${tab.title}`}>
+                    <button
+                      type="button"
+                      className={styles.tabClose}
+                      onClick={() => {
+                        setCertOpen(false);
+                        onCloseTab(tab.id);
+                      }}
+                      aria-label={`关闭 ${tab.title}`}
+                    >
                       <X size={12} />
                     </button>
                   )}
@@ -107,7 +133,16 @@ export function Browser({ tabs, activeTabId, onSelectTab, onCloseTab, canBack, o
       </div>
 
       <div className={styles.toolbar}>
-        <button type="button" className={styles.navBtn} disabled={!canBack} onClick={onBack} aria-label="返回">
+        <button
+          type="button"
+          className={styles.navBtn}
+          disabled={!canBack}
+          onClick={() => {
+            setCertOpen(false);
+            onBack?.();
+          }}
+          aria-label="返回"
+        >
           <ArrowLeft size={16} />
         </button>
         <button
@@ -136,7 +171,7 @@ export function Browser({ tabs, activeTabId, onSelectTab, onCloseTab, canBack, o
           <RotateCw size={15} />
         </button>
 
-        <div className={styles.urlWrap} data-focus={certOpen ? 'true' : 'false'}>
+        <div ref={urlWrapRef} className={styles.urlWrap} data-focus={certOpen ? 'true' : 'false'}>
           <button
             type="button"
             className={styles.certBtn}

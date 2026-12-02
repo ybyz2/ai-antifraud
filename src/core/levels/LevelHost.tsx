@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
 import { Navigate, useParams } from 'react-router';
 import { getAllLevels, getLevelById, getNextLevel } from './registry';
-import type { CoachOptions, CoachTone, LevelApi, LevelProps } from './types';
+import type { LevelApi, LevelProps } from './types';
 import { isLevelUnlocked, useProgressStore } from '../progress/store';
 import { audioManager, preloadMediaUrls, subscribeAudioState } from '../audio/audioManager';
 import { sfx } from '../audio/sfx';
+import { useTimers } from '../hooks/useTimers';
+import { resolveAssetUrl } from '../utils/assets';
 import { runViewTransition, useIrisNavigate } from '../../ui/transition';
 import { Hud } from './Hud';
 import { LevelIntro, OutcomeDebrief, TransitionCurtain } from './LevelStages';
-import { ClueLayer, ClueNotebook, type ClueCard } from './ClueLayer';
-import { fx } from '../audio/sfx';
 import { achievementsForResult } from '../fun/rules';
 import { fun, useFunStore } from '../fun/store';
 import styles from './LevelHost.module.css';
@@ -37,33 +37,9 @@ function LevelHostInner({ levelId }: { levelId: string | undefined }) {
   const [runKey, setRunKey] = useState(0);
   const [LevelComp, setLevelComp] = useState<ComponentType<LevelProps> | null>(null);
 
-  const [clueCards, setClueCards] = useState<ClueCard[]>([]);
-  const [coachLog, setCoachLog] = useState<Array<{ key: string; text: string; tone: CoachTone }>>([]);
-  const [notebookOpen, setNotebookOpen] = useState(false);
-
   const notedRef = useRef<string[]>([]);
-  const coachKeysRef = useRef<Set<string>>(new Set());
   const startTimeRef = useRef<number>(0);
-  const phaseRef = useRef<Phase>('intro');
-  useEffect(() => {
-    phaseRef.current = phase;
-  }, [phase]);
-
-  useEffect(() => {
-    if (phase !== 'playing') return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
-      const t = e.target as HTMLElement | null;
-      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
-      if (e.key === 'n' || e.key === 'N') setNotebookOpen((v) => !v);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [phase]);
-
-  const dismissCard = useCallback((key: string) => {
-    setClueCards((prev) => prev.filter((c) => c.key !== key));
-  }, [setClueCards]);
+  const { schedule, cancel } = useTimers();
 
   useEffect(() => {
     if (!level) return;
@@ -108,37 +84,9 @@ function LevelHostInner({ levelId }: { levelId: string | undefined }) {
       const next = [...notedRef.current, id];
       notedRef.current = next;
       setNotedSignals(next);
-      const sig = level.signals.find((s) => s.id === id);
-      if (sig && phaseRef.current === 'playing') {
-        fx.seal();
-        setClueCards((prev) => [
-          ...prev.slice(-2),
-          {
-            key: `clue-${id}`,
-            kind: 'clue',
-            tone: 'good',
-            title: sig.label,
-            text: sig.tip,
-            index: next.length,
-            total: level.signals.length,
-          },
-        ]);
-      }
     },
-    [level, setNotedSignals, setClueCards]
+    [level, setNotedSignals]
   );
-
-  const coach = useCallback((text: string, opts: CoachOptions = {}) => {
-    if (phaseRef.current !== 'playing') return;
-    const key = opts.key ?? text;
-    if (coachKeysRef.current.has(key)) return;
-    coachKeysRef.current.add(key);
-    const tone = opts.tone ?? 'tip';
-    const title = opts.title ?? (tone === 'warn' ? '先别急' : tone === 'good' ? '做得好' : '小提示');
-    fx.whisper();
-    setClueCards((prev) => [...prev.slice(-2), { key: `coach-${key}`, kind: 'coach', tone, title, text }]);
-    setCoachLog((prev) => [...prev, { key, text, tone }]);
-  }, [setClueCards, setCoachLog]);
 
   const finish = useCallback(
     (selectedOutcomeId: string) => {
@@ -166,7 +114,7 @@ function LevelHostInner({ levelId }: { levelId: string | undefined }) {
       const before = useProgressStore.getState().results;
       saveLevelResult(result);
       const earned = achievementsForResult(level, result, getAllLevels(), before);
-      window.setTimeout(() => useFunStore.getState().unlockMany(earned), 900);
+      schedule(() => useFunStore.getState().unlockMany(earned), 900, 'unlock-achievements');
 
       runViewTransition(() => {
         setDurationMs(elapsed);
@@ -174,7 +122,7 @@ function LevelHostInner({ levelId }: { levelId: string | undefined }) {
         setPhase('debrief');
       }, 'fade');
     },
-    [level, saveLevelResult, setDurationMs, setOutcomeId, setPhase]
+    [level, saveLevelResult, schedule, setDurationMs, setOutcomeId, setPhase]
   );
 
   const handleTransitionDone = useCallback(() => {
@@ -188,12 +136,11 @@ function LevelHostInner({ levelId }: { levelId: string | undefined }) {
   const api: LevelApi = useMemo(
     () => ({
       noteSignal,
-      coach,
       finish,
       sfx,
       audio: audioManager,
     }),
-    [noteSignal, coach, finish]
+    [noteSignal, finish]
   );
 
   if (!level) {
@@ -207,7 +154,7 @@ function LevelHostInner({ levelId }: { levelId: string | undefined }) {
   }
 
   const outcome = outcomeId ? level.outcomes[outcomeId] : undefined;
-  const backdropSrc = `./${level.backdrop.replace(/^\/+/, '')}`;
+  const backdropSrc = resolveAssetUrl(level.backdrop);
 
   const handleStart = () => {
     runViewTransition(() => {
@@ -217,15 +164,13 @@ function LevelHostInner({ levelId }: { levelId: string | undefined }) {
   };
 
   const handleReplay = () => {
+    cancel('unlock-achievements');
     fun.unlock('replay');
     audioManager.stopVoice();
     sfx.ringtoneStop();
     notedRef.current = [];
-    coachKeysRef.current = new Set();
     runViewTransition(() => {
       setNotedSignals([]);
-      setCoachLog([]);
-      setClueCards([]);
       setOutcomeId(null);
       setDurationMs(0);
       setRunKey((k) => k + 1);
@@ -256,16 +201,6 @@ function LevelHostInner({ levelId }: { levelId: string | undefined }) {
         currentLevelId={level.id}
         playing={phase === 'playing'}
         onReplay={phase === 'playing' ? handleReplay : undefined}
-        clues={phase === 'playing' ? { found: notedSignals.length, total: level.signals.length, onOpen: () => setNotebookOpen(true) } : undefined}
-      />
-
-      {phase === 'playing' && <ClueLayer cards={clueCards} onDismiss={dismissCard} placement={level.device === 'phone' ? 'right' : 'left'} />}
-      <ClueNotebook
-        open={notebookOpen && phase === 'playing'}
-        onClose={() => setNotebookOpen(false)}
-        signals={level.signals}
-        found={notedSignals}
-        coachLog={coachLog}
       />
 
       <main className={styles.stage} id="main-content" tabIndex={-1}>

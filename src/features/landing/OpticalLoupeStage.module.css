@@ -34,10 +34,18 @@
 .telemetry {
   position: absolute;
   left: 20px;
-  right: 20px;
-  top: 15px;
+  right: 22px;
+  top: 13px;
   z-index: 12;
   display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.teleCoords {
+  display: inline-flex;
   align-items: center;
   gap: 8px;
   font-family: var(--font-mono);
@@ -45,13 +53,12 @@
   letter-spacing: 0.14em;
   color: var(--ink-3);
   opacity: 0.55;
-  pointer-events: none;
   font-variant-numeric: tabular-nums;
   transition: opacity 240ms ease;
 }
 
-.stage:hover .telemetry {
-  opacity: 0.9;
+.stage:hover .teleCoords {
+  opacity: 0.88;
 }
 
 .teleDot {
@@ -64,19 +71,67 @@
 
 .teleHint {
   margin-left: auto;
-  color: var(--ink-3);
-  letter-spacing: 0.16em;
-  opacity: 0;
-  transition: opacity 240ms ease, color 220ms ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
 }
 
-.stage:hover .teleHint {
+.hintRule {
+  display: block;
+  width: 18px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold));
+  opacity: 0.7;
+  transition: width 360ms var(--ease-out), background 240ms ease, opacity 240ms ease;
+}
+
+.hintText {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  line-height: 1;
+  background: linear-gradient(
+    105deg,
+    rgba(239, 234, 225, 0.7) 32%,
+    #f8e5be 50%,
+    rgba(239, 234, 225, 0.7) 68%
+  );
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: hintFlow 4.6s ease-in-out infinite;
+  transition: letter-spacing 360ms var(--ease-out), filter 260ms ease;
+}
+
+@keyframes hintFlow {
+  0%, 20% { background-position: 100% 0; }
+  80%, 100% { background-position: 0% 0; }
+}
+
+.stage:hover .hintRule {
+  width: 28px;
   opacity: 1;
 }
 
-.stage[data-expanded='true'] .teleHint {
+.stage:hover .hintText {
+  letter-spacing: 0.28em;
+  filter: brightness(1.15);
+}
+
+.stage[data-expanded='true'] .hintRule {
+  width: 34px;
   opacity: 1;
+  background: linear-gradient(90deg, transparent, var(--signal));
+}
+
+.stage[data-expanded='true'] .hintText {
+  letter-spacing: 0.32em;
+  background: none;
   color: var(--signal);
+  animation: none;
+  filter: drop-shadow(0 0 12px rgba(255, 82, 51, 0.45));
 }
 
 .layerBase,

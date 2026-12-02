@@ -1,5 +1,4 @@
 import { useEffect } from 'react';
-import { BookOpen, Monitor, Smartphone } from 'lucide-react';
 import {
   ArrowRight,
   Cpu,
@@ -20,6 +19,7 @@ import { fx, unlockAudio } from '../audio/sfx';
 import { useFunStore } from '../fun/store';
 import { getSealForLevel } from '../fun/achievements';
 import { scoreLevel } from '../progress/scoring';
+import { resolveAssetUrl } from '../utils/assets';
 import styles from './LevelStages.module.css';
 
 function formatElapsed(ms: number): string {
@@ -29,28 +29,20 @@ function formatElapsed(ms: number): string {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
-function assetSrc(rel: string): string {
-  return `./${rel.replace(/^\/+/, '')}`;
-}
-
 interface LevelIntroProps {
   level: LevelDefinition;
   onStart: () => void;
 }
 
-const STAGE_NAME: Record<1 | 2 | 3, string> = { 1: '日常盲区', 2: '赚钱与求职', 3: '熟人视听' };
-
 export function LevelIntro({ level, onStart }: LevelIntroProps) {
   const magnetRef = useMagnetic<HTMLSpanElement>(0.26);
   const line = useTypewriter(level.openingLine, { speed: 38, delay: 700 });
-  const seals = useFunStore((st) => st.seals);
-  const seal = getSealForLevel(level.id);
-  const sealFound = Boolean(seal && seals[seal.id]);
   const [hh, mm] = level.sceneTime.split(':');
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing || e.keyCode === 229) return;
+      if (useFunStore.getState().vaultOpen) return;
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
         unlockAudio();
@@ -63,8 +55,6 @@ export function LevelIntro({ level, onStart }: LevelIntroProps) {
 
   return (
     <section className={styles.introWrap}>
-      <span className={styles.letterboxTop} aria-hidden="true" />
-      <span className={styles.letterboxBottom} aria-hidden="true" />
       <span className={styles.introGhostNum} aria-hidden="true">
         {String(level.order).padStart(2, '0')}
       </span>
@@ -73,15 +63,11 @@ export function LevelIntro({ level, onStart }: LevelIntroProps) {
         <div className={styles.introMeta}>
           <span className={styles.metaNum}>{String(level.order).padStart(2, '0')}</span>
           <i className={styles.metaRule} aria-hidden="true" />
-          <span>第 {level.order} 幕</span>
-          <i className={styles.metaRule} aria-hidden="true" />
-          <span>{STAGE_NAME[level.stage]}</span>
-        </div>
-
-        <div className={styles.sceneClock} aria-label={`场景时间 ${level.sceneTime}`}>
-          <span>{hh}</span>
-          <i>:</i>
-          <span>{mm}</span>
+          <div className={styles.sceneClock} aria-label={`场景时间 ${level.sceneTime}`}>
+            <span>{hh}</span>
+            <i>:</i>
+            <span>{mm}</span>
+          </div>
         </div>
 
         <h1 className={styles.introTitle} aria-label={level.title}>
@@ -95,23 +81,6 @@ export function LevelIntro({ level, onStart }: LevelIntroProps) {
           <span aria-hidden="true">{line}</span>
           <i className={styles.introCaret} aria-hidden="true" />
         </p>
-
-        <div className={styles.introChips}>
-          <span>
-            {level.device === 'phone' ? <Smartphone size={12} /> : <Monitor size={12} />}
-            {level.device === 'phone' ? '手机' : '电脑'}
-          </span>
-          <span>{level.signals.length} 处破绽待发现</span>
-          <span data-note="true" title="游戏中按 N 或点右上角笔记图标翻看线索">
-            <BookOpen size={12} aria-hidden="true" />
-            线索笔记
-            <kbd>N</kbd>
-          </span>
-          <span data-seal={sealFound ? 'true' : 'false'}>
-            <i aria-hidden="true" />
-            {sealFound ? `暗印已得：${seal?.title}` : '本幕藏着一枚暗印'}
-          </span>
-        </div>
 
         <div className={styles.introActions}>
           <span ref={magnetRef} className={styles.magnetWrap}>
@@ -146,7 +115,7 @@ function ArtifactPlate({
   if (artifact.type === 'avatar') {
     return (
       <div className={styles.artCard} data-tone={outcome.kind}>
-        <img src={assetSrc(artifact.avatar)} alt="" className={styles.artAvatar} />
+        <img src={resolveAssetUrl(artifact.avatar)} alt="" decoding="async" className={styles.artAvatar} />
         <div className={styles.artMain}>
           <div className={styles.artTitle}>
             <Users size={14} />
@@ -196,7 +165,7 @@ function ArtifactPlate({
     return (
       <div className={styles.artCard} data-tone={outcome.kind}>
         <div className={styles.scanThumbWrap}>
-          <img src={assetSrc(artifact.thumb)} alt="" className={styles.artThumb} />
+          <img src={resolveAssetUrl(artifact.thumb)} alt="" decoding="async" className={styles.artThumb} />
           <span className={styles.scanLine} aria-hidden="true" />
         </div>
         <div className={styles.artMain}>
@@ -254,7 +223,7 @@ function ArtifactPlate({
   return (
     <div className={styles.artCard} data-tone={outcome.kind}>
       <div className={styles.faceThumbWrap}>
-        <img src={assetSrc(artifact.thumb)} alt="" className={styles.artThumb} />
+        <img src={resolveAssetUrl(artifact.thumb)} alt="" decoding="async" className={styles.artThumb} />
         <span className={styles.faceBracket} aria-hidden="true">
           <ScanFace size={18} />
         </span>
@@ -308,7 +277,8 @@ export function OutcomeDebrief({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing || e.keyCode === 229) return;
+      if (useFunStore.getState().vaultOpen) return;
       if (e.key === 'Enter') {
         e.preventDefault();
         onContinue();
@@ -427,6 +397,8 @@ export function TransitionCurtain({ text, onDone }: TransitionCurtainProps) {
   useEffect(() => {
     const id = window.setTimeout(onDone, total);
     const onKey = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing || e.keyCode === 229) return;
+      if (useFunStore.getState().vaultOpen) return;
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
         onDone();
@@ -446,8 +418,6 @@ export function TransitionCurtain({ text, onDone }: TransitionCurtainProps) {
       onClick={onDone}
       aria-label={`${text}（点击继续）`}
     >
-      <span className={styles.letterboxTop} data-tight="true" aria-hidden="true" />
-      <span className={styles.letterboxBottom} data-tight="true" aria-hidden="true" />
       <div className={styles.transitionInner}>
         <span className={styles.transitionLine} aria-hidden="true">
           {shown}

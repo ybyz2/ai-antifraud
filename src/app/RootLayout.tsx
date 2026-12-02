@@ -5,7 +5,6 @@ import { Cursor } from '../ui/Cursor';
 import { TabLure } from '../ui/TabLure';
 import { FunLayer } from '../ui/FunLayer';
 import { useProgressStore } from '../core/progress/store';
-import { syncAudioMuteState } from '../core/audio/audioManager';
 import { unlockAudio } from '../core/audio/sfx';
 
 const TITLES: Array<[RegExp, string]> = [
@@ -25,13 +24,11 @@ export function RootLayout() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'm' && e.key !== 'M') return;
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
       unlockAudio();
-      const { muted, toggleMuted } = useProgressStore.getState();
-      toggleMuted();
-      syncAudioMuteState(!muted);
+      useProgressStore.getState().toggleMuted();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

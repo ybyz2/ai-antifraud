@@ -63,31 +63,44 @@ export function VideoStage({ clips, active, fallbackPoster, onEnded, label, clas
 
   return (
     <div className={`${styles.stage} ${className ?? ''}`} role="img" aria-label={label}>
-      {clips.filter(playable).map((c) => (
-        <video
-          key={c.id}
-          ref={(el) => {
-            refs.current[c.id] = el;
-          }}
-          className={styles.video}
-          data-active={c.id === current.id ? 'true' : 'false'}
-          src={videoUrl(c.file)}
-          poster={posterFor(c)}
-          muted
-          playsInline
-          loop={c.loop}
-          preload={c.id === current.id ? 'auto' : 'metadata'}
-          autoPlay={c.id === current.id}
-          onEnded={() => {
-            if (!c.loop && c.id === current.id) onEndedRef.current?.(c.id);
-          }}
-          onError={() => setBroken((b) => ({ ...b, [c.id]: true }))}
-        />
-      ))}
+      {clips.filter(playable).map((c) => {
+        const isCurrent = c.id === current.id;
+        return (
+          <video
+            key={c.id}
+            ref={(el) => {
+              refs.current[c.id] = el;
+            }}
+            className={styles.video}
+            data-active={isCurrent ? 'true' : 'false'}
+            src={videoUrl(c.file)}
+            poster={posterFor(c)}
+            width={c.width}
+            height={c.height}
+            muted
+            playsInline
+            loop={c.loop}
+            preload={isCurrent ? 'auto' : 'metadata'}
+            autoPlay={isCurrent}
+            onEnded={() => {
+              if (!c.loop && isCurrent) onEndedRef.current?.(c.id);
+            }}
+            onError={() => setBroken((b) => ({ ...b, [c.id]: true }))}
+          />
+        );
+      })}
 
       {!currentPlayable && (
         <div className={styles.placeholder} data-loop={current.loop ? 'true' : 'false'} key={current.id}>
-          <img src={posterFor(current)} alt="" className={styles.still} draggable={false} />
+          <img
+            src={posterFor(current)}
+            alt=""
+            width={current.width}
+            height={current.height}
+            decoding="async"
+            className={styles.still}
+            draggable={false}
+          />
           <span className={styles.badge} data-pos={badge}>
             <i aria-hidden="true" />
             视频素材待放入：videos/{current.file}

@@ -726,6 +726,7 @@
 }
 
 .tmSide {
+  width: 300px;
   flex-shrink: 0;
   overflow: hidden;
   background: #232429;

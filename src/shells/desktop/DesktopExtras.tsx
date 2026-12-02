@@ -1,8 +1,9 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react';
 import { motion } from 'motion/react';
-import { ChevronRight, FileText, Power, Trash2, Wifi } from 'lucide-react';
+import { ChevronRight, FileText, Power, Trash2, Wifi, X } from 'lucide-react';
 import {
   CalcIcon,
+  CalendarIcon,
   EdgeIcon,
   ExplorerIcon,
   FluentSearch,
@@ -17,10 +18,10 @@ import { fun } from '../../core/fun/store';
 import { tipForDay } from '../../core/fun/tips';
 import { fx } from '../../core/audio/sfx';
 import { haptic } from '../../core/fun/feedback';
+import { useTimers } from '../../core/hooks/useTimers';
 import { evaluateSimple } from './calc';
+import { MINI_APP_TITLES, type MiniAppId, type RecycleFileItem } from './miniApps';
 import styles from './DesktopExtras.module.css';
-
-export type MiniAppId = 'notepad' | 'calc' | 'recycle' | 'wifi' | 'calendar' | 'blank' | 'settings';
 
 const NOTEPAD_TEXT = `反诈备忘录.txt
 
@@ -36,54 +37,107 @@ const NOTEPAD_TEXT = `反诈备忘录.txt
 PS：听说首页敲 110 会有警灯。
 PPS：开发者工具的控制台里，有人留了一句 huanju.help()。`;
 
-const RECYCLE_FILES = [
-  { name: '恭喜中奖_领取页面.html', note: '中奖要先交手续费的，都不是中奖。' },
-  { name: '刷单返利攻略.docx', note: '刷单本身违法，返利只是诱饵。' },
-  { name: 'Lingxi_Desktop_旧版.msi', note: '幸好删了。来路不明的安装包别运行。' },
-  { name: '学姐的收入截图.jpg', note: '截图可以 P，流水可以造，眼见未必为实。' },
-];
+const OPS = new Set(['+', '-', '×', '÷']);
+const CALC_KEYS = ['7', '8', '9', '÷', '4', '5', '6', '×', '1', '2', '3', '-', 'C', '0', '=', '+'] as const;
 
 function CalcApp() {
   const [expr, setExpr] = useState('');
   const [display, setDisplay] = useState('0');
+  const [justEvaluated, setJustEvaluated] = useState(false);
+
   const press = (k: string) => {
     fx.dtmf(/\d/.test(k) ? k : '#');
     if (k === 'C') {
       setExpr('');
       setDisplay('0');
+      setJustEvaluated(false);
+      return;
+    }
+    if (k === 'Backspace') {
+      if (justEvaluated || expr.length <= 1) {
+        setExpr('');
+        setDisplay('0');
+        setJustEvaluated(false);
+        return;
+      }
+      const trimmed = expr.slice(0, -1);
+      setExpr(trimmed);
+      setDisplay(trimmed);
       return;
     }
     if (k === '=') {
       const v = evaluateSimple(expr);
       if (v === null) return;
+      setJustEvaluated(true);
       if (!Number.isFinite(v)) {
         setDisplay('∞');
+        setExpr('');
         fun.whisper('除以零得到无穷大。骗子承诺的收益率也是这个数。', 'warn');
-      } else {
-        const out = Number(v.toFixed(6)).toString();
-        setDisplay(out);
-        if (out === '96110') {
-          fun.unlock('hotline');
-          fun.whisper('96110：全国反诈预警劝阻专线。', 'good');
-        } else if (out === '2780' || out === '6980') {
-          fun.whisper('这个数有点眼熟，像某台算力主机的价格。', 'warn');
-        } else if (out === '520' || out === '1314') {
-          fun.whisper('网恋要钱的，不是爱情，是杀猪盘。', 'warn');
-        }
+        return;
       }
-      setExpr(Number.isFinite(v) ? String(Number(v.toFixed(6))) : '');
+      const out = Number(v.toFixed(6)).toString();
+      setDisplay(out);
+      setExpr(out);
+      if (out === '96110') {
+        fun.unlock('hotline');
+        fun.whisper('96110：全国反诈预警劝阻专线。', 'good');
+      } else if (out === '2780' || out === '6980') {
+        fun.whisper('这个数有点眼熟，像某台算力主机的价格。', 'warn');
+      } else if (out === '520' || out === '1314') {
+        fun.whisper('网恋要钱的，不是爱情，是杀猪盘。', 'warn');
+      }
       return;
     }
-    const next = (expr === '0' ? '' : expr) + k;
+
+    if (OPS.has(k)) {
+      setJustEvaluated(false);
+      if (!expr) {
+        if (k === '-') {
+          setExpr('0-');
+          setDisplay('0-');
+        }
+        return;
+      }
+      const last = expr.slice(-1);
+      const next = OPS.has(last) ? `${expr.slice(0, -1)}${k}` : `${expr}${k}`;
+      setExpr(next);
+      setDisplay(next);
+      return;
+    }
+
+    // 数字键：刚算完结果时重新开启新算式，避免把新数字拼到结果尾部
+    const base = justEvaluated || expr === '0' ? '' : expr;
+    const next = base + k;
+    setJustEvaluated(false);
     setExpr(next);
     setDisplay(next);
   };
-  const keys = ['7', '8', '9', '÷', '4', '5', '6', '×', '1', '2', '3', '-', 'C', '0', '=', '+'];
+
+  const onKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const keyMap: Record<string, string> = {
+      '*': '×',
+      '/': '÷',
+      Enter: '=',
+      Escape: 'C',
+      c: 'C',
+      C: 'C',
+      Backspace: 'Backspace',
+    };
+    const mapped = keyMap[e.key] ?? (/^[0-9+\-=]$/.test(e.key) ? e.key : null);
+    if (!mapped) return;
+    e.preventDefault();
+    e.stopPropagation();
+    press(mapped);
+  };
+
   return (
-    <div className={styles.calc}>
-      <div className={styles.calcDisplay}>{display}</div>
+    <div className={styles.calc} tabIndex={0} onKeyDown={onKeyDown} aria-label="计算器键盘区域">
+      <div className={styles.calcDisplay} aria-live="polite" title={display}>
+        {display}
+      </div>
       <div className={styles.calcKeys}>
-        {keys.map((k) => (
+        {CALC_KEYS.map((k) => (
           <button key={k} type="button" data-op={/\d/.test(k) ? 'false' : 'true'} onClick={() => press(k)}>
             {k}
           </button>
@@ -93,9 +147,16 @@ function CalcApp() {
   );
 }
 
-function RecycleApp() {
-  const [files, setFiles] = useState(RECYCLE_FILES);
+interface RecycleAppProps {
+  files: RecycleFileItem[];
+  onDeleteFile: (id: string) => void;
+  onEmpty: () => void;
+}
+
+function RecycleApp({ files, onDeleteFile, onEmpty }: RecycleAppProps) {
   const [emptying, setEmptying] = useState(false);
+  const { schedule } = useTimers();
+
   return (
     <div className={styles.recycle}>
       {files.length === 0 ? (
@@ -103,9 +164,10 @@ function RecycleApp() {
       ) : (
         <ul data-emptying={emptying ? 'true' : 'false'}>
           {files.map((f) => (
-            <li key={f.name}>
+            <li key={f.id} className={styles.recycleRow}>
               <button
                 type="button"
+                className={styles.recycleItemBtn}
                 onClick={() => {
                   fx.tick();
                   fun.whisper(f.note);
@@ -113,6 +175,20 @@ function RecycleApp() {
               >
                 <FileText size={14} />
                 <span>{f.name}</span>
+              </button>
+              <button
+                type="button"
+                className={styles.recycleItemDel}
+                disabled={emptying}
+                aria-label={`永久删除 ${f.name}`}
+                title="永久删除"
+                onClick={() => {
+                  fx.whoosh();
+                  haptic(10);
+                  onDeleteFile(f.id);
+                }}
+              >
+                <X size={13} />
               </button>
             </li>
           ))}
@@ -122,18 +198,24 @@ function RecycleApp() {
         <button
           type="button"
           className={styles.recycleBtn}
+          disabled={emptying}
           onClick={() => {
+            if (emptying) return;
             setEmptying(true);
             fx.whoosh();
             haptic(20);
-            window.setTimeout(() => {
-              setFiles([]);
-              setEmptying(false);
-            }, 520);
+            schedule(
+              () => {
+                onEmpty();
+                setEmptying(false);
+              },
+              480,
+              'empty-recycle'
+            );
           }}
         >
           <Trash2 size={13} />
-          清空回收站
+          {emptying ? '正在清空…' : '清空回收站'}
         </button>
       )}
     </div>
@@ -170,17 +252,32 @@ function WifiApp() {
   );
 }
 
-function CalendarApp() {
-  const [picked, setPicked] = useState(30);
+function parseDesktopDate(dateStr?: string): { year: number; month: number; day: number } {
+  const m = dateStr?.match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/);
+  if (!m) return { year: 2026, month: 11, day: 30 };
+  const year = Number(m[1]);
+  const month = Math.min(12, Math.max(1, Number(m[2])));
+  const maxDay = new Date(year, month, 0).getDate();
+  const day = Math.min(maxDay, Math.max(1, Number(m[3])));
+  return { year, month, day };
+}
+
+function CalendarApp({ date }: { date?: string }) {
+  const { year, month, day: today } = useMemo(() => parseDesktopDate(date), [date]);
+  const [picked, setPicked] = useState(today);
   const cells = useMemo(() => {
-    const first = new Date(2026, 10, 1).getDay();
+    const first = new Date(year, month - 1, 1).getDay();
+    const totalDays = new Date(year, month, 0).getDate();
     const out: Array<number | null> = Array.from({ length: first }, () => null);
-    for (let d = 1; d <= 30; d += 1) out.push(d);
+    for (let d = 1; d <= totalDays; d += 1) out.push(d);
     return out;
-  }, []);
+  }, [year, month]);
+
   return (
     <div className={styles.calendar}>
-      <div className={styles.calHead}>2026 年 11 月</div>
+      <div className={styles.calHead}>
+        {year} 年 {month} 月
+      </div>
       <div className={styles.calGrid}>
         {['日', '一', '二', '三', '四', '五', '六'].map((w) => (
           <span key={w} className={styles.calWeek}>
@@ -190,9 +287,9 @@ function CalendarApp() {
         {cells.map((d, i) =>
           d ? (
             <button
-              key={i}
+              key={d}
               type="button"
-              data-today={d === 30 ? 'true' : 'false'}
+              data-today={d === today ? 'true' : 'false'}
               data-picked={d === picked ? 'true' : 'false'}
               onClick={() => {
                 fx.tick();
@@ -202,47 +299,73 @@ function CalendarApp() {
               {d}
             </button>
           ) : (
-            <span key={i} />
+            <span key={`pad-${i}`} />
           )
         )}
       </div>
       <div className={styles.calTip}>
-        <strong>11 月 {picked} 日 反诈提醒</strong>
+        <strong>
+          {month} 月 {picked} 日 反诈提醒
+        </strong>
         <span>{tipForDay(picked)}</span>
       </div>
     </div>
   );
 }
 
-const TITLES: Record<MiniAppId, string> = {
-  notepad: '反诈备忘录.txt - 记事本',
-  blank: '新建文本文档.txt - 记事本',
-  calc: '计算器',
-  recycle: '回收站',
-  wifi: '网络',
-  calendar: '日历',
-  settings: '设置',
-};
+export function MiniAppIcon({ app, size = 16, recycleFull = false }: { app: MiniAppId; size?: number; recycleFull?: boolean }) {
+  switch (app) {
+    case 'notepad':
+    case 'blank':
+      return <NotepadIcon size={size} />;
+    case 'calc':
+      return <CalcIcon size={size} />;
+    case 'recycle':
+      return <RecycleIcon size={size} full={recycleFull} />;
+    case 'wifi':
+      return <Wifi size={Math.max(14, size - 2)} />;
+    case 'calendar':
+      return <CalendarIcon size={size} />;
+    case 'settings':
+      return <SettingsIcon size={size} />;
+  }
+}
 
-const MINI_ICONS: Record<MiniAppId, ReactNode> = {
-  notepad: <NotepadIcon size={16} />,
-  blank: <NotepadIcon size={16} />,
-  calc: <CalcIcon size={16} />,
-  recycle: <RecycleIcon size={16} />,
-  wifi: <Wifi size={14} />,
-  calendar: <SettingsIcon size={16} />,
-  settings: <SettingsIcon size={16} />,
-};
+interface MiniAppWindowProps {
+  app: MiniAppId;
+  date?: string;
+  recycleFiles: RecycleFileItem[];
+  onDeleteRecycleFile: (id: string) => void;
+  onEmptyRecycle: () => void;
+  onFocus: () => void;
+  onClose: () => void;
+}
 
-export function MiniAppWindow({ app, onClose }: { app: MiniAppId; onClose: () => void }) {
+export function MiniAppWindow({
+  app,
+  date,
+  recycleFiles,
+  onDeleteRecycleFile,
+  onEmptyRecycle,
+  onFocus,
+  onClose,
+}: MiniAppWindowProps) {
   return (
-    <section className={styles.mini} data-app={app} aria-label={TITLES[app]} onPointerDown={(e) => e.stopPropagation()}>
+    <section
+      className={styles.mini}
+      data-app={app}
+      aria-label={MINI_APP_TITLES[app]}
+      onPointerDown={(e) => {
+        e.stopPropagation();
+        onFocus();
+      }}
+    >
       <header className={styles.miniBar}>
         <span className={styles.miniTitle}>
-          {MINI_ICONS[app]}
-          {TITLES[app]}
+          <MiniAppIcon app={app} size={16} recycleFull={recycleFiles.length > 0} />
+          {MINI_APP_TITLES[app]}
         </span>
-        <button type="button" onClick={onClose} aria-label={`关闭 ${TITLES[app]}`}>
+        <button type="button" onClick={onClose} aria-label={`关闭 ${MINI_APP_TITLES[app]}`}>
           <GlyphClose />
         </button>
       </header>
@@ -250,9 +373,11 @@ export function MiniAppWindow({ app, onClose }: { app: MiniAppId; onClose: () =>
         {app === 'notepad' && <pre className={styles.notepad}>{NOTEPAD_TEXT}</pre>}
         {app === 'blank' && <pre className={styles.notepad}>这是一个空文档，就像骗子承诺的回报一样空。</pre>}
         {app === 'calc' && <CalcApp />}
-        {app === 'recycle' && <RecycleApp />}
+        {app === 'recycle' && (
+          <RecycleApp files={recycleFiles} onDeleteFile={onDeleteRecycleFile} onEmpty={onEmptyRecycle} />
+        )}
         {app === 'wifi' && <WifiApp />}
-        {app === 'calendar' && <CalendarApp />}
+        {app === 'calendar' && <CalendarApp date={date} />}
         {app === 'settings' && (
           <div className={styles.settings}>
             <div>
@@ -274,7 +399,17 @@ export function MiniAppWindow({ app, onClose }: { app: MiniAppId; onClose: () =>
   );
 }
 
-export function StartMenu({ onOpen, onPower }: { onOpen: (app: MiniAppId) => void; onPower: () => void }) {
+export function StartMenu({
+  recycleFull,
+  onOpen,
+  onLaunchPinned,
+  onPower,
+}: {
+  recycleFull: boolean;
+  onOpen: (app: MiniAppId) => void;
+  onLaunchPinned?: (id: 'edge' | 'explorer' | 'wechat' | 'store') => boolean;
+  onPower: () => void;
+}) {
   const pinned: Array<{ id: MiniAppId | 'edge' | 'store' | 'wechat' | 'explorer'; label: string; icon: ReactNode }> = [
     { id: 'edge', label: 'Edge', icon: <EdgeIcon /> },
     { id: 'wechat', label: '微信', icon: <WeChatIcon /> },
@@ -283,9 +418,9 @@ export function StartMenu({ onOpen, onPower }: { onOpen: (app: MiniAppId) => voi
     { id: 'settings', label: '设置', icon: <SettingsIcon /> },
     { id: 'calc', label: '计算器', icon: <CalcIcon /> },
     { id: 'notepad', label: '记事本', icon: <NotepadIcon /> },
-    { id: 'recycle', label: '回收站', icon: <RecycleIcon /> },
+    { id: 'recycle', label: '回收站', icon: <RecycleIcon full={recycleFull} /> },
   ];
-  const whispers: Record<string, string> = {
+  const whispers: Record<'edge' | 'wechat' | 'explorer' | 'store', string> = {
     edge: '浏览器已经开着了。记住：下载软件只认官网。',
     wechat: '微信里那个班级群，你已经见识过了。',
     explorer: '下载文件夹里放着什么，你比谁都清楚。',
@@ -321,11 +456,12 @@ export function StartMenu({ onOpen, onPower }: { onOpen: (app: MiniAppId) => voi
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.04 + i * 0.025 }}
               onClick={() => {
-                if (a.id in whispers) {
+                if (a.id === 'edge' || a.id === 'wechat' || a.id === 'explorer' || a.id === 'store') {
+                  if (onLaunchPinned?.(a.id)) return;
                   fx.tick();
                   fun.whisper(whispers[a.id]);
                 } else {
-                  onOpen(a.id as MiniAppId);
+                  onOpen(a.id);
                 }
               }}
             >

@@ -1,6 +1,6 @@
 .canvas {
   width: 100%;
-  height: clamp(148px, 24vh, 224px);
+  height: clamp(156px, 24vh, 236px);
   display: block;
 }
 .canvas { cursor: pointer; touch-action: pan-y; }

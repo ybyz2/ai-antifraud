@@ -87,7 +87,7 @@ export function evaluateProgress(
   } else if (scammedCount === 0 && totalScore >= 90) {
     commentary = '七个瞬间全部全身而退。从日常群聊到换脸来电，你习惯先看清表象背后的破绽再动手。';
   } else {
-    const weakest = [...stageScores].sort((a, b) => a.score - b.score)[0];
+    const weakest = stageScores.toSorted((a, b) => a.score - b.score)[0];
     commentary = STAGE_SUMMARIES[weakest?.stage ?? 1](scammedCount);
   }
 

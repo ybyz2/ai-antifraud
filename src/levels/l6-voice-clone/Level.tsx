@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ChevronLeft,
   Compass,
@@ -26,6 +26,7 @@ import {
 import { fun } from '../../core/fun/store';
 import { fx } from '../../core/audio/sfx';
 import { haptic } from '../../core/fun/feedback';
+import { useTimers } from '../../core/hooks/useTimers';
 import { WxInputBar as IosInputBar, type WxTool } from '../../shells/chat/WechatIos';
 import styles from './Level.module.css';
 
@@ -228,16 +229,10 @@ export default function Level6VoiceClone({ api }: LevelProps) {
     },
   ]);
 
-  const timersRef = useRef<number[]>([]);
-  const schedule = (fn: () => void, ms: number) => {
-    const id = window.setTimeout(fn, ms);
-    timersRef.current.push(id);
-  };
+  const { schedule, cancel } = useTimers();
 
   useEffect(() => {
-    const timers = timersRef.current;
     return () => {
-      timers.forEach((t) => window.clearTimeout(t));
       api.audio.stopVoice();
       api.sfx.ringtoneStop();
     };
@@ -266,9 +261,6 @@ export default function Level6VoiceClone({ api }: LevelProps) {
       return;
     }
     setPlayingId(msg.id);
-    if (msg.senderId !== 'self' && screen === 'fake') {
-      api.coach('听起来就是他的声音？AI 克隆声音只要几十秒素材。声音像，不代表人是真的。', { key: 'voice-like' });
-    }
     api.audio.playVoice(msg.voiceSrc, {
       onEnded: () => setPlayingId((cur) => (cur === msg.id ? null : cur)),
     });
@@ -340,33 +332,42 @@ export default function Level6VoiceClone({ api }: LevelProps) {
     setCallOpen(true);
     setCallConnected(false);
     api.sfx.ringtoneStart();
-    schedule(() => {
-      api.sfx.ringtoneStop();
-      setCallConnected(true);
-      setRealVerified(true);
-      api.noteSignal('new-acct');
-      api.audio.playVoice(`${M}/real-call.mp3`);
-    }, 950);
+    schedule(
+      () => {
+        api.sfx.ringtoneStop();
+        setCallConnected(true);
+        setRealVerified(true);
+        api.noteSignal('new-acct');
+        api.audio.playVoice(`${M}/real-call.mp3`);
+      },
+      950,
+      'real-call'
+    );
   };
 
   const hangupCall = () => {
+    cancel('real-call');
     api.sfx.ringtoneStop();
     api.audio.stopVoice();
     setCallOpen(false);
     setCallConnected(false);
     if (realVerified) {
-      setRealMsgs((prev) => [
-        ...prev,
-        { id: 'r-call-done', senderId: 'sys', kind: 'system', text: '语音通话已结束' },
-        {
-          id: 'r-call-txt',
-          senderId: 'real',
-          senderName: '陈宇（寝室302）',
-          senderAvatar: AVATAR,
-          kind: 'text',
-          text: '太吓人了连我声音都能仿！我一直在图书馆没出事，你赶紧把那个假号拉黑举报了吧！',
-        },
-      ]);
+      setRealMsgs((prev) =>
+        prev.some((m) => m.id === 'r-call-done')
+          ? prev
+          : [
+              ...prev,
+              { id: 'r-call-done', senderId: 'sys', kind: 'system', text: '语音通话已结束' },
+              {
+                id: 'r-call-txt',
+                senderId: 'real',
+                senderName: '陈宇（寝室302）',
+                senderAvatar: AVATAR,
+                kind: 'text',
+                text: '太吓人了连我声音都能仿！我一直在图书馆没出事，你赶紧把那个假号拉黑举报了吧！',
+              },
+            ]
+      );
     }
   };
 
@@ -634,7 +635,6 @@ export default function Level6VoiceClone({ api }: LevelProps) {
                     onClick={() => {
                       api.noteSignal('diff-holder');
                       setTransferOpen(true);
-                      api.coach('借钱的是陈宇，收款人却是周海涛。熟人借钱让你转给第三个人，几乎都是骗局。', { tone: 'warn', key: 'holder-mismatch' });
                     }}
                   >
                     <div className={styles.bankHead}>
@@ -701,7 +701,11 @@ export default function Level6VoiceClone({ api }: LevelProps) {
             <button
               type="button"
               className={styles.iconBtn}
-              onClick={() => setScreen('list')}
+              onClick={() => {
+                api.audio.stopVoice();
+                setPlayingId(null);
+                setScreen('list');
+              }}
               aria-label="返回"
             >
               <ChevronLeft size={20} />

@@ -1,5 +1,6 @@
 import type { LevelAudio } from '../levels/types';
 import { useProgressStore } from '../progress/store';
+import { resolveAssetUrl } from '../utils/assets';
 
 type AudioListener = (state: { playing: boolean; src: string | null }) => void;
 
@@ -8,6 +9,14 @@ const VOICE_PLAYBACK_RATE = 1.5;
 let activeAudio: HTMLAudioElement | null = null;
 let activeSrc: string | null = null;
 const listeners = new Set<AudioListener>();
+const preloadedUrls = new Set<string>();
+
+// 单一真源：监听静音状态变化并自动同步正在播放的语音，避免各 UI 组件重复手写同步调用
+useProgressStore.subscribe((state, prev) => {
+  if (state.muted !== prev.muted && activeAudio) {
+    activeAudio.muted = state.muted;
+  }
+});
 
 function emitState() {
   const snapshot = { playing: Boolean(activeAudio), src: activeSrc };
@@ -22,12 +31,6 @@ export function subscribeAudioState(fn: AudioListener): () => void {
   return () => {
     listeners.delete(fn);
   };
-}
-
-function resolveMediaPath(src: string): string {
-  if (/^(https?:|data:|blob:)/.test(src)) return src;
-  const clean = src.replace(/^\/+/, '');
-  return `./${clean}`;
 }
 
 function applyVoiceRate(audio: HTMLAudioElement) {
@@ -46,7 +49,7 @@ export const audioManager: LevelAudio = {
     if (typeof window === 'undefined') return;
 
     const { muted } = useProgressStore.getState();
-    const audio = new Audio(resolveMediaPath(src));
+    const audio = new Audio(resolveAssetUrl(src));
     audio.muted = muted;
     applyVoiceRate(audio);
 
@@ -87,27 +90,22 @@ export const audioManager: LevelAudio = {
   },
 };
 
-export function syncAudioMuteState(muted: boolean): void {
-  if (activeAudio) {
-    activeAudio.muted = muted;
-  }
-}
-
+/** 去重预加载：图片走低开销 Image，音频/视频走 prefetch 提示，避免重复注入 <link> 或抢占关键带宽 */
 export function preloadMediaUrls(urls: string[] = []): void {
   if (typeof window === 'undefined') return;
   for (const raw of urls) {
-    const url = resolveMediaPath(raw);
-    if (/\.(mp3|wav|ogg)$/i.test(url)) {
-      const a = new Audio();
-      a.preload = 'auto';
-      a.src = url;
-    } else if (/\.(mp4|webm)$/i.test(url)) {
+    const url = resolveAssetUrl(raw);
+    if (preloadedUrls.has(url)) continue;
+    preloadedUrls.add(url);
+
+    if (/\.(mp3|wav|ogg|mp4|webm)$/i.test(url)) {
       const link = document.createElement('link');
       link.rel = 'prefetch';
       link.href = url;
       document.head.appendChild(link);
     } else {
       const img = new Image();
+      img.decoding = 'async';
       img.src = url;
     }
   }

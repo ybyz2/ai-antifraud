@@ -26,35 +26,42 @@ function resolveOrigin(origin: OriginLike): { x: number; y: number } {
   return { x: window.innerWidth / 2, y: window.innerHeight / 2 };
 }
 
-function arm(kind: VtKind, origin: OriginLike) {
+function clearVtAttr() {
+  window.clearTimeout(cleanupTimer);
+  delete document.documentElement.dataset.vt;
+}
+
+function arm(kind: VtKind, origin: OriginLike, autoCleanupMs?: number) {
   const html = document.documentElement;
   const { x, y } = resolveOrigin(origin);
   html.style.setProperty('--vt-x', `${Math.round(x)}px`);
   html.style.setProperty('--vt-y', `${Math.round(y)}px`);
   html.dataset.vt = kind;
   window.clearTimeout(cleanupTimer);
-  cleanupTimer = window.setTimeout(() => {
-    delete html.dataset.vt;
-  }, 1200);
+  if (autoCleanupMs) {
+    cleanupTimer = window.setTimeout(clearVtAttr, autoCleanupMs);
+  }
 }
 
 export function supportsViewTransition(): boolean {
   return typeof document !== 'undefined' && Boolean((document as DocWithVT).startViewTransition);
 }
 
-/** Run a synchronous React state update inside a view transition. */
+/** Run a synchronous React state update inside a view transition and clean up on finished. */
 export function runViewTransition(update: () => void, kind: VtKind = 'fade', origin?: OriginLike) {
   const doc = document as DocWithVT;
   if (!supportsViewTransition() || !doc.startViewTransition) {
     update();
     return;
   }
-  arm(kind, origin);
+  arm(kind, origin, 1500);
   try {
-    doc.startViewTransition(() => {
+    const transition = doc.startViewTransition(() => {
       flushSync(update);
     });
+    void transition?.finished.finally(clearVtAttr);
   } catch {
+    clearVtAttr();
     update();
   }
 }
@@ -65,7 +72,7 @@ export function useIrisNavigate() {
   return useCallback(
     (to: string, origin?: OriginLike, kind: VtKind = 'iris') => {
       if (supportsViewTransition()) {
-        arm(kind, origin);
+        arm(kind, origin, 1200);
         void navigate(to, { viewTransition: true });
       } else {
         void navigate(to);

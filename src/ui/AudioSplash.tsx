@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Headphones } from 'lucide-react';
 import { unlockAudio } from '../core/audio/sfx';
+import { useTimers } from '../core/hooks/useTimers';
 import { ScrambleText } from './ScrambleText';
 import styles from './AudioSplash.module.css';
 
@@ -8,12 +9,21 @@ const HOLD_MS = 3200;
 const FADE_MS = 760;
 const SEEN_KEY = 'ai-huanju:splash-seen';
 
+function hasSeenSplash(): boolean {
+  try {
+    return typeof sessionStorage !== 'undefined' && Boolean(sessionStorage.getItem(SEEN_KEY));
+  } catch {
+    return false;
+  }
+}
+
 export function AudioSplash() {
   // 同一会话内只在首次进入时展示，刷新页面不再反复等待 3 秒
   const [phase, setPhase] = useState<'visible' | 'exiting' | 'gone'>(() =>
-    typeof sessionStorage !== 'undefined' && sessionStorage.getItem(SEEN_KEY) ? 'gone' : 'visible'
+    hasSeenSplash() ? 'gone' : 'visible'
   );
   const dismissedRef = useRef(phase === 'gone');
+  const { schedule } = useTimers();
 
   const dismiss = useCallback(() => {
     if (dismissedRef.current) return;
@@ -24,8 +34,8 @@ export function AudioSplash() {
       /* 隐私模式下可能不可用 */
     }
     setPhase('exiting');
-    window.setTimeout(() => setPhase('gone'), FADE_MS);
-  }, []);
+    schedule(() => setPhase('gone'), FADE_MS, 'splash-fade');
+  }, [schedule]);
 
   useEffect(() => {
     const holdId = window.setTimeout(dismiss, HOLD_MS);
@@ -64,9 +74,6 @@ export function AudioSplash() {
       <span className={`${styles.corner} ${styles.tr}`} aria-hidden="true" />
       <span className={`${styles.corner} ${styles.bl}`} aria-hidden="true" />
       <span className={`${styles.corner} ${styles.br}`} aria-hidden="true" />
-
-      <span className={styles.letterTop} aria-hidden="true" />
-      <span className={styles.letterBottom} aria-hidden="true" />
 
       <div className={styles.card}>
         <div className={styles.titleBlock}>

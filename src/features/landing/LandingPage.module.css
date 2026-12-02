@@ -106,8 +106,8 @@
 
 .brandDot {
   position: relative;
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: var(--signal);
   box-shadow: 0 0 12px rgba(255, 82, 51, 0.75);
@@ -125,7 +125,7 @@
 .brandMono {
   white-space: nowrap;
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 12.5px;
   letter-spacing: 0.22em;
   color: var(--ink-2);
 }
@@ -137,7 +137,7 @@
 }
 
 .brandSep {
-  width: 16px;
+  width: 18px;
   height: 1px;
   background: var(--line-2);
 }
@@ -145,25 +145,31 @@
 .topRight {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
 }
 
 .vaultBtn,
 .archiveBtn {
   white-space: nowrap;
   flex-shrink: 0;
-  height: 36px;
-  padding: 0 14px;
+  height: 44px;
+  padding: 0 18px;
   border: 0;
   border-radius: 999px;
-  background: rgba(239, 234, 225, 0.04);
+  background: rgba(239, 234, 225, 0.045);
   box-shadow: inset 0 0 0 1px var(--line-2);
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 13px;
+  gap: 10px;
+  font-size: 15px;
   color: var(--ink);
   transition: background-color 200ms ease, box-shadow 200ms ease, color 200ms ease, transform 260ms var(--ease-spring);
+}
+
+.soundBtn {
+  height: 44px;
+  min-width: 44px;
+  padding: 0 14px;
 }
 
 .vaultBtn {
@@ -172,7 +178,7 @@
 
 .vaultBtn:hover,
 .archiveBtn:hover:not(:disabled) {
-  background: rgba(239, 234, 225, 0.08);
+  background: rgba(239, 234, 225, 0.085);
   box-shadow: inset 0 0 0 1px var(--line-3);
 }
 
@@ -182,12 +188,12 @@
 
 .vaultSeals {
   display: inline-flex;
-  gap: 3px;
+  gap: 4px;
 }
 
 .vaultSeals i {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   border: 1px solid var(--ink-4);
 }
@@ -200,8 +206,8 @@
 
 .vaultCount {
   font-family: var(--font-mono);
-  font-size: 10.5px;
-  color: var(--ink-3);
+  font-size: 13px;
+  color: var(--ink-2);
 }
 
 .archiveBtn:disabled {
@@ -210,16 +216,16 @@
 }
 
 .archiveCount {
-  min-width: 22px;
-  height: 22px;
-  padding: 0 6px;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
   margin-right: -6px;
   border-radius: 999px;
   display: grid;
   place-items: center;
   background: rgba(239, 234, 225, 0.08);
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 12px;
   color: var(--ink-2);
 }
 
@@ -227,12 +233,13 @@
 .main {
   position: relative;
   z-index: 4;
+  flex: 1;
   width: 100%;
   max-width: 1440px;
   margin: 0 auto;
-  padding: clamp(18px, 3vh, 40px) clamp(20px, 4.8vw, 68px) 8px;
+  padding: clamp(20px, 3.2vh, 44px) clamp(20px, 4.8vw, 68px) clamp(12px, 2vh, 24px);
   display: grid;
-  grid-template-columns: minmax(320px, 0.9fr) minmax(440px, 1.1fr);
+  grid-template-columns: minmax(320px, 0.92fr) minmax(440px, 1.08fr);
   gap: clamp(36px, 5vw, 90px);
   align-items: center;
   outline: none;
@@ -241,60 +248,13 @@
 .hero {
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 28px;
   min-width: 0;
-}
-
-.kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  letter-spacing: 0.32em;
-  color: var(--gold);
-  animation: rise 700ms var(--ease-out) 120ms both;
-}
-
-.kickerLine {
-  width: 34px;
-  height: 1px;
-  background: linear-gradient(90deg, var(--signal), var(--gold));
-  transform-origin: left;
-  animation: lineGrow 900ms var(--ease-out) 300ms both;
-}
-
-@keyframes lineGrow {
-  from { transform: scaleX(0); }
 }
 
 .wordmark {
   width: 100%;
   margin-left: -4px;
-}
-
-.tagline {
-  margin: -6px 0 0;
-  min-height: 3.4em;
-  max-width: 34em;
-  font-family: var(--font-display);
-  font-size: clamp(15px, 1.3vw, 18px);
-  line-height: 1.75;
-  color: var(--ink-2);
-}
-
-.caret {
-  display: inline-block;
-  width: 2px;
-  height: 1.05em;
-  margin-left: 3px;
-  vertical-align: -0.15em;
-  background: var(--signal);
-  animation: caret 1s steps(1) infinite;
-}
-
-@keyframes caret {
-  50% { opacity: 0; }
 }
 
 .ctaRow {
@@ -327,39 +287,43 @@
 }
 
 .stats {
-  margin: 4px 0 0;
+  margin: 6px 0 0;
   display: flex;
-  gap: 28px;
+  align-items: baseline;
+  gap: 40px;
   animation: rise 800ms var(--ease-out) 360ms both;
 }
 
 .stats div {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 6px;
 }
 
 .stats dt {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.24em;
-  color: var(--ink-3);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  color: var(--ink-2);
 }
 
 .stats dd {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 15px;
   color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
 }
 
 .stats b {
   font-family: var(--font-num);
   font-style: italic;
   font-weight: 400;
-  font-size: 26px;
+  font-size: 38px;
+  line-height: 1;
   color: var(--ink);
-  margin-right: 2px;
+  margin-right: 4px;
 }
 
 /* ─────────── loupe stage ─────────── */
@@ -379,14 +343,14 @@
   width: 100%;
   max-width: 1440px;
   margin: 0 auto;
-  padding: 18px clamp(20px, 4.8vw, 68px) 22px;
+  padding: 16px clamp(20px, 4.8vw, 68px) clamp(26px, 4vh, 42px);
 }
 
 .chapterHead {
   display: flex;
   align-items: center;
   gap: 16px;
-  margin-bottom: 12px;
+  margin-bottom: 16px;
   animation: rise 800ms var(--ease-out) 420ms both;
 }
 
@@ -414,42 +378,6 @@
   box-shadow: 0 0 10px rgba(255, 82, 51, 0.5);
   transition: width 1000ms var(--ease-out);
 }
-
-.chapterHint {
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.08em;
-  color: var(--ink-3);
-}
-
-.groups {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 8px;
-  font-size: 11px;
-  color: var(--ink-3);
-}
-
-.groups span {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  padding-top: 6px;
-  border-top: 1px solid var(--line-2);
-}
-
-.groups em {
-  font-style: normal;
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  letter-spacing: 0.2em;
-  color: var(--ink-4);
-}
-
-.groups span[data-stage='1'] { grid-column: 1 / span 2; }
-.groups span[data-stage='2'] { grid-column: 3 / span 3; }
-.groups span[data-stage='3'] { grid-column: 6 / span 2; }
 
 .acts {
   list-style: none;
@@ -657,66 +585,6 @@
   color: var(--ink-4);
 }
 
-/* ─────────── ticker ─────────── */
-.ticker {
-  position: relative;
-  z-index: 4;
-  margin-top: auto;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 12px clamp(20px, 4.8vw, 68px) 18px;
-  border-top: 1px solid var(--line);
-  font-size: 12px;
-  color: var(--ink-3);
-  animation: rise 900ms var(--ease-out) 700ms both;
-}
-
-.tickerLabel {
-  flex-shrink: 0;
-  padding: 3px 8px;
-  border-radius: 4px;
-  background: var(--signal-soft);
-  color: var(--signal);
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  letter-spacing: 0.14em;
-}
-
-.tickerTrack {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
-}
-
-.tickerInner {
-  display: flex;
-  width: max-content;
-  gap: 48px;
-  animation: ticker 120s linear infinite;
-}
-
-.ticker:hover .tickerInner {
-  animation-play-state: paused;
-}
-
-.tickerInner span {
-  white-space: nowrap;
-}
-
-.tickerInner span::before {
-  content: '◆';
-  margin-right: 12px;
-  font-size: 8px;
-  color: var(--ink-4);
-  vertical-align: 2px;
-}
-
-@keyframes ticker {
-  to { transform: translateX(-50%); }
-}
-
 /* ─────────── keyframes ─────────── */
 @keyframes rise {
   from {
@@ -752,9 +620,6 @@
   .stage {
     height: 420px;
   }
-  .groups {
-    display: none;
-  }
   .acts {
     display: flex;
     overflow-x: auto;
@@ -778,13 +643,19 @@
   }
   .brandSep,
   .brandMono,
-  .vaultSeals,
-  .chapterHint {
+  .vaultSeals {
     display: none;
   }
   .vaultBtn,
   .archiveBtn {
-    padding: 0 11px;
+    height: 36px;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+  .soundBtn {
+    height: 36px;
+    min-width: 36px;
+    padding: 0 10px;
   }
   .main {
     padding: 20px 16px 8px;
@@ -795,7 +666,13 @@
     min-height: 0;
   }
   .stats {
-    gap: 20px;
+    gap: 24px;
+  }
+  .stats dt {
+    font-size: 11.5px;
+  }
+  .stats b {
+    font-size: 30px;
   }
   .chapters {
     padding: 16px 0 18px;
@@ -808,8 +685,5 @@
   }
   .actItem {
     flex-basis: 132px;
-  }
-  .ticker {
-    padding: 10px 16px 14px;
   }
 }

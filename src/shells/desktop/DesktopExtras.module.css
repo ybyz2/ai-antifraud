@@ -1,5 +1,6 @@
+/* 固定填满由 .miniSlot 分配的显式宽度，彻底避免内部文本增减导致窗口宽/高来回抖动 */
 .mini {
-  width: min(330px, 100%);
+  width: 100%;
   border-radius: 8px;
   overflow: hidden;
   background: #ffffff;
@@ -8,11 +9,7 @@
   box-shadow: 0 32px 64px rgba(0, 0, 0, 0.28), 0 2px 21px rgba(0, 0, 0, 0.22);
   animation: miniIn 320ms var(--ease-spring) both;
   font-family: var(--win-font);
-}
-
-.mini[data-app='notepad'],
-.mini[data-app='blank'] {
-  width: min(360px, 100%);
+  contain: layout style paint;
 }
 
 .miniBar {
@@ -66,14 +63,20 @@
 .calc {
   padding: 10px;
   background: #f3f4f6;
+  outline: none;
 }
 
 .calcDisplay {
-  padding: 10px 8px 14px;
+  height: 58px;
+  padding: 10px 8px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
   text-align: right;
   font-family: var(--font-sans);
   font-size: 30px;
   font-weight: 600;
+  line-height: 1.2;
   font-variant-numeric: tabular-nums;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -123,8 +126,20 @@
   opacity: 0;
 }
 
-.recycle li button {
-  width: 100%;
+.recycleRow {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-radius: 5px;
+}
+
+.recycleRow:hover {
+  background: #e5edf9;
+}
+
+.recycleItemBtn {
+  flex: 1;
+  min-width: 0;
   border: 0;
   background: transparent;
   display: flex;
@@ -137,8 +152,33 @@
   color: #1f2937;
 }
 
-.recycle li button:hover {
-  background: #e5edf9;
+.recycleItemBtn span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.recycleItemDel {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  margin-right: 4px;
+  border-radius: 4px;
+  display: grid;
+  place-items: center;
+  color: #6b7280;
+  opacity: 0.55;
+  transition: opacity 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.recycleRow:hover .recycleItemDel,
+.recycleItemDel:focus-visible {
+  opacity: 1;
+}
+
+.recycleItemDel:hover {
+  background: rgba(196, 43, 28, 0.12);
+  color: #c42b1c;
 }
 
 .recycleBtn {
@@ -151,6 +191,10 @@
   background: #f9fafb;
   padding: 6px 10px;
   font-size: 12px;
+}
+
+.recycleBtn:disabled {
+  opacity: 0.6;
 }
 
 .recycleEmpty {
@@ -217,6 +261,8 @@
   grid-template-columns: repeat(7, 1fr);
   gap: 2px;
   text-align: center;
+  min-height: 204px;
+  align-content: start;
 }
 
 .calWeek {
@@ -226,7 +272,9 @@
 }
 
 .calGrid button {
+  width: 30px;
   height: 30px;
+  margin: 0 auto;
   border: 0;
   border-radius: 50%;
   background: transparent;
@@ -249,6 +297,7 @@
 
 .calTip {
   margin-top: 10px;
+  min-height: 82px;
   padding: 10px;
   border-radius: 8px;
   background: #fef3f2;

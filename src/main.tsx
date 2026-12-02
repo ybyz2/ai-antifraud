@@ -1,14 +1,15 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import '@fontsource-variable/inter';
-import '@fontsource/instrument-serif';
-import '@fontsource/instrument-serif/400-italic.css';
-import '@fontsource/noto-serif-sc/400.css';
-import '@fontsource/noto-serif-sc/700.css';
-import '@fontsource/jetbrains-mono';
+import '@fontsource/instrument-serif/latin-400.css';
+import '@fontsource/instrument-serif/latin-400-italic.css';
+import '@fontsource/jetbrains-mono/latin-400.css';
+import './styles/fonts.css';
 import './styles/tokens.css';
 import './styles/global.css';
 import { App } from './app/App';
+
+// 异步加载中文字体切片（unicode-range 按需下载），避免首屏 CSS 被 200KB+ 字体声明阻塞
+void import('./styles/fonts-cjk');
 
 // 小巧思：打开 F12 的人，本来就有破局的潜质
 console.log(

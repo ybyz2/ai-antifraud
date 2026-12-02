@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   ChevronDown,
@@ -36,6 +36,7 @@ import { VideoStage } from '../../ui/VideoStage';
 import { L5_CLIPS } from '../../content/videos';
 import { fun } from '../../core/fun/store';
 import { fx } from '../../core/audio/sfx';
+import { useTimers } from '../../core/hooks/useTimers';
 import styles from './Level.module.css';
 
 type Folder = 'inbox' | 'starred' | 'sent' | 'drafts' | 'spam';
@@ -114,20 +115,13 @@ export default function Level5FakeInterview({ api }: LevelProps) {
   const [shareChoice, setShareChoice] = useState<'screen' | 'window' | null>(null);
 
   const sharingRef = useRef(false);
-  const timersRef = useRef<number[]>([]);
   const finishedRef = useRef(false);
   const q1DoneRef = useRef(false);
   const q2DoneRef = useRef(false);
-
-  const schedule = useCallback((fn: () => void, ms: number) => {
-    const id = window.setTimeout(fn, ms);
-    timersRef.current.push(id);
-  }, []);
+  const { schedule, cancel } = useTimers();
 
   useEffect(() => {
-    const timers = timersRef.current;
     return () => {
-      timers.forEach((t) => window.clearTimeout(t));
       api.audio.stopVoice();
     };
   }, [api]);
@@ -175,14 +169,12 @@ export default function Level5FakeInterview({ api }: LevelProps) {
       q1DoneRef.current = true;
       setQ1Ready(true);
     };
-    schedule(() => say('你好，我是星海科技的招聘官，欢迎参加面试。先简单介绍一下你自己吧。', 'q1-intro.mp3', 'q1', unlockQ1), 900);
-    schedule(unlockQ1, 5600);
-    if (!headerOpen) {
-      schedule(
-        () => api.coach('入会前没核对发件人？面试官是谁、来自哪个域名，都值得先查一查。', { key: 'no-header-check' }),
-        2400
-      );
-    }
+    schedule(
+      () => say('你好，我是星海科技的招聘官，欢迎参加面试。先简单介绍一下你自己吧。', 'q1-intro.mp3', 'q1', unlockQ1),
+      900,
+      'q1-say'
+    );
+    schedule(unlockQ1, 5600, 'q1-unlock');
   };
 
   const handleMicSpeak = () => {
@@ -237,10 +229,8 @@ export default function Level5FakeInterview({ api }: LevelProps) {
       api.sfx.notify();
       if (key === 'phone') {
         pushChat({ sender: '林经理（主持人）', text: '官网正在改版，座机今天没人接。面试时间有限，请先配合完成测试。' });
-        api.coach('问官方联系方式是个好办法：正规 HR 随时给得出座机和官网，骗子只会催你。', { tone: 'good', key: 'asked-phone' });
       } else {
         pushChat({ sender: '林经理（主持人）', text: '这是我们的标准流程，所有候选人都要做，不配合视为放弃。' });
-        api.coach('不配合就视为放弃，这是在施压。正规面试只需要共享单个窗口，也从不让你装来路不明的程序。', { tone: 'warn', key: 'asked-why' });
       }
     }, 900);
   };
@@ -257,7 +247,6 @@ export default function Level5FakeInterview({ api }: LevelProps) {
       setSubtitle(line);
       setClip('idle');
       pushChat({ sender: '林经理（主持人）', text: line });
-      api.coach('对方坚持要整个屏幕，说明他想看的不是你的作品，而是你的通知和短信。', { tone: 'warn', key: 'insist-full' });
       return;
     }
     sharingRef.current = true;
@@ -266,7 +255,6 @@ export default function Level5FakeInterview({ api }: LevelProps) {
     setStage('q4');
     say('为了发放入职薪资，需要验证收款账户。打开你手机银行，收到的短信验证码念给我就行。', 'q4-bank.mp3', 'q4');
     pushChat({ sender: '林经理（主持人）', text: '请打开手机银行确认一下收款账户，刚发过去一条验证码，念给我登记一下。' });
-    api.coach('整个屏幕正在被对方看着，包括右下角弹出的任何通知。现在停止共享还来得及。', { tone: 'warn', key: 'sharing-all' });
 
     schedule(() => {
       if (!sharingRef.current) return;
@@ -304,9 +292,16 @@ export default function Level5FakeInterview({ api }: LevelProps) {
       api.noteSignal('code-or-plugin');
     }
     if (stage === 'idle' || stage === 'q1') {
+      cancel('q1-say');
+      cancel('q1-unlock');
+      q1DoneRef.current = false;
+      setQ1Ready(false);
+      setSelfSpeaking(false);
+      setStage('idle');
+      setClip('idle');
+      setSubtitle('');
       setMeetingOpen(false);
       api.audio.stopVoice();
-      api.coach('还没聊几句就退了也行。不过下次可以先核对发件邮箱和官网，再决定要不要入会。', { key: 'early-leave' });
       return;
     }
     finishOnce(everShared ? 'pulledBack' : 'refused');
@@ -650,9 +645,9 @@ export default function Level5FakeInterview({ api }: LevelProps) {
           {(chatOpen || membersOpen) && (
             <motion.aside
               className={styles.tmSide}
-              initial={{ width: 0, opacity: 0 }}
-              animate={{ width: 300, opacity: 1 }}
-              exit={{ width: 0, opacity: 0 }}
+              initial={{ x: 28, opacity: 0 }}
+              animate={{ x: 0, opacity: 1 }}
+              exit={{ x: 28, opacity: 0 }}
               transition={{ type: 'spring', stiffness: 360, damping: 36 }}
             >
               {membersOpen ? (
@@ -865,6 +860,7 @@ export default function Level5FakeInterview({ api }: LevelProps) {
       shortcuts={[
         {
           id: 'sc-edge',
+          windowId: 'edge',
           label: 'Microsoft Edge',
           icon: <EdgeIcon size={40} />,
           onOpen: () => {
@@ -872,7 +868,7 @@ export default function Level5FakeInterview({ api }: LevelProps) {
             setActiveWin('edge');
           },
         },
-        { id: 'sc-meet', label: '腾讯会议', icon: <MeetingIcon size={40} />, onOpen: enterMeeting },
+        { id: 'sc-meet', windowId: 'meeting', label: '腾讯会议', icon: <MeetingIcon size={40} />, onOpen: enterMeeting },
       ]}
       windows={[
         {
@@ -981,14 +977,10 @@ export default function Level5FakeInterview({ api }: LevelProps) {
           <SmartScreenDialog
             appName="XinghaiTestPlugin_v2.exe"
             publisher="未知发布者"
-            onMoreInfo={() =>
-              api.coach('未知发布者，又是面试官在聊天里发来的 exe，几乎可以断定是远控木马。', { tone: 'warn', key: 'plugin-unknown' })
-            }
             onRunAnyway={() => setGate('uac')}
             onDontRun={() => {
               setGate(null);
               api.noteSignal('code-or-plugin');
-              api.coach('不运行就对了。面试从来不需要你装任何检测插件。', { tone: 'good', key: 'plugin-declined' });
             }}
           />
         ) : gate === 'uac' ? (
@@ -1001,7 +993,6 @@ export default function Level5FakeInterview({ api }: LevelProps) {
             onNo={() => {
               setGate(null);
               api.noteSignal('code-or-plugin');
-              api.coach('在最后一步按了否，插件没能拿到管理员权限。', { tone: 'good', key: 'plugin-uac-no' });
             }}
           />
         ) : undefined

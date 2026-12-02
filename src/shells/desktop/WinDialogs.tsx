@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { motion } from 'motion/react';
 import {
   ArrowDownUp,
@@ -42,6 +42,15 @@ interface SmartScreenProps {
 /** “Windows 已保护你的电脑” 蓝色拦截窗口：先只有“不运行”，点“更多信息”后才出现“仍要运行” */
 export function SmartScreenDialog({ appName, publisher, onMoreInfo, onRunAnyway, onDontRun }: SmartScreenProps) {
   const [more, setMore] = useState(false);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onDontRun();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onDontRun]);
+
   return (
     <div className={styles.center}>
       <motion.div
@@ -107,6 +116,15 @@ interface UacProps {
 /** 安全桌面变暗 + Windows 11 新版 UAC 对话框 */
 export function UacDialog({ programName, publisher, verified, fileOrigin = '此计算机上的硬盘驱动器', icon, onMoreDetails, onYes, onNo }: UacProps) {
   const [details, setDetails] = useState(false);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onNo();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onNo]);
+
   return (
     <motion.div className={styles.secureDesktop} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.35 }}>
       <motion.div
@@ -211,8 +229,37 @@ export function Win11Explorer({ folder, items, emptyText = '此文件夹为空�
   const [menu, setMenu] = useState<{ x: number; y: number; item: ExplorerItem } | null>(null);
   const sel = items.find((i) => i.id === selected) ?? null;
 
+  useEffect(() => {
+    if (!menu) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenu(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [menu]);
+
   return (
-    <div className={styles.explorer} onClick={() => setMenu(null)}>
+    <div
+      className={styles.explorer}
+      onClick={() => setMenu(null)}
+      onKeyDown={(e) => {
+        if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+        if (!sel) return;
+        if (e.altKey && e.key === 'Enter' && onProperties) {
+          e.preventDefault();
+          setMenu(null);
+          onProperties(sel);
+        } else if (e.key === 'Enter' && !e.altKey && !e.ctrlKey && !e.metaKey) {
+          e.preventDefault();
+          setMenu(null);
+          onOpen(sel);
+        } else if (e.key === 'Delete' && onDelete) {
+          e.preventDefault();
+          setMenu(null);
+          onDelete(sel);
+        }
+      }}
+    >
       <div className={styles.exTabs}>
         <div className={styles.exTab}>
           <Download size={14} color="#1aa260" />
@@ -340,7 +387,11 @@ export function Win11Explorer({ folder, items, emptyText = '此文件夹为空�
                     e.stopPropagation();
                     setSelected(it.id);
                     const host = (e.currentTarget.closest(`.${styles.explorer}`) as HTMLElement).getBoundingClientRect();
-                    setMenu({ x: e.clientX - host.left, y: e.clientY - host.top, item: it });
+                    const menuW = 224;
+                    const menuH = 180;
+                    const x = Math.max(8, Math.min(e.clientX - host.left, Math.max(8, host.width - menuW)));
+                    const y = Math.max(8, Math.min(e.clientY - host.top, Math.max(8, host.height - menuH)));
+                    setMenu({ x, y, item: it });
                   }}
                 >
                   <span className={styles.exName}>
@@ -434,6 +485,15 @@ export interface PropertySheetTab {
 export function PropertySheet({ title, tabs, initialTab, onClose, onTab }: { title: string; tabs: PropertySheetTab[]; initialTab?: string; onClose: () => void; onTab?: (id: string) => void }) {
   const [tab, setTab] = useState(initialTab ?? tabs[0]?.id);
   const current = tabs.find((t) => t.id === tab) ?? tabs[0];
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
   return (
     <div className={styles.center}>
       <motion.div

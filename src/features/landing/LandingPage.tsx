@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import { ArrowRight, Lock, Monitor, RotateCcw, Smartphone, Trophy } from 'lucide-react';
 import { getAllLevels } from '../../core/levels/registry';
 import type { LevelDefinition } from '../../core/levels/types';
@@ -10,22 +10,25 @@ import {
 import { fx, unlockAudio } from '../../core/audio/sfx';
 import { useFunStore } from '../../core/fun/store';
 import { ACHIEVEMENTS, SEALS, getSealForLevel } from '../../core/fun/achievements';
-import { ANTI_FRAUD_TIPS } from '../../core/fun/tips';
+import { useTimers } from '../../core/hooks/useTimers';
+import { resolveAssetUrl } from '../../core/utils/assets';
 import { Button } from '../../ui/Button';
 import { SoundToggle } from '../../ui/SoundToggle';
-import { tiltHandlers, useClock, useMagnetic, useTypewriter } from '../../ui/hooks';
+import { tiltHandlers, useClock, useMagnetic } from '../../ui/hooks';
 import { useIrisNavigate } from '../../ui/transition';
 import { ParticleWordmark } from './ParticleWordmark';
 import { OpticalLoupeStage } from './OpticalLoupeStage';
 import styles from './LandingPage.module.css';
 
-const STAGE_GROUPS: Array<{ stage: 1 | 2 | 3; name: string; en: string }> = [
-  { stage: 1, name: '日常盲区', en: 'EVERYDAY' },
-  { stage: 2, name: '赚钱与求职', en: 'MONEY & WORK' },
-  { stage: 3, name: '熟人视听', en: 'VOICE & FACE' },
-];
-
-const TAGLINE = '七个真实发生过的骗局，七个你可能会遇到的瞬间。你能识破几个？';
+/** 独立时钟组件：避免每秒跳动触发整个首页树重渲染 */
+function LiveClock() {
+  const clock = useClock();
+  return (
+    <span className={styles.brandMono} data-dim="true">
+      {clock}
+    </span>
+  );
+}
 
 export function LandingPage() {
   const go = useIrisNavigate();
@@ -36,13 +39,13 @@ export function LandingPage() {
   const seals = useFunStore((s) => s.seals);
   const unlocked = useFunStore((s) => s.unlocked);
   const setVaultOpen = useFunStore((s) => s.setVaultOpen);
-  const clock = useClock();
   const magnetRef = useMagnetic<HTMLSpanElement>(0.28);
-  const tagline = useTypewriter(TAGLINE, { speed: 46, delay: 900 });
+  const { schedule, cancel } = useTimers();
 
   const [hovered, setHovered] = useState<LevelDefinition | null>(null);
+  const [loadedBackdrops, setLoadedBackdrops] = useState<Record<string, boolean>>({});
   const [confirmReset, setConfirmReset] = useState(false);
-  const digitRef = useRef<{ timer: number; last: number }>({ timer: 0, last: 0 });
+  const lastDigitAtRef = useRef(0);
 
   const done = levels.filter((l) => Boolean(results[l.id])).length;
   const allDone = areAllLevelsCompleted(levels, results, override);
@@ -51,26 +54,33 @@ export function LandingPage() {
   const sealCount = SEALS.filter((s) => seals[s.id]).length;
   const achCount = ACHIEVEMENTS.filter((a) => unlocked[a.id]).length;
 
-  const isUnlocked = (lvl: LevelDefinition, idx: number) =>
-    override || idx === 0 || Boolean(results[lvl.id]) || Boolean(results[levels[idx - 1]?.id]);
+  const isUnlocked = useCallback(
+    (lvl: LevelDefinition, idx: number) =>
+      override || idx === 0 || Boolean(results[lvl.id]) || Boolean(results[levels[idx - 1]?.id]),
+    [levels, override, results]
+  );
 
   const primaryLabel = finishedAll ? '查看报告' : done > 0 ? '继续' : '开始';
 
-  const start = (origin?: ReactMouseEvent | Element | null) => {
-    unlockAudio();
-    fx.whoosh();
-    if (finishedAll) go('/result', origin);
-    else if (nextId) go(`/play/${nextId}`, origin);
-  };
+  const start = useCallback(
+    (origin?: ReactMouseEvent | Element | null) => {
+      unlockAudio();
+      fx.whoosh();
+      if (finishedAll) go('/result', origin);
+      else if (nextId) go(`/play/${nextId}`, origin);
+    },
+    [finishedAll, go, nextId]
+  );
 
   const restart = (e: ReactMouseEvent) => {
     unlockAudio();
     if (!confirmReset) {
       fx.tick();
       setConfirmReset(true);
-      window.setTimeout(() => setConfirmReset(false), 2600);
+      schedule(() => setConfirmReset(false), 2600, 'confirm-reset');
       return;
     }
+    cancel('confirm-reset');
     resetAll();
     fx.whoosh();
     if (levels[0]) go(`/play/${levels[0].id}`, e);
@@ -79,61 +89,77 @@ export function LandingPage() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (useFunStore.getState().vaultOpen) return;
       const t = e.target as HTMLElement | null;
-      if (t && /^(INPUT|TEXTAREA|BUTTON|A)$/.test(t.tagName) && e.key === 'Enter') return;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(t.tagName)) && e.key === 'Enter') {
+        return;
+      }
       if (e.key === 'Enter') {
+        if (e.isComposing || e.keyCode === 229) return;
         e.preventDefault();
         start(document.querySelector(`.${styles.ctaMagnet}`));
         return;
       }
       // 数字 1 到 7 直达对应幕。连续快速输入数字时视为在敲号码（110 / 96110 彩蛋），不跳转。
       if (/^[0-9]$/.test(e.key)) {
-        const d = digitRef.current;
         const now = performance.now();
-        const typingNumber = now - d.last < 700;
-        d.last = now;
-        window.clearTimeout(d.timer);
+        const typingNumber = now - lastDigitAtRef.current < 700;
+        lastDigitAtRef.current = now;
+        cancel('digit-jump');
         if (typingNumber) return;
         const n = Number(e.key);
         if (n >= 1 && n <= levels.length) {
           const idx = n - 1;
           const lvl = levels[idx];
           if (lvl && isUnlocked(lvl, idx)) {
-            d.timer = window.setTimeout(() => {
-              unlockAudio();
-              go(`/play/${lvl.id}`, document.querySelector(`[data-act="${lvl.id}"]`));
-            }, 520);
+            schedule(
+              () => {
+                unlockAudio();
+                go(`/play/${lvl.id}`, document.querySelector(`[data-act="${lvl.id}"]`));
+              },
+              520,
+              'digit-jump'
+            );
           }
         }
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  });
-
-  useEffect(() => {
-    const d = digitRef.current;
-    return () => window.clearTimeout(d.timer);
-  }, []);
+  }, [cancel, go, isUnlocked, levels, schedule, start]);
 
   const backdrops = useMemo(
-    () => levels.map((l) => ({ id: l.id, src: `./${l.backdrop.replace(/^\/+/, '')}` })),
+    () => levels.map((l) => ({ id: l.id, src: resolveAssetUrl(l.backdrop) })),
     [levels]
   );
 
-  const tilt = tiltHandlers(10);
-  const tickerTips = useMemo(() => [...ANTI_FRAUD_TIPS, ...ANTI_FRAUD_TIPS], []);
+  const actCardImgs = useMemo(
+    () =>
+      Object.fromEntries(
+        levels.map((l) => [l.id, `url("${new URL(l.backdrop.replace(/^\/+/, ''), document.baseURI).href}")`])
+      ),
+    [levels]
+  );
+
+  const tilt = useMemo(() => tiltHandlers(10), []);
+
+  const handleHoverLevel = (lvl: LevelDefinition | null) => {
+    setHovered(lvl);
+    if (lvl) {
+      setLoadedBackdrops((prev) => (prev[lvl.id] ? prev : { ...prev, [lvl.id]: true }));
+    }
+  };
 
   return (
     <div className={styles.page}>
-      {/* ── ambience ── */}
+      {/* ── ambience：悬停过对应幕次再加载全屏背景图，避免首屏并行拉取 7 张大图 ── */}
       <div className={styles.ambient} aria-hidden="true">
         {backdrops.map((b) => (
           <div
             key={b.id}
             className={styles.backdrop}
             data-active={hovered?.id === b.id ? 'true' : 'false'}
-            style={{ backgroundImage: `url(${b.src})` }}
+            style={loadedBackdrops[b.id] ? { backgroundImage: `url(${b.src})` } : undefined}
           />
         ))}
         <div className={styles.aurora} />
@@ -148,9 +174,7 @@ export function LandingPage() {
           <span className={styles.brandDot} aria-hidden="true" />
           <span className={styles.brandMono}>AI ILLUSION</span>
           <span className={styles.brandSep} aria-hidden="true" />
-          <span className={styles.brandMono} data-dim="true">
-            {clock}
-          </span>
+          <LiveClock />
         </div>
 
         <div className={styles.topRight}>
@@ -164,7 +188,7 @@ export function LandingPage() {
             data-cursor-label="收藏柜"
             aria-label={`打开收藏柜，暗印 ${sealCount}/${SEALS.length}，成就 ${achCount}/${ACHIEVEMENTS.length}`}
           >
-            <Trophy size={13} aria-hidden="true" />
+            <Trophy size={16} aria-hidden="true" />
             <span className={styles.vaultSeals} aria-hidden="true">
               {SEALS.map((s) => (
                 <i key={s.id} data-on={seals[s.id] ? 'true' : 'false'} />
@@ -174,7 +198,7 @@ export function LandingPage() {
               {achCount}/{ACHIEVEMENTS.length}
             </span>
           </button>
-          <SoundToggle />
+          <SoundToggle className={styles.soundBtn} />
           <button
             type="button"
             className={styles.archiveBtn}
@@ -182,7 +206,7 @@ export function LandingPage() {
             data-cursor-label={allDone ? undefined : '通关解锁'}
             onClick={(e) => go('/cases', e)}
           >
-            {!allDone && <Lock size={12} aria-hidden="true" />}
+            {!allDone && <Lock size={15} aria-hidden="true" />}
             <span>档案</span>
             {allDone && <span className={styles.archiveCount}>16</span>}
           </button>
@@ -192,18 +216,10 @@ export function LandingPage() {
       {/* ── hero ── */}
       <main className={styles.main} id="main-content" tabIndex={-1}>
         <section className={styles.hero}>
-          <div className={styles.kicker}>
-            <span className={styles.kickerLine} aria-hidden="true" />
-            <span>七幕反诈互动剧场</span>
-          </div>
           <div className={styles.wordmark}>
             <h1 className="visually-hidden">AI 幻局</h1>
             <ParticleWordmark />
           </div>
-          <p className={styles.tagline} aria-label={TAGLINE}>
-            <span aria-hidden="true">{tagline}</span>
-            <i className={styles.caret} aria-hidden="true" />
-          </p>
 
           <div className={styles.ctaRow}>
             <span ref={magnetRef} className={styles.ctaMagnet}>
@@ -255,16 +271,6 @@ export function LandingPage() {
           <span className={styles.chapterRule} aria-hidden="true">
             <i style={{ width: `${(done / Math.max(1, levels.length)) * 100}%` }} />
           </span>
-          <span className={styles.chapterHint}>按 ↵ 继续，或点任一已解锁的幕</span>
-        </div>
-
-        <div className={styles.groups} aria-hidden="true">
-          {STAGE_GROUPS.map((g) => (
-            <span key={g.stage} data-stage={g.stage}>
-              <em>{g.en}</em>
-              {g.name}
-            </span>
-          ))}
         </div>
 
         <ol className={styles.acts}>
@@ -287,14 +293,14 @@ export function LandingPage() {
                   data-stage={lvl.stage}
                   disabled={!unlockedLvl}
                   data-cursor-label={unlockedLvl ? (res ? '重演' : '入局') : '未解锁'}
-                  style={{ ['--img' as string]: `url("${new URL(lvl.backdrop.replace(/^\/+/, ''), document.baseURI).href}")` }}
+                  style={{ ['--img' as string]: actCardImgs[lvl.id] }}
                   onMouseEnter={() => {
-                    setHovered(lvl);
+                    handleHoverLevel(lvl);
                     if (unlockedLvl) fx.tick();
                   }}
-                  onFocus={() => setHovered(lvl)}
-                  onMouseLeave={() => setHovered(null)}
-                  onBlur={() => setHovered(null)}
+                  onFocus={() => handleHoverLevel(lvl)}
+                  onMouseLeave={() => handleHoverLevel(null)}
+                  onBlur={() => handleHoverLevel(null)}
                   {...tilt}
                   onClick={(e) => {
                     unlockAudio();
@@ -329,18 +335,6 @@ export function LandingPage() {
           })}
         </ol>
       </section>
-
-      {/* ── tips ticker ── */}
-      <footer className={styles.ticker} aria-label="反诈小贴士">
-        <span className={styles.tickerLabel}>反诈提示</span>
-        <div className={styles.tickerTrack}>
-          <div className={styles.tickerInner}>
-            {tickerTips.map((t, i) => (
-              <span key={i}>{t}</span>
-            ))}
-          </div>
-        </div>
-      </footer>
     </div>
   );
 }

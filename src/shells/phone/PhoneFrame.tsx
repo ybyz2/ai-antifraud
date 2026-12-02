@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { PhoneCall, ShieldAlert, Volume2, VolumeX } from 'lucide-react';
 import { useProgressStore } from '../../core/progress/store';
-import { syncAudioMuteState } from '../../core/audio/audioManager';
 import { fx, unlockAudio } from '../../core/audio/sfx';
 import { fun } from '../../core/fun/store';
 import { haptic } from '../../core/fun/feedback';
 import { ANTI_FRAUD_TIPS } from '../../core/fun/tips';
+import { useTimers } from '../../core/hooks/useTimers';
 import { useTapEgg } from '../../ui/useTapEgg';
 import styles from './PhoneFrame.module.css';
 
@@ -73,13 +73,13 @@ export function PhoneFrame({
   const [sos, setSos] = useState(false);
   const [locked, setLocked] = useState(false);
   const muted = useProgressStore((s) => s.muted);
+  const { schedule } = useTimers();
   const setMutedTo = (next: boolean) => {
     unlockAudio();
     if (useProgressStore.getState().muted !== next) {
       useProgressStore.getState().toggleMuted();
-      syncAudioMuteState(next);
     }
-    if (!next) window.setTimeout(() => fx.tick(), 30);
+    if (!next) schedule(() => fx.tick(), 30, 'phone-unmute-tick');
     haptic(8);
     setVolumeHud(true);
   };
@@ -102,13 +102,13 @@ export function PhoneFrame({
 
     update();
     const ro = new ResizeObserver(update);
-    if (wrapRef.current) ro.observe(wrapRef.current);
+    if (!isMobile && wrapRef.current) ro.observe(wrapRef.current);
     window.addEventListener('resize', update);
     return () => {
       ro.disconnect();
       window.removeEventListener('resize', update);
     };
-  }, []);
+  }, [isMobile]);
 
   useEffect(() => {
     if (!islandTip) return;
@@ -129,7 +129,7 @@ export function PhoneFrame({
       haptic(10);
       if (count === 1) {
         setLocked(true);
-        window.setTimeout(() => setLocked(false), 380);
+        schedule(() => setLocked(false), 380, 'phone-lock-flash');
       }
     },
     onTrigger: () => {

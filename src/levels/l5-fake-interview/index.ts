@@ -7,7 +7,7 @@ const level: LevelDefinition = {
   title: '一场云端面试',
   sceneTime: '14:30',
   device: 'desktop',
-  backdrop: 'media/l5-fake-interview/wallpaper.webp',
+  backdrop: 'media/l5-fake-interview/backdrop.webp',
   openingLine: '邮箱收到一封“星海科技 AI 产品远程实习”的复试邀请，日薪 600，今天面完就能入职。',
   signals: [
     {

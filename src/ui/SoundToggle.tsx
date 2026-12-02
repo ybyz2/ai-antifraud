@@ -1,20 +1,20 @@
 import clsx from 'clsx';
 import { useProgressStore } from '../core/progress/store';
-import { syncAudioMuteState } from '../core/audio/audioManager';
 import { sfx, unlockAudio } from '../core/audio/sfx';
+import { useTimers } from '../core/hooks/useTimers';
 import styles from './SoundToggle.module.css';
 
 /** Equaliser-bar sound switch. Bars dance when on, lie flat when muted. */
 export function SoundToggle({ className, withLabel = false }: { className?: string; withLabel?: boolean }) {
   const muted = useProgressStore((s) => s.muted);
   const toggleMuted = useProgressStore((s) => s.toggleMuted);
+  const { schedule } = useTimers();
 
   const onClick = () => {
     unlockAudio();
     const next = !muted;
     toggleMuted();
-    syncAudioMuteState(next);
-    if (!next) window.setTimeout(() => sfx.pop(), 30);
+    if (!next) schedule(() => sfx.pop(), 30, 'unmute-pop');
   };
 
   return (

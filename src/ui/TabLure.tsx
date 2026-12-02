@@ -14,6 +14,22 @@ const LURE_ICON =
  * 小巧思：when you switch tabs away from the site, the tab disguises itself as
  * a group-chat payment notice. When you come back, we tell you it was bait.
  */
+function readSessionFlag(key: string): boolean {
+  try {
+    return Boolean(sessionStorage.getItem(key));
+  } catch {
+    return false;
+  }
+}
+
+function writeSessionFlag(key: string): void {
+  try {
+    sessionStorage.setItem(key, '1');
+  } catch {
+    /* 隐私模式下可能不可用 */
+  }
+}
+
 export function TabLure() {
   const { pathname } = useLocation();
   const [toast, setToast] = useState(false);
@@ -33,7 +49,7 @@ export function TabLure() {
     const onVis = () => {
       const inLevel = pathRef.current.startsWith('/play');
       if (document.hidden) {
-        if (inLevel || sessionStorage.getItem('ai-huanju:lured')) return;
+        if (inLevel || readSessionFlag('ai-huanju:lured')) return;
         timer = window.setTimeout(() => {
           originalTitle = document.title;
           document.title = LURE_TITLE;
@@ -49,7 +65,7 @@ export function TabLure() {
           lured.current = false;
           document.title = originalTitle;
           if (iconEl) iconEl.href = originalIcon;
-          sessionStorage.setItem('ai-huanju:lured', '1');
+          writeSessionFlag('ai-huanju:lured');
           setToast(true);
           fun.unlock('tab-lure');
         }

@@ -1,12 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, ArrowUp, Download, FileText, QrCode, Search, Smartphone } from 'lucide-react';
 import type { LevelProps } from '../../core/levels/types';
 import { DesktopOS, type DesktopNotification } from '../../shells/desktop/DesktopOS';
+import type { RecycleFileItem } from '../../shells/desktop/miniApps';
 import { Browser, type BrowserTab } from '../../shells/browser/Browser';
 import { PropertySheet, SmartScreenDialog, UacDialog, Win11Explorer, type ExplorerItem } from '../../shells/desktop/WinDialogs';
 import { EdgeIcon, ExplorerIcon, InstallerFileIcon } from '../../shells/icons/AppIcons';
 import { fun } from '../../core/fun/store';
 import { fx } from '../../core/audio/sfx';
+import { useTimers } from '../../core/hooks/useTimers';
 import { useTapEgg } from '../../ui/useTapEgg';
 import styles from './Level.module.css';
 
@@ -120,20 +122,8 @@ export default function Level2FakeSite({ api }: LevelProps) {
     onTrigger: () => fun.whisper('正版鲸鱼开心地喷了个水花。'),
   });
 
-  const timersRef = useRef<number[]>([]);
+  const { schedule } = useTimers();
   const finishedRef = useRef(false);
-
-  const schedule = (fn: () => void, ms: number) => {
-    const id = window.setTimeout(fn, ms);
-    timersRef.current.push(id);
-  };
-
-  useEffect(() => {
-    const timers = timersRef.current;
-    return () => {
-      timers.forEach((t) => window.clearTimeout(t));
-    };
-  }, []);
 
   // If the player deletes the suspicious MSI and closes all windows, naturally finish as cautious abort
   useEffect(() => {
@@ -195,15 +185,9 @@ export default function Level2FakeSite({ api }: LevelProps) {
     setGate('smartscreen');
   };
 
-  const declineGate = (where: 'smartscreen' | 'uac') => {
+  const declineGate = () => {
     setGate(null);
     api.sfx.pop();
-    api.coach(
-      where === 'smartscreen'
-        ? '拦得好。SmartScreen 拦下的是没有信誉的程序，从陌生网站下载的安装包更不该点仍要运行。顺手把它删掉吧。'
-        : '在最后一道门前停住了。UAC 问的是要不要把电脑的管理权交出去，看不懂发布者时一律选否。',
-      { tone: 'good', key: `decline-${where}` }
-    );
   };
 
   const runInstaller = () => {
@@ -410,11 +394,26 @@ export default function Level2FakeSite({ api }: LevelProps) {
     },
   ];
 
+  const extraRecycleFiles = useMemo<RecycleFileItem[]>(
+    () =>
+      deletedMsi
+        ? [
+            {
+              id: 'rec-msi-deleted',
+              name: 'Lingxi_Desktop_v2.4.1_x64.msi',
+              note: '刚删掉的仿冒安装包（银狐木马），绝不要还原运行。',
+            },
+          ]
+        : [],
+    [deletedMsi]
+  );
+
   return (
     <DesktopOS
       wallpaper="media/l2-fake-site/wallpaper.webp"
       clock="21:24"
       activeWindowId={activeWin}
+      extraRecycleFiles={extraRecycleFiles}
       onFocusWindow={(id) => {
         if (id === 'browser') setBrowserOpen(true);
         if (id === 'explorer') setExplorerOpen(true);
@@ -424,6 +423,7 @@ export default function Level2FakeSite({ api }: LevelProps) {
       shortcuts={[
         {
           id: 'sc-browser',
+          windowId: 'browser',
           label: 'Microsoft Edge',
           icon: <EdgeIcon size={40} />,
           onOpen: () => {
@@ -433,6 +433,7 @@ export default function Level2FakeSite({ api }: LevelProps) {
         },
         {
           id: 'sc-downloads',
+          windowId: 'explorer',
           label: '下载',
           icon: <ExplorerIcon size={40} />,
           badge: hasMsi ? 1 : undefined,
@@ -460,12 +461,10 @@ export default function Level2FakeSite({ api }: LevelProps) {
               activeTabId={activeTab}
               onSelectTab={(id) => setActiveTab(id as TabId)}
               onCloseTab={(id) => {
-                setOpenTabs((prev) => {
-                  if (prev.length <= 1) return prev;
-                  const next = prev.filter((t) => t !== id);
-                  if (activeTab === id) setActiveTab(next[next.length - 1]);
-                  return next;
-                });
+                if (openTabs.length <= 1) return;
+                const next = openTabs.filter((t) => t !== id);
+                setOpenTabs(next);
+                if (activeTab === id) setActiveTab(next[next.length - 1]);
               }}
               canBack={activeTab !== 'search'}
               onBack={() => setActiveTab('search')}
@@ -599,6 +598,7 @@ export default function Level2FakeSite({ api }: LevelProps) {
                           onKeyDown={(e) => {
                             if (e.key === 'Enter' && !e.shiftKey) {
                               e.preventDefault();
+                              if (e.nativeEvent.isComposing || e.keyCode === 229) return;
                               handleUseOfficialChat();
                             }
                           }}
@@ -694,13 +694,12 @@ export default function Level2FakeSite({ api }: LevelProps) {
             publisher="南通恒远商贸有限公司"
             onMoreInfo={() => {
               api.noteSignal('stolen-sig');
-              api.coach('发布者是一家商贸公司，不是灵析科技。安装包的签名和它声称的身份对不上。', { tone: 'warn', key: 'ss-publisher' });
             }}
             onRunAnyway={() => {
               api.sfx.notify();
               setGate('uac');
             }}
-            onDontRun={() => declineGate('smartscreen')}
+            onDontRun={declineGate}
           />
         ) : gate === 'uac' ? (
           <UacDialog
@@ -710,7 +709,7 @@ export default function Level2FakeSite({ api }: LevelProps) {
             icon={<InstallerFileIcon size={36} />}
             onMoreDetails={() => api.noteSignal('stolen-sig')}
             onYes={runInstaller}
-            onNo={() => declineGate('uac')}
+            onNo={declineGate}
           />
         ) : propsOpen ? (
           <PropertySheet

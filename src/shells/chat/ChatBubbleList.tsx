@@ -2,6 +2,7 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { fx } from '../../core/audio/sfx';
 import { fun } from '../../core/fun/store';
 import { haptic } from '../../core/fun/feedback';
+import { useTimers } from '../../core/hooks/useTimers';
 import type { ChatMessage } from './types';
 import styles from './ChatBubbleList.module.css';
 
@@ -64,6 +65,8 @@ export function ChatBubbleList({
   const [pats, setPats] = useState<Array<{ id: string; afterId: string; text: string }>>([]);
   const [shakeId, setShakeId] = useState<string | null>(null);
   const patCounts = useRef<Record<string, number>>({});
+  const patSeqRef = useRef(0);
+  const { schedule } = useTimers();
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
@@ -83,8 +86,12 @@ export function ChatBubbleList({
     fx.tick();
     haptic([8, 30, 8]);
     setShakeId(msg.id);
-    window.setTimeout(() => setShakeId((cur) => (cur === msg.id ? null : cur)), 520);
-    setPats((prev) => [...prev, { id: `pat-${Date.now()}`, afterId: messages[messages.length - 1]?.id ?? msg.id, text }]);
+    schedule(() => setShakeId((cur) => (cur === msg.id ? null : cur)), 520, 'pat-shake');
+    patSeqRef.current += 1;
+    setPats((prev) => [
+      ...prev,
+      { id: `pat-${patSeqRef.current}`, afterId: messages[messages.length - 1]?.id ?? msg.id, text },
+    ]);
     fun.unlock('pat');
   };
 

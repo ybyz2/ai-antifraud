@@ -16,6 +16,7 @@ import type { CaseCategory } from '../../content/cases/types';
 import { getAllLevels } from '../../core/levels/registry';
 import { areAllLevelsCompleted, useProgressStore } from '../../core/progress/store';
 import { sfx, unlockAudio } from '../../core/audio/sfx';
+import { useTimers } from '../../core/hooks/useTimers';
 import { SoundToggle } from '../../ui/SoundToggle';
 import { useIrisNavigate } from '../../ui/transition';
 import { useFunStore } from '../../core/fun/store';
@@ -30,6 +31,96 @@ const CATEGORY_LABELS: Record<'all' | CaseCategory, string> = {
 
 const HOTLINE_RE = /^(110|96110|12321)(?=：)/;
 
+let lastCopyAnnouncement = '';
+
+function legacyCopy(text: string): boolean {
+  const prevFocus = document.activeElement as HTMLElement | null;
+  const field = Object.assign(document.createElement('textarea'), { value: text });
+  field.setAttribute('readonly', '');
+  field.style.cssText = 'position:fixed;inset-block-start:0;opacity:0';
+  document.body.append(field);
+  field.select();
+  try {
+    return document.execCommand('copy');
+  } catch {
+    return false;
+  } finally {
+    field.remove();
+    prevFocus?.focus({ preventScroll: true });
+  }
+}
+
+/** 符合现代无障碍标准的复制按钮：异步 Clipboard + 回退、成功/失败双态与按钮外独立 live region 播报 */
+function HotlineCopyButton({ hotline }: { hotline: string }) {
+  const [status, setStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const [liveText, setLiveText] = useState('');
+  const { schedule } = useTimers();
+
+  const handleCopy = async () => {
+    unlockAudio();
+    sfx.pop();
+    let ok = false;
+    try {
+      if (navigator.clipboard?.writeText) {
+        const write = navigator.clipboard.writeText(hotline).then(
+          () => true,
+          () => false
+        );
+        const timeout = new Promise<boolean>((resolve) => {
+          window.setTimeout(() => resolve(false), 800);
+        });
+        ok = await Promise.race([write, timeout]);
+      }
+      if (!ok) {
+        ok = legacyCopy(hotline);
+      }
+    } catch {
+      ok = legacyCopy(hotline);
+    }
+
+    setStatus(ok ? 'copied' : 'failed');
+    let msg = ok ? `已复制 ${hotline}` : '复制失败';
+    if (msg === lastCopyAnnouncement) msg += '\u00A0';
+    lastCopyAnnouncement = msg;
+    setLiveText('');
+    requestAnimationFrame(() => setLiveText(msg));
+
+    schedule(
+      () => {
+        setStatus('idle');
+        setLiveText('');
+      },
+      2000,
+      'copy-reset'
+    );
+  };
+
+  return (
+    <span className={styles.copyWrap}>
+      <button
+        type="button"
+        className={styles.copyBtn}
+        data-copied={status === 'copied' ? 'true' : undefined}
+        data-failed={status === 'failed' ? 'true' : undefined}
+        aria-label={`复制反诈号码 ${hotline}`}
+        onClick={() => void handleCopy()}
+      >
+        {status === 'copied' ? (
+          <Check size={12} aria-hidden="true" />
+        ) : status === 'failed' ? (
+          <X size={12} aria-hidden="true" />
+        ) : (
+          <Copy size={12} aria-hidden="true" />
+        )}
+        <span>{status === 'copied' ? '已复制' : status === 'failed' ? '复制失败' : hotline}</span>
+      </button>
+      <span className="visually-hidden" role="status">
+        {liveText}
+      </span>
+    </span>
+  );
+}
+
 export function CasesPage() {
   const { caseId } = useParams<{ caseId?: string }>();
   const go = useIrisNavigate();
@@ -41,7 +132,6 @@ export function CasesPage() {
   const [query, setQuery] = useState('');
   const [redactForId, setRedactForId] = useState<string | null>(null);
   const [revealedFlags, setRevealedFlags] = useState<Record<string, boolean>>({});
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const searchRef = useRef<HTMLInputElement | null>(null);
 
   const allCases = useMemo(() => getAllCases(), []);
@@ -51,6 +141,30 @@ export function CasesPage() {
   const prevCase = selectedIdx > 0 ? allCases[selectedIdx - 1] : undefined;
   const nextCase =
     selectedIdx >= 0 && selectedIdx < allCases.length - 1 ? allCases[selectedIdx + 1] : undefined;
+
+  const categoryCounts = useMemo(() => {
+    const counts: Record<'all' | CaseCategory, number> = {
+      all: allCases.length,
+      'level-recap': 0,
+      variant: 0,
+      official: 0,
+    };
+    for (const c of allCases) counts[c.category] += 1;
+    return counts;
+  }, [allCases]);
+
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return allCases.filter((c) => {
+      if (filter !== 'all' && c.category !== filter) return false;
+      if (!q) return true;
+      return (
+        c.title.toLowerCase().includes(q) ||
+        c.summary.toLowerCase().includes(q) ||
+        c.source.toLowerCase().includes(q)
+      );
+    });
+  }, [allCases, filter, query]);
 
   // Scroll to top when switching case detail pages
   useEffect(() => {
@@ -65,9 +179,10 @@ export function CasesPage() {
   // Keyboard shortcuts: "/" focuses search in list; Esc/Arrows navigate in detail
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
+      if (useFunStore.getState().vaultOpen) return;
       const target = e.target as HTMLElement | null;
-      const typing = target && /^(INPUT|TEXTAREA)$/.test(target.tagName);
+      const typing = target && (target.isContentEditable || /^(INPUT|TEXTAREA)$/.test(target.tagName));
 
       if (!selected && e.key === '/' && !typing) {
         e.preventDefault();
@@ -92,32 +207,17 @@ export function CasesPage() {
     return <Navigate to="/" replace />;
   }
 
-  const visible = allCases.filter((c) => {
-    if (filter !== 'all' && c.category !== filter) return false;
-    const q = query.trim().toLowerCase();
-    if (!q) return true;
-    return (
-      c.title.toLowerCase().includes(q) ||
-      c.summary.toLowerCase().includes(q) ||
-      c.source.toLowerCase().includes(q)
-    );
-  });
-
-  const countOf = (cat: 'all' | CaseCategory) =>
-    cat === 'all' ? allCases.length : allCases.filter((c) => c.category === cat).length;
-
   const handleCardPointer = (e: React.PointerEvent<HTMLButtonElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
     e.currentTarget.style.setProperty('--cx', `${(e.clientX - r.left).toFixed(1)}px`);
     e.currentTarget.style.setProperty('--cy', `${(e.clientY - r.top).toFixed(1)}px`);
   };
 
-  const copyHotline = (num: string) => {
+  const toggleFlagReveal = (flagKey: string) => {
+    if (!redactMode) return;
     unlockAudio();
     sfx.pop();
-    void navigator.clipboard?.writeText(num);
-    setCopiedKey(num);
-    window.setTimeout(() => setCopiedKey((cur) => (cur === num ? null : cur)), 1800);
+    setRevealedFlags((prev) => ({ ...prev, [flagKey]: !prev[flagKey] }));
   };
 
   return (
@@ -214,11 +314,16 @@ export function CasesPage() {
                         key={i}
                         className={styles.flagItem}
                         data-hidden={hidden ? 'true' : 'false'}
-                        onClick={() => {
+                        role={redactMode ? 'button' : undefined}
+                        tabIndex={redactMode ? 0 : undefined}
+                        aria-pressed={redactMode ? !hidden : undefined}
+                        onClick={() => toggleFlagReveal(flagKey)}
+                        onKeyDown={(e) => {
                           if (!redactMode) return;
-                          unlockAudio();
-                          sfx.pop();
-                          setRevealedFlags((prev) => ({ ...prev, [flagKey]: !prev[flagKey] }));
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            toggleFlagReveal(flagKey);
+                          }
                         }}
                       >
                         <span className={styles.flagText}>{r}</span>
@@ -241,16 +346,7 @@ export function CasesPage() {
                   return (
                     <li key={i}>
                       <span>{d}</span>
-                      {hotline && (
-                        <button
-                          type="button"
-                          className={styles.copyBtn}
-                          onClick={() => copyHotline(hotline)}
-                        >
-                          {copiedKey === hotline ? <Check size={12} /> : <Copy size={12} />}
-                          <span>{copiedKey === hotline ? '已复制' : hotline}</span>
-                        </button>
-                      )}
+                      {hotline && <HotlineCopyButton hotline={hotline} />}
                     </li>
                   );
                 })}
@@ -302,7 +398,7 @@ export function CasesPage() {
                       onClick={() => setFilter(cat)}
                     >
                       <span>{CATEGORY_LABELS[cat]}</span>
-                      <em>{countOf(cat)}</em>
+                      <em>{categoryCounts[cat]}</em>
                     </button>
                   ))}
                 </div>

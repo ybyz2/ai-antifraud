@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { useLocation } from 'react-router';
 import { Eye, Sparkles, Trophy } from 'lucide-react';
 import { useFunStore, setRewardFx, fun, type FunToast } from '../core/fun/store';
@@ -6,9 +6,11 @@ import { getAchievement, getSeal, SEALS } from '../core/fun/achievements';
 import { createSequenceMatcher } from '../core/fun/sequence';
 import { isNightOwl } from '../core/fun/rules';
 import { haptic } from '../core/fun/feedback';
+import { useTimers } from '../core/hooks/useTimers';
 import { fx, unlockAudio } from '../core/audio/sfx';
-import { Vault } from './Vault';
 import styles from './FunLayer.module.css';
+
+const Vault = lazy(() => import('./Vault').then((m) => ({ default: m.Vault })));
 
 const TOAST_MS: Record<FunToast['kind'], number> = {
   achievement: 4600,
@@ -122,17 +124,22 @@ function ToastCard({ toast }: { toast: FunToast }) {
   );
 }
 
-/** 全局趣味层：成就提示、按键彩蛋、X 光模式、控制台接口、收藏柜 */
+/** 全局趣味层：成就提示、按键彩蛋、X 光模式、控制台接口、收藏柜（按需懒加载） */
 export function FunLayer() {
   const { pathname } = useLocation();
+  const inLevel = pathname.startsWith('/play/');
   const toasts = useFunStore((s) => s.toasts);
+  const clearToasts = useFunStore((s) => s.clearToasts);
   const xray = useFunStore((s) => s.xray);
   const vaultOpen = useFunStore((s) => s.vaultOpen);
   const setVaultOpen = useFunStore((s) => s.setVaultOpen);
   const [police, setPolice] = useState(false);
+  const { schedule } = useTimers();
 
   useEffect(() => {
     setRewardFx((kind) => {
+      const curPath = window.location.hash.replace(/^#/, '') || '/';
+      if (curPath.startsWith('/play/')) return;
       if (kind === 'achievement') {
         fx.achievement();
         haptic([12, 40, 18]);
@@ -152,6 +159,10 @@ export function FunLayer() {
   }, []);
 
   useEffect(() => {
+    if (inLevel && toasts.length > 0) clearToasts();
+  }, [inLevel, toasts.length, clearToasts]);
+
+  useEffect(() => {
     document.documentElement.dataset.xray = xray ? 'on' : 'off';
   }, [xray]);
 
@@ -159,7 +170,7 @@ export function FunLayer() {
     const hotline = createSequenceMatcher(['9', '6', '1', '1', '0']);
     const police110 = createSequenceMatcher(['1', '1', '0']);
     const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
       if (isTyping(e.target)) return;
 
       const isHotline = hotline(e.key);
@@ -175,7 +186,7 @@ export function FunLayer() {
         fx.siren();
         haptic([80, 60, 80, 60, 80]);
         setPolice(true);
-        window.setTimeout(() => setPolice(false), 1900);
+        schedule(() => setPolice(false), 1900, 'police-flash');
         fun.unlock('police');
         fun.whisper('遇到诈骗或已被骗，第一时间拨打 110 报警。', 'warn');
         return;
@@ -188,27 +199,31 @@ export function FunLayer() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [setVaultOpen]);
+  }, [schedule, setVaultOpen]);
 
   useEffect(() => {
     if (pathname.startsWith('/play/')) fun.unlock('first-step');
   }, [pathname]);
 
-  const stack = toasts.filter((t) => t.kind !== 'whisper');
-  const whisper = toasts.filter((t) => t.kind === 'whisper').slice(-1);
+  const stack = inLevel ? [] : toasts.filter((t) => t.kind !== 'whisper');
+  const whisper = inLevel ? [] : toasts.filter((t) => t.kind === 'whisper').slice(-1);
 
   return (
     <>
-      <div className={styles.toastStack} aria-live="polite">
-        {stack.map((t) => (
-          <ToastCard key={t.key} toast={t} />
-        ))}
-      </div>
-      <div className={styles.whisperStack} aria-live="polite">
-        {whisper.map((t) => (
-          <ToastCard key={t.key} toast={t} />
-        ))}
-      </div>
+      {!inLevel && (
+        <>
+          <div className={styles.toastStack} aria-live="polite">
+            {stack.map((t) => (
+              <ToastCard key={t.key} toast={t} />
+            ))}
+          </div>
+          <div className={styles.whisperStack} aria-live="polite">
+            {whisper.map((t) => (
+              <ToastCard key={t.key} toast={t} />
+            ))}
+          </div>
+        </>
+      )}
 
       {xray && (
         <div className={styles.xrayBadge} role="status">
@@ -219,7 +234,11 @@ export function FunLayer() {
 
       {police && <div className={styles.police} data-strobe aria-hidden="true" />}
 
-      {vaultOpen && <Vault onClose={() => setVaultOpen(false)} />}
+      {vaultOpen && (
+        <Suspense fallback={null}>
+          <Vault onClose={() => setVaultOpen(false)} />
+        </Suspense>
+      )}
     </>
   );
 }
