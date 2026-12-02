@@ -431,6 +431,7 @@
   border-left: 1px solid #e2e2e2;
   display: flex;
   flex-direction: column;
+  overflow-y: auto;
 }
 
 .drawerHead {
@@ -1235,4 +1236,291 @@ button.fakeSeal:hover {
 .membersDrawer,
 .railPanel {
   padding-top: 26px;
+}
+
+/* ── 新增：多联系人、可滚动会话列表、通讯录、朋友圈与假截图核验 ── */
+.sessionScroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 10px;
+}
+
+.sessionSearch input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  font-size: 12.5px;
+  color: #191919;
+  outline: none;
+}
+
+.sessionSearch input::placeholder {
+  color: #a6a6a6;
+}
+
+.searchClear {
+  border: 0;
+  background: transparent;
+  color: #888888;
+  display: grid;
+  place-items: center;
+  padding: 2px;
+}
+
+.sessionEmpty {
+  padding: 28px 16px;
+  text-align: center;
+  font-size: 12.5px;
+  color: #888888;
+}
+
+.sessionAvatarWrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.unreadDot {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #fa5151;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 600;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 0 1.5px #f2f2f2;
+}
+
+.railIcon {
+  position: relative;
+}
+
+.railBadge {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #fa5151;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 600;
+  display: grid;
+  place-items: center;
+}
+
+.avatarGlyph {
+  display: grid;
+  place-items: center;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.verifiedTag {
+  color: #07c160;
+  font-weight: 500;
+}
+
+.sessionItem[data-active='true'] .verifiedTag {
+  color: #ffffff;
+}
+
+.headerVerifiedBadge {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(7, 193, 96, 0.12);
+  color: #06964b;
+  font-size: 11px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+/* 通讯录视图 */
+.dirGroup {
+  padding: 6px 8px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dirLabel {
+  padding: 4px 10px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #8c8c8c;
+  letter-spacing: 0.04em;
+}
+
+.dirItem {
+  border: 0;
+  background: transparent;
+  padding: 8px 10px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  transition: background-color 120ms ease;
+}
+
+.dirItem:hover {
+  background: #e5e5e5;
+}
+
+.dirAvatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.dirMeta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.dirMeta strong {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: #191919;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dirMeta span {
+  font-size: 11px;
+  color: #888888;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 朋友圈侧栏动态 */
+.momentsList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 340px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.momentCard {
+  padding: 8px 9px;
+  border-radius: 7px;
+  background: #f7f7f7;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.momentHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.momentAvatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 5px;
+  object-fit: cover;
+  flex-shrink: 0;
+  font-size: 11px;
+}
+
+.momentHead strong {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: #191919;
+}
+
+.momentHead span {
+  display: block;
+  font-size: 10.5px;
+  color: #8c8c8c;
+}
+
+.momentCard p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #333333;
+}
+
+/* 群成员抽屉增强 */
+.tileAvatarWrap {
+  position: relative;
+}
+
+.ownerBadge {
+  position: absolute;
+  left: 50%;
+  bottom: -4px;
+  transform: translateX(-50%);
+  padding: 0 4px;
+  border-radius: 3px;
+  background: #07c160;
+  color: #ffffff;
+  font-size: 9px;
+  line-height: 13px;
+  white-space: nowrap;
+}
+
+.drawerFootnote {
+  font-size: 11px;
+  color: #999999;
+  padding-top: 4px;
+  border-top: 1px solid #eeeeee;
+}
+
+/* 资料卡与水军截图核验 */
+.profileRole {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #f0f2f5;
+  color: #555555;
+  font-size: 11px;
+  font-weight: 500;
+  vertical-align: middle;
+}
+
+button.shillReceipt {
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+button.shillReceipt:hover {
+  border-color: #07c160;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+}
+
+.receiptHead {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #07c160;
 }

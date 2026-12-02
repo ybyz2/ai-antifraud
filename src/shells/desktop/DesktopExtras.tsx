@@ -15,7 +15,6 @@ import {
   WeChatIcon,
 } from '../icons/AppIcons';
 import { fun } from '../../core/fun/store';
-import { tipForDay } from '../../core/fun/tips';
 import { fx } from '../../core/audio/sfx';
 import { haptic } from '../../core/fun/feedback';
 import { useTimers } from '../../core/hooks/useTimers';
@@ -23,15 +22,15 @@ import { evaluateSimple } from './calc';
 import { MINI_APP_TITLES, type MiniAppId, type RecycleFileItem } from './miniApps';
 import styles from './DesktopExtras.module.css';
 
-const NOTEPAD_TEXT = `反诈备忘录.txt
+const NOTEPAD_TEXT = `备忘录.txt
 
 1. 群里有人收钱，先私聊老师本人确认。
-2. 下载软件只认官网域名，广告位一律跳过。
+2. 下载软件先核对浏览器地址栏主域名。
 3. 兼职要先交钱的，不干。
 4. 面试要共享整个屏幕、要验证码的，退会。
 5. 熟人借钱：挂掉，打他通讯录里原来的号码。
 6. 视频里的脸也可能是假的，让他挥挥手、转转头。
-7. 被骗了别慌：110 报警，96110 咨询。
+7. 遇到异常情况：110 报警，96110 咨询。
 
 ————————————————
 PS：听说首页敲 110 会有警灯。
@@ -160,7 +159,7 @@ function RecycleApp({ files, onDeleteFile, onEmpty }: RecycleAppProps) {
   return (
     <div className={styles.recycle}>
       {files.length === 0 ? (
-        <div className={styles.recycleEmpty}>回收站已清空。可疑的东西，就该这样处理掉。</div>
+        <div className={styles.recycleEmpty}>回收站已清空</div>
       ) : (
         <ul data-emptying={emptying ? 'true' : 'false'}>
           {files.map((f) => (
@@ -237,7 +236,7 @@ function WifiApp() {
             data-ok={n.ok ? 'true' : 'false'}
             onClick={() => {
               fx.tick();
-              fun.whisper(n.ok ? '已经连着校园网了。' : '陌生开放 WiFi 别登录网银、别扫码领红包。', n.ok ? 'info' : 'warn');
+              fun.whisper(n.ok ? '已经连着校园网了。' : '开放网络，当前未连接。', 'info');
             }}
           >
             <Wifi size={14} />
@@ -262,6 +261,8 @@ function parseDesktopDate(dateStr?: string): { year: number; month: number; day:
   return { year, month, day };
 }
 
+const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'] as const;
+
 function CalendarApp({ date }: { date?: string }) {
   const { year, month, day: today } = useMemo(() => parseDesktopDate(date), [date]);
   const [picked, setPicked] = useState(today);
@@ -272,6 +273,7 @@ function CalendarApp({ date }: { date?: string }) {
     for (let d = 1; d <= totalDays; d += 1) out.push(d);
     return out;
   }, [year, month]);
+  const weekday = WEEKDAYS[new Date(year, month - 1, picked).getDay()];
 
   return (
     <div className={styles.calendar}>
@@ -279,7 +281,7 @@ function CalendarApp({ date }: { date?: string }) {
         {year} 年 {month} 月
       </div>
       <div className={styles.calGrid}>
-        {['日', '一', '二', '三', '四', '五', '六'].map((w) => (
+        {WEEKDAYS.map((w) => (
           <span key={w} className={styles.calWeek}>
             {w}
           </span>
@@ -303,11 +305,11 @@ function CalendarApp({ date }: { date?: string }) {
           )
         )}
       </div>
-      <div className={styles.calTip}>
+      <div className={styles.calAgenda}>
         <strong>
-          {month} 月 {picked} 日 反诈提醒
+          {month} 月 {picked} 日 星期{weekday}
         </strong>
-        <span>{tipForDay(picked)}</span>
+        <span>暂无日程</span>
       </div>
     </div>
   );
@@ -371,7 +373,7 @@ export function MiniAppWindow({
       </header>
       <div className={styles.miniBody}>
         {app === 'notepad' && <pre className={styles.notepad}>{NOTEPAD_TEXT}</pre>}
-        {app === 'blank' && <pre className={styles.notepad}>这是一个空文档，就像骗子承诺的回报一样空。</pre>}
+        {app === 'blank' && <pre className={styles.notepad}>（空白文档）</pre>}
         {app === 'calc' && <CalcApp />}
         {app === 'recycle' && (
           <RecycleApp files={recycleFiles} onDeleteFile={onDeleteRecycleFile} onEmpty={onEmptyRecycle} />
@@ -381,16 +383,16 @@ export function MiniAppWindow({
         {app === 'settings' && (
           <div className={styles.settings}>
             <div>
-              <span>防骗模式</span>
-              <strong>已开启</strong>
+              <span>设备名称</span>
+              <strong>LAPTOP-LIN2401</strong>
             </div>
             <div>
-              <span>来电预警</span>
-              <strong>建议安装国家反诈中心 App</strong>
+              <span>网络状态</span>
+              <strong>JCU-Student（已连接）</strong>
             </div>
             <div>
               <span>系统版本</span>
-              <strong>幻局 OS 26H2</strong>
+              <strong>Windows 11 家庭中文版 24H2</strong>
             </div>
           </div>
         )}
@@ -421,10 +423,10 @@ export function StartMenu({
     { id: 'recycle', label: '回收站', icon: <RecycleIcon full={recycleFull} /> },
   ];
   const whispers: Record<'edge' | 'wechat' | 'explorer' | 'store', string> = {
-    edge: '浏览器已经开着了。记住：下载软件只认官网。',
-    wechat: '微信里那个班级群，你已经见识过了。',
-    explorer: '下载文件夹里放着什么，你比谁都清楚。',
-    store: '正规软件优先去应用商店下载，签名和来源都有保障。',
+    edge: '浏览器已经开着了。',
+    wechat: '电脑端微信未登录。',
+    explorer: '下载文件夹里还留着刚下好的文件。',
+    store: '校园网下 Microsoft Store 加载较慢。',
   };
   return (
     <motion.div
@@ -488,7 +490,7 @@ export function StartMenu({
             type="button"
             onClick={() => {
               fx.tick();
-              fun.whisper('期末复习提纲第一条：别在群里乱扫码。');
+              fun.whisper('高数、数据结构与计网，下周就要考了。');
             }}
           >
             <FileText size={26} color="#c43e1c" />

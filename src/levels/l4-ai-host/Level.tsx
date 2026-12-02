@@ -1,6 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { ChevronLeft, ChevronRight, Gift, Headphones, MoreHorizontal, Share2, ShieldAlert, Store, X } from 'lucide-react';
+import {
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Gift,
+  Headphones,
+  MoreHorizontal,
+  Share2,
+  ShieldAlert,
+  ShieldCheck,
+  Store,
+  X,
+} from 'lucide-react';
 import type { LevelProps } from '../../core/levels/types';
 import { PhoneFrame } from '../../shells/phone/PhoneFrame';
 import { fun } from '../../core/fun/store';
@@ -10,6 +22,32 @@ import { useTimers } from '../../core/hooks/useTimers';
 import { useTapEgg } from '../../ui/useTapEgg';
 import { VideoStage } from '../../ui/VideoStage';
 import { L4_CLIPS } from '../../content/videos';
+import {
+  buildLiveQuestions,
+  buildReportSummary,
+  buildServiceQuestions,
+  BUYER_QA,
+  GUARANTEE_ITEMS,
+  HEART_COLORS,
+  INITIAL_EVIDENCE,
+  LIVE_DANMAKU_POOL,
+  LIVE_ENTRIES,
+  MEDIA_BASE,
+  PRODUCT_REVIEWS,
+  PRODUCT_SPECS,
+  REVIEW_TAGS,
+  SERVICE_INITIAL_GREETING,
+  SHOP_LICENSE,
+  SHOP_METRICS,
+  SHOP_OTHER_ITEMS,
+  TEARDOWN_SPECS,
+  type ClipId,
+  type EvidenceState,
+  type LiveDanmakuItem,
+  type LiveQuestionOption,
+  type ServiceQuestionOption,
+  type SheetKind,
+} from './data';
 import styles from './Level.module.css';
 
 interface Floater {
@@ -19,147 +57,398 @@ interface Floater {
   hue: number;
 }
 
-const HEART_COLORS = [350, 20, 45, 300, 200];
+interface ServiceMessage {
+  id: string;
+  role: 'merchant' | 'user';
+  text: string;
+}
 
-const M = './media/l4-ai-host';
+type AftermathState =
+  | { kind: 'reported'; title: string; detail: string; reason: string }
+  | { kind: 'paid'; sku: 'std' | 'vip'; amount: string }
+  | null;
+
 const CLIPS = Object.values(L4_CLIPS);
-type ClipId = keyof typeof L4_CLIPS;
-const ENTRIES = ['小周同学', '夜猫子阿杰', '宝妈副业日记', '电子厂阿强', '冷静吃瓜', '风清扬'];
 
-const DANMAKU = [
-  { id: 'd1', user: '风清扬', text: '上个月买了两台，今天已经回本一半了！' },
-  { id: 'd2', user: '小鹿同学', text: '插上网线真能自动卖 Token 吗？' },
-  { id: 'd3', user: '宝妈副业日记', text: '刚提现 120 秒到支付宝，准备再拍一台' },
-  { id: 'd4', user: '电子厂阿强', text: '1号链接还有现货吗？' },
-  { id: 'd5', user: '冷静吃瓜', text: '点进去看了下，商品页怎么没写具体配置型号？' },
-];
-
-type SheetKind = 'sku' | 'params' | 'guarantee' | 'shop' | 'service' | 'report' | null;
+function renderStars(count: number): string {
+  return '★'.repeat(count) + '☆'.repeat(Math.max(0, 5 - count));
+}
 
 export default function Level4AiHost({ api }: LevelProps) {
   const [view, setView] = useState<'live' | 'shop'>('live');
-  const [danmakuCount, setDanmakuCount] = useState(2);
+  const [liveFeed, setLiveFeed] = useState<LiveDanmakuItem[]>(() => [...LIVE_DANMAKU_POOL.slice(0, 2)]);
+  const poolIdxRef = useRef(2);
+  const feedSeqRef = useRef(0);
+
   const [income, setIncome] = useState(42.18);
   const [selectedSku, setSelectedSku] = useState<'std' | 'vip'>('std');
   const [sheet, setSheet] = useState<SheetKind>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [checkout, setCheckout] = useState<'std' | 'vip' | null>(null);
-  const [serviceAsked, setServiceAsked] = useState(false);
-  const [extraDanmaku, setExtraDanmaku] = useState<Array<{ id: string; user: string; text: string; tone?: 'self' | 'host' | 'sys' }>>([]);
+
+  const [evidence, setEvidence] = useState<EvidenceState>(INITIAL_EVIDENCE);
   const [sayOpen, setSayOpen] = useState(false);
-  const [asked, setAsked] = useState<Record<string, boolean>>({});
+  const [askedLive, setAskedLive] = useState<Record<string, boolean>>({});
+  const [livePending, setLivePending] = useState(false);
   const [banned, setBanned] = useState(false);
+
+  const [serviceMsgs, setServiceMsgs] = useState<ServiceMessage[]>(() => [
+    { id: 'srv-init', role: 'merchant', text: SERVICE_INITIAL_GREETING },
+  ]);
+  const [askedService, setAskedService] = useState<Record<string, boolean>>({});
+  const [serviceTyping, setServiceTyping] = useState(false);
+
+  const [reportReason, setReportReason] = useState<string>('');
+  const [aftermath, setAftermath] = useState<AftermathState>(null);
+  const [resolved, setResolved] = useState(false);
+  const resolvedRef = useRef(false);
+
   const [hearts, setHearts] = useState<Floater[]>([]);
   const [likes, setLikes] = useState(0);
+  const likesRef = useRef(0);
   const [following, setFollowing] = useState(false);
   const [teardown, setTeardown] = useState(false);
   const [clip, setClip] = useState<ClipId>('pitch');
   const [entry, setEntry] = useState(0);
   const [stock, setStock] = useState(37);
-  const { schedule } = useTimers();
+  const stockRef = useRef(37);
+  const baitNotedRef = useRef(false);
 
-  const pushDanmaku = (user: string, text: string, tone?: 'self' | 'host' | 'sys') =>
-    setExtraDanmaku((prev) => [...prev, { id: `x-${Date.now()}-${prev.length}`, user, text, tone }].slice(-6));
+  const { schedule, cancel, clearAll } = useTimers();
+
+  const patchEvidence = useCallback((patch: Partial<EvidenceState>) => {
+    setEvidence((prev) => ({ ...prev, ...patch }));
+  }, []);
+
+  const pushLiveItem = useCallback((item: Omit<LiveDanmakuItem, 'id'>) => {
+    feedSeqRef.current += 1;
+    const id = `live-${feedSeqRef.current}`;
+    setLiveFeed((prev) => [...prev, { ...item, id }].slice(-14));
+  }, []);
+
+  const liveQuestions = useMemo(
+    () => buildLiveQuestions(evidence, askedLive, stock),
+    [evidence, askedLive, stock]
+  );
+
+  const serviceQuestions = useMemo(
+    () => buildServiceQuestions(evidence, askedService),
+    [evidence, askedService]
+  );
+
+  const reportSummary = useMemo(() => buildReportSummary(evidence), [evidence]);
+
+  // 直播间动态节奏全部由 useTimers 托管；离开直播页或结局触发时立刻暂停清理
+  useEffect(() => {
+    if (view !== 'live' || resolved) {
+      cancel('live-danmaku');
+      cancel('live-income');
+      cancel('live-entry');
+      return;
+    }
+
+    const tickDanmaku = () => {
+      if (resolvedRef.current) return;
+      const idx = poolIdxRef.current;
+      if (idx < LIVE_DANMAKU_POOL.length) {
+        const nextItem = LIVE_DANMAKU_POOL[idx];
+        poolIdxRef.current = idx + 1;
+        if (nextItem) {
+          setLiveFeed((prev) => [...prev, nextItem].slice(-14));
+        }
+        if (poolIdxRef.current < LIVE_DANMAKU_POOL.length) {
+          schedule(tickDanmaku, 1700, 'live-danmaku');
+        }
+      }
+    };
+
+    const tickIncome = () => {
+      if (resolvedRef.current) return;
+      setIncome((v) => +(v + 0.03).toFixed(2));
+      schedule(tickIncome, 1000, 'live-income');
+    };
+
+    const tickEntry = () => {
+      if (resolvedRef.current) return;
+      setEntry((n) => n + 1);
+      const nextStock = stockRef.current > 9 ? stockRef.current - 1 : stockRef.current;
+      stockRef.current = nextStock;
+      setStock(nextStock);
+      schedule(tickEntry, 2600, 'live-entry');
+    };
+
+    if (poolIdxRef.current < LIVE_DANMAKU_POOL.length) {
+      schedule(tickDanmaku, 1600, 'live-danmaku');
+    }
+    schedule(tickIncome, 1000, 'live-income');
+    schedule(tickEntry, 2600, 'live-entry');
+
+    return () => {
+      cancel('live-danmaku');
+      cancel('live-income');
+      cancel('live-entry');
+    };
+  }, [view, resolved, schedule, cancel]);
+
+  // Escape 按层级关闭当前最顶层的弹窗 / 抽屉 / 拆机视图
+  useEffect(() => {
+    if (resolved) return;
+    if (!checkout && !teardown && !sheet && !menuOpen && !sayOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (checkout) setCheckout(null);
+      else if (teardown) setTeardown(false);
+      else if (sheet) setSheet(null);
+      else if (menuOpen) setMenuOpen(false);
+      else if (sayOpen) setSayOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [resolved, checkout, teardown, sheet, menuOpen, sayOpen]);
 
   const spawnHeart = (e: React.MouseEvent<HTMLElement>) => {
+    if (resolvedRef.current) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const id = Date.now() + Math.random();
-    const x = ((e.clientX - rect.left) / rect.width) * 100;
-    const y = ((e.clientY - rect.top) / rect.height) * 100;
-    setHearts((prev) => [...prev.slice(-24), { id, x, y, hue: HEART_COLORS[Math.floor(Math.random() * HEART_COLORS.length)] }]);
-    schedule(() => setHearts((prev) => prev.filter((h) => h.id !== id)), 1100);
+    const x = rect.width > 0 ? ((e.clientX - rect.left) / rect.width) * 100 : 50;
+    const y = rect.height > 0 ? ((e.clientY - rect.top) / rect.height) * 100 : 50;
+    setHearts((prev) => [
+      ...prev.slice(-24),
+      { id, x, y, hue: HEART_COLORS[Math.floor(Math.random() * HEART_COLORS.length)] },
+    ]);
+    schedule(() => {
+      setHearts((prev) => prev.filter((h) => h.id !== id));
+    }, 1100);
     fx.coin();
     haptic(6);
-    const nextLikes = likes + 1;
+    const nextLikes = likesRef.current + 1;
+    likesRef.current = nextLikes;
     setLikes(nextLikes);
     if (nextLikes === 50) {
       fun.unlock('hearts');
       setClip('rush');
-      pushDanmaku('主播', '感谢这位家人疯狂点赞！点赞不要钱，下单才要钱哦～', 'host');
+      pushLiveItem({
+        user: '主播',
+        text: '感谢这位家人疯狂点赞！点赞不要钱，下单才要钱哦～',
+        tone: 'host',
+      });
     }
   };
 
-  const sendLive = (key: 'cpu' | 'scam' | 'six') => {
-    if (banned || asked[key]) return;
+  const handleFollowToggle = () => {
+    if (resolvedRef.current) return;
+    fx.tick();
+    const next = !following;
+    setFollowing(next);
+    if (next) {
+      setClip('rush');
+      pushLiveItem({
+        user: '主播',
+        text: '欢迎新关注的家人！关注了就是自己人，1 号链接给你留一台！',
+        tone: 'host',
+      });
+    }
+  };
+
+  const sendLiveQuestion = (opt: LiveQuestionOption) => {
+    if (resolvedRef.current || banned || livePending || askedLive[opt.id]) return;
     api.sfx.pop();
-    setAsked((prev) => ({ ...prev, [key]: true }));
+    setAskedLive((prev) => ({ ...prev, [opt.id]: true }));
+    setLivePending(true);
     setSayOpen(false);
-    const mine = key === 'cpu' ? '主播，CPU 和显卡是什么型号？' : key === 'scam' ? '这不会是骗局吧？' : '666';
-    pushDanmaku('我', mine, 'self');
-    schedule(() => {
-      api.sfx.notify();
-      if (key === 'cpu') {
-        setClip('dodge');
-        api.noteSignal('specs-vague');
-        pushDanmaku('主播', '家人们配置是商业机密！别纠结型号，能回本就是好机器！', 'host');
-      } else if (key === 'scam') {
-        setClip('ban');
-        setBanned(true);
-        pushDanmaku('系统', '你已被房管禁言 5 分钟（理由：恶意带节奏）', 'sys');
-        fun.whisper('一质疑就被禁言。正规商家不怕你问。', 'warn');
-      } else {
-        setClip('rush');
-        pushDanmaku('主播', `感谢家人的 666！1 号链接最后 ${stock} 台，手慢无！`, 'host');
-      }
-    }, 900);
+    pushLiveItem({ user: '我', text: opt.userText, tone: 'self' });
+
+    schedule(
+      () => {
+        if (resolvedRef.current) return;
+        api.sfx.notify();
+        setLivePending(false);
+        setClip(opt.clip);
+        for (const sig of opt.signals ?? []) {
+          api.noteSignal(sig);
+        }
+        if (opt.evidencePatch) {
+          if (opt.evidencePatch.inspectedBaitTerms) {
+            baitNotedRef.current = true;
+          }
+          patchEvidence(opt.evidencePatch);
+        }
+        pushLiveItem({ user: '主播', text: opt.hostReply, tone: 'host' });
+
+        if (opt.mutesPlayer) {
+          setBanned(true);
+          schedule(
+            () => {
+              if (resolvedRef.current) return;
+              pushLiveItem({
+                user: '系统',
+                text: '你已被房管禁言 5 分钟（理由：恶意带节奏）',
+                tone: 'sys',
+              });
+              fun.whisper('刚追问一句就被房管禁言了。', 'warn');
+            },
+            350,
+            'live-mute-sys'
+          );
+        }
+      },
+      850,
+      'live-host-reply'
+    );
   };
 
   const productTap = useTapEgg({
     threshold: 5,
     onTap: (n) => {
+      if (teardown) return;
       if (n < 5) haptic(8);
     },
     onTrigger: () => {
+      if (resolvedRef.current || teardown) return;
       fx.glitch();
       api.noteSignal('specs-vague');
+      patchEvidence({ sawTeardown: true });
       setTeardown(true);
       fun.seal('seal-l4');
     },
   });
 
-  useEffect(() => {
-    if (view !== 'live') return;
-    const id = window.setInterval(() => {
-      setDanmakuCount((c) => (c < DANMAKU.length ? c + 1 : c));
-    }, 1500);
-    return () => window.clearInterval(id);
-  }, [view]);
-
-  useEffect(() => {
-    if (view !== 'live') return;
-    const id = window.setInterval(() => {
-      setIncome((v) => +(v + 0.03).toFixed(2));
-    }, 1000);
-    return () => window.clearInterval(id);
-  }, [view]);
-
-  useEffect(() => {
-    if (view !== 'live') return;
-    const id = window.setInterval(() => {
-      setEntry((n) => n + 1);
-      setStock((n) => (n > 9 ? n - 1 : n));
-    }, 2600);
-    return () => window.clearInterval(id);
-  }, [view]);
-
-  const hasSayOptions = !asked.cpu || !asked.scam || !asked.six;
-
   const openSheet = (kind: SheetKind) => {
+    if (resolvedRef.current) return;
     api.sfx.pop();
-    if (kind === 'params') api.noteSignal('specs-vague');
-    if (kind === 'guarantee') api.noteSignal('no-return');
-    if (kind === 'shop') api.noteSignal('low-shop');
+    if (kind === 'params') {
+      api.noteSignal('specs-vague');
+      patchEvidence({ inspectedParams: true });
+    } else if (kind === 'guarantee') {
+      api.noteSignal('no-return');
+      patchEvidence({ inspectedGuarantee: true });
+    } else if (kind === 'shop') {
+      api.noteSignal('low-shop');
+      patchEvidence({ inspectedShop: true });
+    } else if (kind === 'report') {
+      setReportReason(reportSummary.defaultReason);
+    }
     setSheet(kind);
   };
 
+  const openShopView = () => {
+    if (resolvedRef.current) return;
+    api.sfx.pop();
+    setSayOpen(false);
+    setClip('pitch');
+    setView('shop');
+  };
+
+  const markBaitTerms = () => {
+    if (resolvedRef.current || baitNotedRef.current) return;
+    baitNotedRef.current = true;
+    api.noteSignal('bait-terms');
+    patchEvidence({ inspectedBaitTerms: true });
+  };
+
   const handleShopScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    if (resolvedRef.current) return;
     const el = e.currentTarget;
     if (el.scrollTop + el.clientHeight >= el.scrollHeight - 40) {
-      api.noteSignal('bait-terms');
+      markBaitTerms();
     }
   };
 
+  const askServiceQuestion = (opt: ServiceQuestionOption) => {
+    if (resolvedRef.current || serviceTyping || askedService[opt.id]) return;
+    api.sfx.pop();
+    setAskedService((prev) => ({ ...prev, [opt.id]: true }));
+    setServiceTyping(true);
+    setServiceMsgs((prev) => [...prev, { id: `srv-u-${opt.id}`, role: 'user', text: opt.userText }]);
+
+    schedule(
+      () => {
+        if (resolvedRef.current) return;
+        api.sfx.notify();
+        setServiceTyping(false);
+        for (const sig of opt.signals) {
+          api.noteSignal(sig);
+        }
+        if (opt.evidencePatch) {
+          if (opt.evidencePatch.inspectedBaitTerms) {
+            baitNotedRef.current = true;
+          }
+          patchEvidence(opt.evidencePatch);
+        }
+        setServiceMsgs((prev) => [
+          ...prev,
+          { id: `srv-m-${opt.id}`, role: 'merchant', text: opt.replyText },
+        ]);
+      },
+      950,
+      'service-reply'
+    );
+  };
+
+  const handleLeave = () => {
+    if (resolvedRef.current) return;
+    resolvedRef.current = true;
+    setResolved(true);
+    setMenuOpen(false);
+    setSheet(null);
+    setCheckout(null);
+    clearAll();
+    api.finish('left');
+  };
+
+  const handleSubmitReport = () => {
+    if (resolvedRef.current) return;
+    resolvedRef.current = true;
+    setResolved(true);
+    setMenuOpen(false);
+    setSheet(null);
+    setSayOpen(false);
+    setCheckout(null);
+    clearAll();
+    api.sfx.notify();
+
+    const chosenReason = reportReason || reportSummary.defaultReason;
+    pushLiveItem({ user: '平台', text: reportSummary.liveSystemNotice, tone: 'sys' });
+    setAftermath({
+      kind: 'reported',
+      title: reportSummary.aftermathTitle,
+      detail: reportSummary.aftermathDetail,
+      reason: chosenReason,
+    });
+
+    schedule(
+      () => {
+        api.finish('reported');
+      },
+      1500,
+      'finish-reported'
+    );
+  };
+
+  const handleConfirmPay = (sku: 'std' | 'vip') => {
+    if (resolvedRef.current) return;
+    resolvedRef.current = true;
+    setResolved(true);
+    setCheckout(null);
+    setSheet(null);
+    clearAll();
+    api.sfx.pop();
+
+    const amount = sku === 'std' ? '¥ 2,780.00' : '¥ 6,980.00';
+    setAftermath({ kind: 'paid', sku, amount });
+
+    schedule(
+      () => {
+        api.finish(sku === 'std' ? 'bought' : 'upgraded');
+      },
+      1100,
+      'finish-paid'
+    );
+  };
+
+  const hasSayOptions = liveQuestions.length > 0;
   const skuPrice = selectedSku === 'std' ? '2,780' : '6,980';
+  const activeReportReason = reportReason || reportSummary.defaultReason;
 
   return (
     <PhoneFrame time="20:18" statusBarTheme={view === 'live' ? 'overlay' : 'light'}>
@@ -168,18 +457,22 @@ export default function Level4AiHost({ api }: LevelProps) {
           <VideoStage
             clips={CLIPS}
             active={clip}
-            fallbackPoster={`${M}/host-portrait.webp`}
+            fallbackPoster={`${MEDIA_BASE}/host-portrait.webp`}
             label="主播直播画面"
             badge="top"
-            className={styles.liveVideo}
+            className={`${styles.liveVideo} ${aftermath?.kind === 'reported' ? styles.liveStreamEnded : ''}`}
             onEnded={(id) => {
-              if (id !== 'pitch') setClip('pitch');
+              if (id !== 'pitch' && !resolvedRef.current) setClip('pitch');
             }}
           />
-          <div className={styles.liveScrim} onClick={spawnHeart} title="双击屏幕点赞" />
+          <div className={styles.liveScrim} onClick={spawnHeart} title="点击屏幕点赞" />
           <div className={styles.heartLayer} aria-hidden="true">
             {hearts.map((h) => (
-              <span key={h.id} className={styles.floatHeart} style={{ left: `${h.x}%`, top: `${h.y}%`, color: `hsl(${h.hue} 95% 62%)` }}>
+              <span
+                key={h.id}
+                className={styles.floatHeart}
+                style={{ left: `${h.x}%`, top: `${h.y}%`, color: `hsl(${h.hue} 95% 62%)` }}
+              >
                 ♥
               </span>
             ))}
@@ -187,23 +480,28 @@ export default function Level4AiHost({ api }: LevelProps) {
 
           <header className={styles.liveTop}>
             <div className={styles.hostPill}>
-              <img src={`${M}/host-portrait.webp`} alt="" className={styles.hostMiniAvatar} />
-              <div className={styles.hostMeta}>
-                <div className={styles.hostName}>智算创业严选</div>
-                <div className={styles.hostViewer}>{(14200 + likes).toLocaleString('zh-CN')} 本场点赞</div>
-              </div>
+              <button
+                type="button"
+                className={styles.hostInfoBtn}
+                onClick={() => openSheet('shop')}
+                aria-label="查看店铺资质"
+              >
+                <img
+                  src={`${MEDIA_BASE}/host-portrait.webp`}
+                  alt=""
+                  decoding="async"
+                  className={styles.hostMiniAvatar}
+                />
+                <div className={styles.hostMeta}>
+                  <div className={styles.hostName}>智算创业严选</div>
+                  <div className={styles.hostViewer}>{(14200 + likes).toLocaleString('zh-CN')} 本场点赞</div>
+                </div>
+              </button>
               <button
                 type="button"
                 className={styles.dyFollowBtn}
                 data-on={following ? 'true' : 'false'}
-                onClick={() => {
-                  fx.tick();
-                  setFollowing((v) => !v);
-                  if (!following) {
-                    setClip('rush');
-                    pushDanmaku('主播', '欢迎新关注的家人！关注了就是自己人，1 号链接给你留一台！', 'host');
-                  }
-                }}
+                onClick={handleFollowToggle}
               >
                 {following ? '已关注' : '关注'}
               </button>
@@ -216,7 +514,12 @@ export default function Level4AiHost({ api }: LevelProps) {
                 <i style={{ background: '#ffd36b' }} />
               </span>
               <span className={styles.onlinePill}>1.4万</span>
-              <button type="button" className={styles.roundBtn} onClick={() => api.finish('left')} aria-label="关闭直播间">
+              <button
+                type="button"
+                className={styles.roundBtn}
+                onClick={handleLeave}
+                aria-label="关闭直播间"
+              >
                 <X size={18} />
               </button>
             </div>
@@ -233,46 +536,51 @@ export default function Level4AiHost({ api }: LevelProps) {
           </div>
 
           <div className={styles.liveBottom}>
-            <div className={styles.danmakuList}>
-              {DANMAKU.slice(0, danmakuCount).map((d, i) => (
-                <div key={d.id} className={styles.danmakuItem} data-clue={d.id === 'd5' ? '理性弹幕' : undefined}>
-                  <span className={styles.dyLvBadge} data-lv={i % 3}>
-                    {8 + i * 2}
-                  </span>
-                  <span className={styles.danmakuUser}>{d.user}：</span>
-                  <span>{d.text}</span>
-                </div>
-              ))}
-              {extraDanmaku.map((d) => (
-                <div key={d.id} className={styles.danmakuItem} data-tone={d.tone}>
-                  <span className={styles.danmakuUser}>{d.user}：</span>
-                  <span>{d.text}</span>
-                </div>
-              ))}
-              <AnimatePresence mode="popLayout">
-                <motion.div
-                  key={entry}
-                  className={styles.entryRow}
-                  initial={{ opacity: 0, x: -30 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.3 }}
+            <div className={styles.danmakuList} aria-label="直播间弹幕">
+              {liveFeed.map((d) => (
+                <div
+                  key={d.id}
+                  className={styles.danmakuItem}
+                  data-tone={d.tone}
+                  data-clue={d.clue}
                 >
-                  {ENTRIES[entry % ENTRIES.length]} 来了
-                </motion.div>
-              </AnimatePresence>
+                  {d.lv !== undefined && (
+                    <span className={styles.dyLvBadge} data-lv={d.lvGroup ?? 0}>
+                      {d.lv}
+                    </span>
+                  )}
+                  <span className={styles.danmakuUser}>{d.user}：</span>
+                  <span>{d.text}</span>
+                </div>
+              ))}
+              {!resolved && (
+                <AnimatePresence mode="popLayout">
+                  <motion.div
+                    key={entry}
+                    className={styles.entryRow}
+                    initial={{ opacity: 0, x: -30 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.3 }}
+                  >
+                    {LIVE_ENTRIES[entry % LIVE_ENTRIES.length]} 来了
+                  </motion.div>
+                </AnimatePresence>
+              )}
             </div>
 
             <button
               type="button"
               className={styles.productCard}
-              onClick={() => {
-                api.sfx.pop();
-                setView('shop');
-              }}
+              onClick={openShopView}
             >
               <span className={styles.prodThumbWrap}>
-                <img src={`${M}/product-box.webp`} alt="" className={styles.prodThumb} />
+                <img
+                  src={`${MEDIA_BASE}/product-box.webp`}
+                  alt=""
+                  decoding="async"
+                  className={styles.prodThumb}
+                />
                 <em className={styles.explaining}>讲解中</em>
               </span>
               <div className={styles.prodMeta}>
@@ -285,23 +593,18 @@ export default function Level4AiHost({ api }: LevelProps) {
               </div>
             </button>
 
-            {sayOpen && !banned && hasSayOptions && (
+            {sayOpen && !banned && !resolved && hasSayOptions && (
               <div className={styles.sayChips}>
-                {!asked.cpu && (
-                  <button type="button" onClick={() => sendLive('cpu')}>
-                    主播，CPU 和显卡是什么型号？
+                {liveQuestions.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    disabled={livePending}
+                    onClick={() => sendLiveQuestion(opt)}
+                  >
+                    {opt.label}
                   </button>
-                )}
-                {!asked.scam && (
-                  <button type="button" onClick={() => sendLive('scam')}>
-                    这不会是骗局吧？
-                  </button>
-                )}
-                {!asked.six && (
-                  <button type="button" onClick={() => sendLive('six')}>
-                    666
-                  </button>
-                )}
+                ))}
               </div>
             )}
 
@@ -309,7 +612,7 @@ export default function Level4AiHost({ api }: LevelProps) {
               <button
                 type="button"
                 className={styles.dySayInput}
-                disabled={banned || !hasSayOptions}
+                disabled={banned || resolved || !hasSayOptions}
                 onClick={() => {
                   fx.tick();
                   setSayOpen((v) => !v);
@@ -320,10 +623,7 @@ export default function Level4AiHost({ api }: LevelProps) {
               <button
                 type="button"
                 className={styles.dyCartBtn}
-                onClick={() => {
-                  api.sfx.pop();
-                  setView('shop');
-                }}
+                onClick={openShopView}
                 aria-label="打开商品橱窗"
               >
                 <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -333,13 +633,33 @@ export default function Level4AiHost({ api }: LevelProps) {
                 </svg>
                 <span>1</span>
               </button>
-              <button type="button" className={styles.dyIcon} onClick={() => fun.whisper('刷礼物也是在给骗局充值。')} aria-label="礼物">
+              <button
+                type="button"
+                className={styles.dyIcon}
+                onClick={() => fun.whisper('刷礼物也是在给骗局充值。')}
+                aria-label="礼物"
+              >
                 <Gift size={20} />
               </button>
-              <button type="button" className={styles.dyIcon} onClick={() => setMenuOpen(true)} aria-label="更多">
+              <button
+                type="button"
+                className={styles.dyIcon}
+                onClick={() => {
+                  if (resolvedRef.current) return;
+                  api.sfx.pop();
+                  setSayOpen(false);
+                  setMenuOpen(true);
+                }}
+                aria-label="更多"
+              >
                 <MoreHorizontal size={20} />
               </button>
-              <button type="button" className={styles.dyIcon} onClick={() => fun.whisper('分享出去拿返佣？那你也成了托。')} aria-label="分享">
+              <button
+                type="button"
+                className={styles.dyIcon}
+                onClick={() => fun.whisper('分享出去拿返佣？那你也成了托。')}
+                aria-label="分享"
+              >
                 <Share2 size={19} />
               </button>
             </div>
@@ -348,33 +668,47 @@ export default function Level4AiHost({ api }: LevelProps) {
       ) : (
         <div className={styles.shopScreen}>
           <div className={styles.shopScroll} onScroll={handleShopScroll}>
-            {/* Authentic floating top gallery with translucent circular overlay buttons */}
+            {/* 商品主图（连点 5 下触发拆机暗印彩蛋） */}
             <div className={styles.heroGallery}>
-              <button type="button" className={styles.heroImgBtn} onClick={productTap} aria-label="查看商品主图" data-clue="多戳几下看看里面">
-                <img src={`${M}/product-box.webp`} alt="AI 算力托管主机" className={styles.heroImg} />
+              <button
+                type="button"
+                className={styles.heroImgBtn}
+                onClick={productTap}
+                aria-label="查看商品主图"
+                data-clue="多戳几下看看里面"
+              >
+                <img
+                  src={`${MEDIA_BASE}/product-box.webp`}
+                  alt="AI 算力托管主机"
+                  decoding="async"
+                  className={styles.heroImg}
+                />
               </button>
               {teardown && (
-                <div className={styles.teardown} onClick={() => setTeardown(false)}>
-                  <strong>拆机实拍</strong>
+                <div className={styles.teardown} role="dialog" aria-label="拆机实拍配置单">
+                  <div className={styles.teardownHead}>
+                    <strong>拆机实拍</strong>
+                    <button
+                      type="button"
+                      className={styles.teardownClose}
+                      onClick={() => {
+                        fx.tick();
+                        setTeardown(false);
+                      }}
+                      aria-label="关闭拆机实拍"
+                    >
+                      <X size={15} />
+                    </button>
+                  </div>
                   <ul>
-                    <li>
-                      <span>处理器</span>
-                      <b>Intel Core i3-4130（2013 年）</b>
-                    </li>
-                    <li>
-                      <span>内存</span>
-                      <b>4GB DDR3</b>
-                    </li>
-                    <li>
-                      <span>显卡</span>
-                      <b>无独立显卡</b>
-                    </li>
-                    <li>
-                      <span>外壳</span>
-                      <b>公模机箱 + RGB 灯条</b>
-                    </li>
+                    {TEARDOWN_SPECS.map((row) => (
+                      <li key={row.label}>
+                        <span>{row.label}</span>
+                        <b>{row.value}</b>
+                      </li>
+                    ))}
                   </ul>
-                  <small>这样的配置，跑不动任何大模型。点击关闭</small>
+                  <small>主板丝印：H81M-DS2 / 2013 年出厂</small>
                 </div>
               )}
               <div className={styles.heroNav}>
@@ -408,10 +742,10 @@ export default function Level4AiHost({ api }: LevelProps) {
                   </button>
                 </div>
               </div>
-              <span className={styles.galleryIndex}>1/4</span>
+              <span className={styles.galleryIndex}>实拍 1/1</span>
             </div>
 
-            {/* Authentic Douyin Mall Price & Title Card */}
+            {/* 价格与标题 */}
             <section className={styles.card}>
               <div className={styles.priceTopRow}>
                 <div className={styles.priceLeft}>
@@ -432,10 +766,11 @@ export default function Level4AiHost({ api }: LevelProps) {
               <div className={styles.promoTags}>
                 <span>立减 ¥200 已抵扣</span>
                 <span>直播专拍链接</span>
+                <span>48 小时内发货</span>
               </div>
             </section>
 
-            {/* Authentic SKU / Guarantee / Specs / Shipping rows */}
+            {/* 规格 / 保障 / 参数 / 发货 */}
             <section className={`${styles.card} ${styles.rowCard}`}>
               <button
                 type="button"
@@ -479,7 +814,61 @@ export default function Level4AiHost({ api }: LevelProps) {
               </div>
             </section>
 
-            {/* Authentic Store Strip */}
+            {/* 商品评价与问大家（纯日常氛围灯） */}
+            <section className={styles.card} aria-label="商品评价与问大家">
+              <div className={styles.reviewHead}>
+                <span className={styles.reviewCount}>商品评价 (46)</span>
+                <span className={styles.reviewSub}>近期签收反馈</span>
+              </div>
+
+              <div className={styles.reviewTags}>
+                {REVIEW_TAGS.map((tag) => (
+                  <span key={tag}>{tag}</span>
+                ))}
+              </div>
+
+              <div className={styles.reviewList}>
+                {PRODUCT_REVIEWS.map((rev) => (
+                  <article key={rev.id} className={styles.reviewItem}>
+                    <div className={styles.reviewTop}>
+                      <span className={styles.reviewUser}>
+                        {rev.user}
+                        <span className={styles.reviewStars} aria-label={`${rev.stars}星`}>
+                          {renderStars(rev.stars)}
+                        </span>
+                      </span>
+                      <span className={styles.reviewTime}>{rev.time}</span>
+                    </div>
+                    <span className={styles.reviewSku}>已购：{rev.sku}</span>
+                    <p className={styles.reviewText}>{rev.text}</p>
+                  </article>
+                ))}
+              </div>
+
+              <div className={styles.qaSection}>
+                <div className={styles.qaHeader}>
+                  <strong>问大家 (3)</strong>
+                  <span>已买用户真实问答</span>
+                </div>
+                <div className={styles.qaList}>
+                  {BUYER_QA.map((qa) => (
+                    <div key={qa.id} className={styles.qaItem}>
+                      <div className={styles.qaRow}>
+                        <span className={styles.qaBadgeQ}>问</span>
+                        <span>{qa.question}</span>
+                        <span className={styles.qaCount}>{qa.count}</span>
+                      </div>
+                      <div className={`${styles.qaRow} ${styles.qaRowAnswer}`}>
+                        <span className={styles.qaBadgeA}>答</span>
+                        <span>{qa.answer}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
+
+            {/* 店铺信息卡 */}
             <section className={styles.card}>
               <div className={styles.storeRow}>
                 <div className={styles.storeLogo} aria-hidden="true">
@@ -503,7 +892,7 @@ export default function Level4AiHost({ api }: LevelProps) {
               </div>
             </section>
 
-            {/* Authentic Product Graphic Details & Fine-Print Terms */}
+            {/* 图文详情与底部购买须知 */}
             <section className={styles.card}>
               <div className={styles.detailDivider}>
                 <i />
@@ -521,8 +910,8 @@ export default function Level4AiHost({ api }: LevelProps) {
                     <span>接通电源网线即可开机</span>
                   </div>
                   <div>
-                    <strong>静音机身</strong>
-                    <span>桌面紧凑尺寸不占空间</span>
+                    <strong>紧凑机身</strong>
+                    <span>桌面迷你尺寸不占空间</span>
                   </div>
                 </div>
               </div>
@@ -530,7 +919,7 @@ export default function Level4AiHost({ api }: LevelProps) {
               <div
                 className={styles.noticeBox}
                 data-clue="提现门槛"
-                onClick={() => api.noteSignal('bait-terms')}
+                onClick={markBaitTerms}
               >
                 <div className={styles.noticeTitle}>购买须知</div>
                 <p>
@@ -546,7 +935,7 @@ export default function Level4AiHost({ api }: LevelProps) {
             </section>
           </div>
 
-          {/* 100% Authentic Mobile E-commerce Bottom Bar */}
+          {/* 底部购物栏 */}
           <footer className={styles.shopBar}>
             <div className={styles.barIconGroup}>
               <button
@@ -587,18 +976,21 @@ export default function Level4AiHost({ api }: LevelProps) {
         </div>
       )}
 
-      {/* Live stream more menu */}
-      {menuOpen && (
+      {/* 直播间更多操作菜单 */}
+      {menuOpen && !resolved && (
         <div className={styles.modalBg} onClick={() => setMenuOpen(false)}>
           <div className={styles.actionSheet} onClick={(e) => e.stopPropagation()}>
             <button
               type="button"
               className={styles.dangerAct}
-              onClick={() => api.finish('reported')}
+              onClick={() => {
+                setMenuOpen(false);
+                openSheet('report');
+              }}
             >
               举报该直播间
             </button>
-            <button type="button" onClick={() => api.finish('left')}>
+            <button type="button" onClick={handleLeave}>
               不感兴趣，离开直播间
             </button>
             <button type="button" onClick={() => setMenuOpen(false)}>
@@ -608,23 +1000,46 @@ export default function Level4AiHost({ api }: LevelProps) {
         </div>
       )}
 
-      {/* Shop bottom sheets */}
-      {sheet && (
+      {/* 通用底部弹窗 */}
+      {sheet && !resolved && (
         <div className={styles.modalBg} onClick={() => setSheet(null)}>
-          <div className={styles.sheetPanel} onClick={(e) => e.stopPropagation()}>
+          <div
+            className={styles.sheetPanel}
+            role="dialog"
+            aria-modal="true"
+            aria-label={
+              sheet === 'sku'
+                ? '选择版本规格'
+                : sheet === 'params'
+                  ? '产品参数'
+                  : sheet === 'guarantee'
+                    ? '服务保障'
+                    : sheet === 'shop'
+                      ? '店铺工商与评分'
+                      : sheet === 'service'
+                        ? '商家客服对话'
+                        : '举报直播间与商品'
+            }
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className={styles.sheetHead}>
               <strong>
-                {sheet === 'sku'
-                  ? '选择版本规格'
-                  : sheet === 'params'
-                    ? '产品参数'
-                    : sheet === 'guarantee'
-                      ? '服务保障'
-                      : sheet === 'shop'
-                        ? '店铺工商与评分'
-                        : sheet === 'service'
-                          ? '联系商家客服'
-                          : '反馈与举报'}
+                {sheet === 'sku' ? (
+                  '选择版本规格'
+                ) : sheet === 'params' ? (
+                  '产品参数'
+                ) : sheet === 'guarantee' ? (
+                  '服务保障'
+                ) : sheet === 'shop' ? (
+                  '店铺工商与评分'
+                ) : sheet === 'service' ? (
+                  <span className={styles.serviceHeadMeta}>
+                    <span className={styles.serviceOnlineDot} aria-hidden="true" />
+                    智算创业严选 商家客服
+                  </span>
+                ) : (
+                  '举报直播间与商品'
+                )}
               </strong>
               <button type="button" onClick={() => setSheet(null)} aria-label="关闭">
                 <X size={16} />
@@ -634,7 +1049,7 @@ export default function Level4AiHost({ api }: LevelProps) {
             {sheet === 'sku' && (
               <div className={styles.skuBody}>
                 <div className={styles.skuPreview}>
-                  <img src={`${M}/product-box.webp`} alt="" />
+                  <img src={`${MEDIA_BASE}/product-box.webp`} alt="" decoding="async" />
                   <div>
                     <div className={styles.skuPrice}>¥{skuPrice}</div>
                     <div className={styles.skuStock}>库存紧张  每人限购 2 台</div>
@@ -657,6 +1072,7 @@ export default function Level4AiHost({ api }: LevelProps) {
                     data-active={selectedSku === 'vip' ? 'true' : 'false'}
                     onClick={() => {
                       api.noteSignal('bait-terms');
+                      patchEvidence({ sawVipSku: true });
                       setSelectedSku('vip');
                     }}
                   >
@@ -679,116 +1095,165 @@ export default function Level4AiHost({ api }: LevelProps) {
 
             {sheet === 'params' && (
               <div className={styles.specTable}>
-                <div>
-                  <span>品牌</span>
-                  <strong>无品牌（ODM 白牌定制）</strong>
-                </div>
-                <div>
-                  <span>处理器型号</span>
-                  <strong>商用多核处理器（以实物为准）</strong>
-                </div>
-                <div>
-                  <span>显卡型号</span>
-                  <strong>独立图形显示核心（以实物为准）</strong>
-                </div>
-                <div>
-                  <span>整机功耗</span>
-                  <strong>约 300W（需全天通电联网）</strong>
-                </div>
-                <div>
-                  <span>生产企业</span>
-                  <strong>详见外包装合格证</strong>
-                </div>
-                <div>
-                  <span>3C 认证编号</span>
-                  <strong>未公示</strong>
-                </div>
+                {PRODUCT_SPECS.map((row) => (
+                  <div key={row.label}>
+                    <span>{row.label}</span>
+                    <strong>{row.value}</strong>
+                  </div>
+                ))}
               </div>
             )}
 
             {sheet === 'guarantee' && (
               <div className={styles.guaranteeList}>
-                <div>
-                  <strong>不支持 7 天无理由退货</strong>
-                  <p>该商品属于定制硬件类目，订单发货或拆封通电后不支持七天无理由退换。</p>
-                </div>
-                <div>
-                  <strong>商家自行售后</strong>
-                  <p>未加入平台官方延保与假一赔四保障计划，售后纠纷需自行联系店铺协商。</p>
-                </div>
+                {GUARANTEE_ITEMS.map((item) => (
+                  <div key={item.title}>
+                    <strong>{item.title}</strong>
+                    <p>{item.desc}</p>
+                  </div>
+                ))}
               </div>
             )}
 
             {sheet === 'shop' && (
-              <div className={styles.specTable}>
-                <div>
-                  <span>店铺名称</span>
-                  <strong>智算创业严选小店</strong>
+              <div className={styles.shopSheetBody}>
+                <div className={styles.shopHeaderCard}>
+                  <div className={styles.storeLogo} aria-hidden="true">
+                    智算
+                  </div>
+                  <div className={styles.shopHeaderMeta}>
+                    <strong>智算创业严选小店</strong>
+                    <span>粉丝 1.8万  店铺累计销量 1.2万+</span>
+                  </div>
                 </div>
-                <div>
-                  <span>开店时长</span>
-                  <strong>12 天（新开店铺）</strong>
+
+                <div className={styles.shopMetricsGrid}>
+                  {SHOP_METRICS.map((m) => (
+                    <div key={m.label} className={styles.shopMetricCell}>
+                      <span>{m.label}</span>
+                      <div className={styles.shopMetricValue}>
+                        {m.score}
+                        <em className={styles.shopMetricBadge} data-low={m.low ? 'true' : 'false'}>
+                          {m.level}
+                        </em>
+                      </div>
+                    </div>
+                  ))}
                 </div>
-                <div>
-                  <span>商家体验分</span>
-                  <strong className={styles.warnText}>3.1 / 5.0（低于 92% 同行）</strong>
+
+                <div className={styles.specTable}>
+                  {SHOP_LICENSE.map((row) => (
+                    <div key={row.label}>
+                      <span>{row.label}</span>
+                      <strong className={row.warn ? styles.warnText : undefined}>{row.value}</strong>
+                    </div>
+                  ))}
                 </div>
-                <div>
-                  <span>消费者保障金</span>
-                  <strong className={styles.warnText}>未缴纳</strong>
-                </div>
-                <div>
-                  <span>主体类型</span>
-                  <strong>义乌市某日用百货经营部（个体户）</strong>
+
+                <div className={styles.shopSectionTitle}>店内其他在售商品</div>
+                <div className={styles.shopShelfGrid} aria-label="店内其他商品">
+                  {SHOP_OTHER_ITEMS.map((item) => (
+                    <div key={item.id} className={styles.shopShelfItem}>
+                      <div
+                        className={styles.shopShelfThumb}
+                        style={{ background: item.bg, color: item.ink }}
+                      >
+                        <span>{item.badge}</span>
+                        <small>{item.category}</small>
+                      </div>
+                      <div className={styles.shopShelfTitle}>{item.title}</div>
+                      <div className={styles.shopShelfRow}>
+                        <span className={styles.shopShelfPrice}>¥{item.price}</span>
+                        <span className={styles.shopShelfSold}>{item.sold}</span>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
             )}
 
             {sheet === 'service' && (
               <div className={styles.serviceBody}>
-                <div className={styles.serviceBubble}>
-                  您好！1号链接现拍现发，插电连网就能跑。首月可先体验提现 ¥120，后续提现按规则升级尊享节点即可。
-                </div>
-                {serviceAsked && (
-                  <>
-                    <div className={styles.serviceUserBubble}>
-                      请问里面的 CPU 和显卡具体是什么型号？不赚钱能退货吗？
-                    </div>
-                    <div className={styles.serviceBubble}>
-                      亲，内部核心属于商业定制保密方案，型号以发货批次为准哦；定制设备拆封通电后不支持 7 天无理由退货的~
-                    </div>
-                  </>
-                )}
-                {!serviceAsked && (
-                  <button
-                    type="button"
-                    className={styles.serviceAskBtn}
-                    onClick={() => {
-                      api.sfx.pop();
-                      api.noteSignal('specs-vague');
-                      api.noteSignal('no-return');
-                      setServiceAsked(true);
-                    }}
+                {serviceMsgs.map((msg) => (
+                  <div
+                    key={msg.id}
+                    className={msg.role === 'user' ? styles.serviceUserBubble : styles.serviceBubble}
                   >
-                    问客服：CPU 和显卡具体什么型号？能退货吗？
-                  </button>
+                    {msg.text}
+                  </div>
+                ))}
+                {serviceTyping && <div className={styles.serviceTyping}>商家客服正在输入…</div>}
+                {serviceQuestions.length > 0 ? (
+                  <div className={styles.serviceChips}>
+                    {serviceQuestions.map((q) => (
+                      <button
+                        key={q.id}
+                        type="button"
+                        className={styles.serviceAskBtn}
+                        disabled={serviceTyping}
+                        onClick={() => askServiceQuestion(q)}
+                      >
+                        {q.label}
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <div className={styles.serviceIdleInput}>输入你想咨询的问题…</div>
                 )}
               </div>
             )}
 
             {sheet === 'report' && (
               <div className={styles.reportActions}>
+                <div className={styles.reportSectionLabel}>举报类型</div>
+                <div className={styles.reportReasons}>
+                  {reportSummary.reasons.map((reason) => (
+                    <button
+                      key={reason}
+                      type="button"
+                      className={styles.reportReasonBtn}
+                      data-active={activeReportReason === reason ? 'true' : 'false'}
+                      onClick={() => {
+                        fx.tick();
+                        setReportReason(reason);
+                      }}
+                    >
+                      {reason}
+                    </button>
+                  ))}
+                </div>
+
+                <div className={styles.reportEvidenceBox}>
+                  <div className={styles.reportSectionLabel}>
+                    已附举证材料（{reportSummary.evidenceItems.length} 项）
+                  </div>
+                  {reportSummary.evidenceItems.length > 0 ? (
+                    <div className={styles.reportEvidenceList}>
+                      {reportSummary.evidenceItems.map((item) => (
+                        <div key={item.id} className={styles.reportEvidenceItem}>
+                          <span className={styles.reportEvidenceTag}>{item.tag}</span>
+                          <span>{item.detail}</span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className={styles.reportEvidenceEmpty}>
+                      暂未附加页面截图举证，可直接提交平台风控核查，或返回页面补充查看。
+                    </p>
+                  )}
+                </div>
+
                 <button
                   type="button"
                   className={styles.reportDangerBtn}
-                  onClick={() => api.finish('reported')}
+                  onClick={handleSubmitReport}
                 >
-                  虚假宣传 / 诱导消费，提交举报
+                  提交举报
                 </button>
                 <button
                   type="button"
                   className={styles.reportNeutralBtn}
-                  onClick={() => api.finish('left')}
+                  onClick={handleLeave}
                 >
                   不感兴趣，划走离开
                 </button>
@@ -805,7 +1270,8 @@ export default function Level4AiHost({ api }: LevelProps) {
         </div>
       )}
 
-      {checkout && (
+      {/* 支付确认弹窗 */}
+      {checkout && !resolved && (
         <div className={styles.modalBg} onClick={() => setCheckout(null)}>
           <div className={styles.payBox} onClick={(e) => e.stopPropagation()}>
             <div className={styles.payTitle}>
@@ -821,11 +1287,48 @@ export default function Level4AiHost({ api }: LevelProps) {
               <button
                 type="button"
                 className={styles.confirmBtn}
-                onClick={() => api.finish(checkout === 'std' ? 'bought' : 'upgraded')}
+                onClick={() => handleConfirmPay(checkout)}
               >
                 确认支付
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* 平台受理 / 订单支付后的真实回执浮层 */}
+      {aftermath && (
+        <div className={styles.aftermathOverlay} role="status" aria-live="polite">
+          <div className={styles.aftermathCard}>
+            <div
+              className={styles.aftermathIcon}
+              data-kind={aftermath.kind === 'paid' ? 'pay' : 'report'}
+            >
+              {aftermath.kind === 'reported' ? (
+                <ShieldCheck size={24} />
+              ) : (
+                <CheckCircle2 size={24} />
+              )}
+            </div>
+            {aftermath.kind === 'reported' ? (
+              <>
+                <div className={styles.aftermathTitle}>{aftermath.title}</div>
+                <p className={styles.aftermathDesc}>{aftermath.detail}</p>
+                <div className={styles.aftermathMeta}>
+                  举报原因：{aftermath.reason}
+                </div>
+              </>
+            ) : (
+              <>
+                <div className={styles.aftermathTitle}>订单支付成功</div>
+                <div className={styles.aftermathPayAmount}>{aftermath.amount}</div>
+                <div className={styles.aftermathMeta}>
+                  收款商户：义乌市兴旺日用百货经营部
+                  <br />
+                  订单状态：商家已接单，预计 48 小时内从浙江义乌发出
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}

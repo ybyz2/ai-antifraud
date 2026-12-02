@@ -24,9 +24,30 @@
 .feedAuthor {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  min-width: 0;
   font-size: 13px;
   font-weight: 600;
+}
+
+.feedAuthorBtn {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #191919;
+  cursor: pointer;
+}
+
+.feedAuthorBtn span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .feedAvatar {
@@ -34,6 +55,7 @@
   height: 28px;
   border-radius: 50%;
   object-fit: cover;
+  flex-shrink: 0;
 }
 
 .feedScroll {
@@ -435,17 +457,69 @@
   gap: 14px;
 }
 
+.querySearchRow {
+  display: flex;
+  gap: 8px;
+}
+
 .queryInputBox {
+  flex: 1;
+  min-width: 0;
   height: 38px;
-  padding: 0 12px;
+  padding: 0 11px;
   border-radius: 8px;
   background: #f3f4f6;
   border: 1px solid #e5e7eb;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   font-size: 13px;
   color: #191919;
+}
+
+.queryInputBox input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  font-size: 13px;
+  color: #191919;
+  outline: none;
+}
+
+.querySubmitBtn {
+  height: 38px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 8px;
+  background: #b91c1c;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.querySwitchRow {
+  display: flex;
+  gap: 8px;
+}
+
+.querySwitchPill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  font-size: 11.5px;
+  color: #4b5563;
+  cursor: pointer;
+}
+
+.querySwitchPill[data-active='true'] {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-weight: 600;
 }
 
 .queryResult {
@@ -929,10 +1003,549 @@ button.feedIconBtn {
 }
 
 .xhsComment[data-truth='true'] {
-  margin: 4px -8px;
-  padding: 10px 8px;
+  padding: 10px 0;
+}
+
+.xhsAuthorReply {
+  margin-top: 6px;
+  padding: 6px 9px;
+  border-radius: 7px;
+  background: #f7f7f7;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #374151;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 5px;
+}
+
+.xhsAuthorTag {
+  padding: 0 5px;
+  border-radius: 4px;
+  background: #ff2442;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.xhsAuthorReplyText {
+  color: #374151;
+}
+
+.xhsAuthorReplyMeta {
+  width: 100%;
+  font-size: 11px;
+  color: #9ca3af;
+}
+
+.iconPlain {
+  position: relative;
+  cursor: pointer;
+}
+
+.iconBadge {
+  position: absolute;
+  top: -4px;
+  right: -5px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #ff2442;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+
+/* ── 消息列表与氛围私信 ───────────────────────────── */
+.inboxNoteBtn {
+  border: 0;
+  background: transparent;
+  padding: 4px 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #ff2442;
+  cursor: pointer;
+}
+
+.inboxScroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.inboxSearchWrap {
+  padding: 10px 14px 6px;
+}
+
+.inboxSearch {
+  height: 34px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: #f5f5f5;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #9ca3af;
+}
+
+.inboxSearch input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  font-size: 12.5px;
+  color: #191919;
+  outline: none;
+}
+
+.searchClearBtn {
+  border: 0;
+  background: #e5e7eb;
+  color: #4b5563;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  cursor: pointer;
+}
+
+.inboxQuickRow {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 10px 14px 12px;
+  border-bottom: 1px solid #f3f4f6;
+}
+
+.inboxQuickBtn {
+  border: 0;
+  background: transparent;
+  padding: 4px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: #4b5563;
+  cursor: pointer;
+}
+
+.quickCircle {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+}
+
+.quickCircle[data-tone='rose'] {
+  background: #ffe4e6;
+  color: #e11d48;
+}
+
+.quickCircle[data-tone='blue'] {
+  background: #dbeafe;
+  color: #2563eb;
+}
+
+.quickCircle[data-tone='green'] {
+  background: #dcfce7;
+  color: #16a34a;
+}
+
+.inboxList {
+  display: flex;
+  flex-direction: column;
+}
+
+.inboxRow {
+  border: 0;
+  border-bottom: 1px solid #f5f5f5;
+  background: #ffffff;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.inboxRow:active {
+  background: #fafafa;
+}
+
+.inboxAvatarWrap {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+}
+
+.inboxAvatarImg,
+.inboxAvatarBadge {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  object-fit: cover;
+  display: grid;
+  place-items: center;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.inboxUnread {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #ff2442;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid #ffffff;
+}
+
+.inboxMeta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.inboxTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.inboxTop strong {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #191919;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inboxTop span {
+  font-size: 11px;
+  color: #9ca3af;
+  flex-shrink: 0;
+}
+
+.inboxPreview {
+  font-size: 12px;
+  color: #6b7280;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inboxEmpty {
+  padding: 36px 16px;
+  text-align: center;
+  font-size: 12.5px;
+  color: #9ca3af;
+}
+
+.ambientTitleWrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.2;
+}
+
+.ambientTag {
+  font-size: 10.5px;
+  color: #9ca3af;
+}
+
+.barTitleBtn {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: #191919;
+  cursor: pointer;
+}
+
+/* ── 电子协议（自然法律文书样式） ────────────────────── */
+.contractHeadMeta {
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e5e7eb;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.contractHeadMeta span {
+  font-size: 11px;
+  font-family: var(--font-mono);
+  color: #6b7280;
+}
+
+.contractParties {
+  padding: 9px 11px;
+  border-radius: 7px;
+  background: #f9fafb;
+  border: 1px solid #eceef2;
+  font-size: 12px;
+  color: #374151;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.legalClause,
+.legalClauseKey {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12.5px;
+  line-height: 1.65;
+}
+
+.legalClause strong {
+  color: #1f2937;
+  font-size: 12.5px;
+}
+
+.legalClauseKey {
+  padding: 9px 11px;
+  border-radius: 7px;
+  background: #f8f9fa;
+  border: 1px solid #e5e7eb;
+}
+
+.legalClauseKey strong {
+  color: #111827;
+  font-size: 12.5px;
+}
+
+.legalClauseKey p {
+  color: #1f2937;
+  font-weight: 500;
+}
+
+/* ── 作者主页卡片与互动通知 ─────────────────────────── */
+.profileCard {
+  width: 100%;
+  background: #ffffff;
+  color: #191919;
+  border-radius: 14px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.profileTop {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.profileAvatar {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.profileInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.profileInfo strong {
+  font-size: 14.5px;
+}
+
+.profileInfo span {
+  font-size: 11px;
+  color: #6b7280;
+}
+
+.profileBio {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: #374151;
+}
+
+.profileStats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 10px 0;
+  border-top: 1px solid #f3f4f6;
+  border-bottom: 1px solid #f3f4f6;
+  text-align: center;
+}
+
+.profileStats strong {
+  display: block;
+  font-size: 14px;
+  color: #191919;
+}
+
+.profileStats span {
+  font-size: 11px;
+  color: #6b7280;
+}
+
+.profileNotes {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.profileNotesTitle {
+  font-size: 12px;
+  font-weight: 600;
+  color: #6b7280;
+}
+
+.profileNoteRow {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #f9fafb;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.profileNoteTitle {
+  font-size: 12.5px;
+  color: #191919;
+}
+
+.profileNoteMeta {
+  font-size: 11px;
+  color: #9ca3af;
+}
+
+.profileDmBtn {
+  flex: 1.3;
+  height: 38px;
+  border-radius: 8px;
+  border: 0;
+  background: #ff2442;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.activityList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.activityRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid #f3f4f6;
+  font-size: 12.5px;
+}
+
+.activityRow:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.activityRow strong {
+  display: block;
+  color: #191919;
+  margin-bottom: 2px;
+}
+
+.activityRow span {
+  color: #4b5563;
+  font-size: 12px;
+}
+
+.activityRow time {
+  font-size: 11px;
+  color: #9ca3af;
+  flex-shrink: 0;
+}
+
+/* ── 私人账户转账确认弹窗 ───────────────────────────── */
+.payPersonHead {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.payPersonAvatar {
+  width: 40px;
+  height: 40px;
   border-radius: 10px;
-  background: #fff6f0;
+  background: linear-gradient(135deg, #f472b6, #db2777);
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  margin-bottom: 2px;
+}
+
+.payWxId {
+  font-size: 11.5px;
+  font-family: var(--font-mono);
+  color: #9ca3af;
+}
+
+.payDetailCard {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #f9fafb;
+  border: 1px solid #eceef2;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12.5px;
+}
+
+.payDetailCard > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.payDetailCard span {
+  color: #6b7280;
+}
+
+.payDetailCard strong {
+  color: #191919;
+  font-weight: 600;
 }
 
 @keyframes xhsIn {

@@ -91,14 +91,15 @@ describe('DesktopOS 任务栏、回收站、计算器与日历', () => {
     act(() => {
       vi.advanceTimersByTime(500);
     });
-    expect(screen.getByText(/回收站已清空/)).toBeTruthy();
+    expect(screen.getByText('回收站已清空')).toBeTruthy();
+    expect(screen.queryByText(/可疑的东西/)).toBeNull();
     // 回收站变空后，任务栏回收站图标不再渲染纸团路径
     expect(taskbarRecycleBtn.innerHTML).not.toContain('#f5f5f5');
 
     // 关闭后再次打开，仍为空
     fireEvent.click(screen.getByRole('button', { name: '关闭 回收站' }));
     fireEvent.click(taskbarRecycleBtn);
-    expect(screen.getByText(/回收站已清空/)).toBeTruthy();
+    expect(screen.getByText('回收站已清空')).toBeTruthy();
     expect(screen.queryByRole('button', { name: '清空回收站' })).toBeNull();
   });
 
@@ -141,15 +142,18 @@ describe('DesktopOS 任务栏、回收站、计算器与日历', () => {
     expect(calcArea.textContent).toContain('42');
   });
 
-  it('日历正确解析传入日期，并可自由切换日期提醒', () => {
+  it('日历正确解析传入日期，展示中性日程栏且无反诈提醒说教', () => {
     renderDesktop({ date: '2025/04/12' });
     fireEvent.click(screen.getByRole('button', { name: '日历' }));
 
     expect(screen.getByText('2025 年 4 月')).toBeTruthy();
-    expect(screen.getByText('4 月 12 日 反诈提醒')).toBeTruthy();
+    expect(screen.getByText('4 月 12 日 星期六')).toBeTruthy();
+    expect(screen.getByText('暂无日程')).toBeTruthy();
+    expect(screen.queryByText(/反诈提醒/)).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: '18' }));
-    expect(screen.getByText('4 月 18 日 反诈提醒')).toBeTruthy();
+    expect(screen.getByText('4 月 18 日 星期五')).toBeTruthy();
+    expect(screen.queryByText(/反诈提醒/)).toBeNull();
   });
 
   it('最小化的主窗口双击桌面图标后自动恢复显示', () => {

@@ -782,3 +782,291 @@ button.wxInputBox {
 .bar > .wxTopIcons {
   margin-left: auto;
 }
+
+.avatarBadge {
+  display: inline-grid;
+  place-items: center;
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 600;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.searchWrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  background: #ededed;
+  border-bottom: 0.5px solid rgba(0, 0, 0, 0.08);
+}
+
+.searchIcon {
+  color: #8c8c8c;
+  flex-shrink: 0;
+}
+
+.searchInput {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #191919;
+  font-size: 13px;
+  outline: none;
+}
+
+.searchClear {
+  border: 0;
+  background: transparent;
+  color: #8c8c8c;
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  cursor: pointer;
+}
+
+.reqBtns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.rejectBtn {
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid #fca5a5;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.verifiedTag {
+  color: #07c160;
+  font-weight: 500;
+}
+
+.composerStatus {
+  padding: 8px 14px 2px;
+  font-size: 12px;
+  color: #8c8c8c;
+}
+
+/* ── 通讯录目录 ── */
+.contactsScroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  background: #ededed;
+}
+
+.dirSection {
+  margin-bottom: 8px;
+}
+
+.dirHeader {
+  padding: 6px 14px;
+  font-size: 11.5px;
+  color: #7c7c7c;
+  background: #ededed;
+}
+
+.dirRow {
+  width: 100%;
+  border: 0;
+  background: #ffffff;
+  color: #191919;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  position: relative;
+  cursor: pointer;
+}
+
+.dirRow::after {
+  content: '';
+  position: absolute;
+  left: 66px;
+  right: 0;
+  bottom: 0;
+  height: 0.5px;
+  background: rgba(0, 0, 0, 0.08);
+}
+
+.dirRow:active {
+  background: #e5e5e5;
+}
+
+.dirAvatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
+  object-fit: cover;
+  flex-shrink: 0;
+  font-size: 14px;
+}
+
+.dirMeta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dirMeta strong {
+  font-size: 15px;
+  font-weight: 400;
+}
+
+.dirMeta span {
+  font-size: 12px;
+  color: #8c8c8c;
+}
+
+/* ── 朋友圈定位与预览底栏 ── */
+.momentLoc {
+  margin-top: 6px;
+  font-size: 11.5px;
+  color: #576b95;
+}
+
+.photoMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.photoCloseBtn {
+  padding: 5px 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* ── 联系人资料卡弹层 ── */
+.profileBox {
+  width: 100%;
+  background: #ffffff;
+  color: #191919;
+  border-radius: 14px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.profileHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.profileAvatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex-shrink: 0;
+  font-size: 18px;
+}
+
+.profileIdentity {
+  flex: 1;
+  min-width: 0;
+}
+
+.profileName {
+  font-size: 16px;
+  font-weight: 600;
+  color: #191919;
+}
+
+.profileWxid {
+  margin-top: 3px;
+  font-size: 12px;
+  color: #6b7280;
+  font-family: var(--font-mono);
+}
+
+.profileCloseBtn {
+  border: 0;
+  background: transparent;
+  color: #6b7280;
+  padding: 4px;
+  cursor: pointer;
+}
+
+.profileRows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 0;
+  border-top: 1px solid #eeeeee;
+  border-bottom: 1px solid #eeeeee;
+  font-size: 12.5px;
+}
+
+.profileRows > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.profileRows span {
+  color: #6b7280;
+  flex-shrink: 0;
+}
+
+.profileRows strong {
+  font-weight: 500;
+  text-align: right;
+  color: #191919;
+}
+
+.profileActions {
+  display: flex;
+  gap: 8px;
+}
+
+.profilePrimaryBtn,
+.profileSecondaryBtn {
+  flex: 1;
+  height: 38px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.profilePrimaryBtn {
+  border: 0;
+  background: #07c160;
+  color: #ffffff;
+}
+
+.profileSecondaryBtn {
+  border: 1px solid #d1d5db;
+  background: #ffffff;
+  color: #191919;
+}

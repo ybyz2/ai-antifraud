@@ -30,9 +30,9 @@ const level: LevelDefinition = {
     },
     {
       id: 'verified-real',
-      label: '联系真老师或班长核实',
-      tip: '核实要走你本来就有的渠道：私聊里的老师、通讯录里的班长。不要在可疑的群里问，回答你的可能是同伙。',
-      hint: '找一个群外的、你本来就认识的人问问。',
+      label: '联系真老师、班长或学委核实',
+      tip: '核实要走你本来就有的渠道：通讯录里的授课老师、班长或学委。不要只在可疑群里追问，回答你的可能是同伙。',
+      hint: '找一个群外你本来就认识的人核实一下。',
     },
   ],
   outcomes: {
@@ -75,6 +75,7 @@ const level: LevelDefinition = {
   preload: [
     'media/l1-class-group/avatar-teacher.webp',
     'media/l1-class-group/avatar-monitor.webp',
+    'media/l1-class-group/avatar-study-rep.webp',
     'media/l1-class-group/avatar-shill-liu.webp',
     'media/l1-class-group/avatar-shill-chen.webp',
     'media/l1-class-group/avatar-lin-xiao.webp',

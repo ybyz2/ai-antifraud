@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import {
   ArrowRight,
   Cpu,
@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import type { DebriefArtifact, LevelDefinition, OutcomeDef } from './types';
 import { Button } from '../../ui/Button';
-import { useCountUp, useMagnetic, useTypewriter } from '../../ui/hooks';
+import { useCountUp, useMagnetic, useTypewriterState } from '../../ui/hooks';
 import { fx, unlockAudio } from '../audio/sfx';
 import { useFunStore } from '../fun/store';
 import { getSealForLevel } from '../fun/achievements';
@@ -36,7 +36,7 @@ interface LevelIntroProps {
 
 export function LevelIntro({ level, onStart }: LevelIntroProps) {
   const magnetRef = useMagnetic<HTMLSpanElement>(0.26);
-  const line = useTypewriter(level.openingLine, { speed: 38, delay: 700 });
+  const { shown, rest, done, finish } = useTypewriterState(level.openingLine, { speed: 34, delay: 460 });
   const [hh, mm] = level.sceneTime.split(':');
 
   useEffect(() => {
@@ -46,12 +46,17 @@ export function LevelIntro({ level, onStart }: LevelIntroProps) {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
         unlockAudio();
+        if (!done) {
+          fx.tick();
+          finish();
+          return;
+        }
         onStart();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onStart]);
+  }, [done, finish, onStart]);
 
   return (
     <section className={styles.introWrap}>
@@ -77,9 +82,27 @@ export function LevelIntro({ level, onStart }: LevelIntroProps) {
             </span>
           ))}
         </h1>
-        <p className={styles.introLine} aria-label={level.openingLine}>
-          <span aria-hidden="true">{line}</span>
-          <i className={styles.introCaret} aria-hidden="true" />
+        <p
+          className={styles.introLine}
+          aria-label={level.openingLine}
+          onClick={() => {
+            if (!done) {
+              fx.tick();
+              finish();
+            }
+          }}
+        >
+          <span aria-hidden="true">{shown}</span>
+          {!done && (
+            <span className={styles.introCaret} aria-hidden="true">
+              {'\u2060'}
+            </span>
+          )}
+          {rest && (
+            <span className={styles.typeGhost} aria-hidden="true">
+              {rest}
+            </span>
+          )}
         </p>
 
         <div className={styles.introActions}>
@@ -386,48 +409,68 @@ interface TransitionCurtainProps {
   onDone: () => void;
 }
 
+const TRANSITION_HOLD_MS = 2800;
+
 export function TransitionCurtain({ text, onDone }: TransitionCurtainProps) {
-  const shown = useTypewriter(text, { speed: 40, delay: 380 });
-  const total = Math.min(4200, 1500 + text.length * 40);
+  const { shown, rest, done, finish } = useTypewriterState(text, { speed: 34, delay: 220 });
+  const doneCalledRef = useRef(false);
+
+  const complete = useCallback(() => {
+    if (doneCalledRef.current) return;
+    doneCalledRef.current = true;
+    onDone();
+  }, [onDone]);
+
+  const handleAdvance = useCallback(() => {
+    if (!done) {
+      fx.tick();
+      finish();
+      return;
+    }
+    complete();
+  }, [done, finish, complete]);
 
   useEffect(() => {
     fx.whoosh();
   }, []);
 
   useEffect(() => {
-    const id = window.setTimeout(onDone, total);
+    if (!done) return;
+    const id = window.setTimeout(complete, TRANSITION_HOLD_MS);
+    return () => window.clearTimeout(id);
+  }, [done, complete]);
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing || e.keyCode === 229) return;
       if (useFunStore.getState().vaultOpen) return;
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
-        onDone();
+        handleAdvance();
       }
     };
     window.addEventListener('keydown', onKey);
-    return () => {
-      window.clearTimeout(id);
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [onDone, total]);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [handleAdvance]);
 
   return (
     <button
       type="button"
       className={styles.transitionBtn}
-      onClick={onDone}
-      aria-label={`${text}（点击继续）`}
+      onClick={handleAdvance}
+      aria-label={done ? `${text}（点击继续）` : `${text}（点击显示全文）`}
     >
       <div className={styles.transitionInner}>
         <span className={styles.transitionLine} aria-hidden="true">
-          {shown}
-          <i className={styles.introCaret} />
+          <span>{shown}</span>
+          {!done && <span className={styles.introCaret}>{'\u2060'}</span>}
+          {rest && <span className={styles.typeGhost}>{rest}</span>}
         </span>
-        <span className={styles.transitionBar} aria-hidden="true">
-          <i style={{ animationDuration: `${total}ms` }} />
+        <span className={styles.transitionBar} data-phase={done ? 'hold' : 'typing'} aria-hidden="true">
+          <i key={done ? 'hold' : 'typing'} style={done ? { animationDuration: `${TRANSITION_HOLD_MS}ms` } : undefined} />
         </span>
         <span className={styles.transitionSkip} aria-hidden="true">
-          点击或按回车跳过
+          {done ? '点击或按空格继续' : '点击或按空格显示全文'}
         </span>
       </div>
     </button>

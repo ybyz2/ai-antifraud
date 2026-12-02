@@ -10,10 +10,12 @@ import {
   Clipboard,
   Copy,
   Download,
+  ExternalLink,
   FileText,
   Film,
   Home,
   Image as ImageIcon,
+  Info,
   LayoutGrid,
   Monitor,
   MoreHorizontal,
@@ -387,8 +389,8 @@ export function Win11Explorer({ folder, items, emptyText = '此文件夹为空�
                     e.stopPropagation();
                     setSelected(it.id);
                     const host = (e.currentTarget.closest(`.${styles.explorer}`) as HTMLElement).getBoundingClientRect();
-                    const menuW = 224;
-                    const menuH = 180;
+                    const menuW = 252;
+                    const menuH = 204;
                     const x = Math.max(8, Math.min(e.clientX - host.left, Math.max(8, host.width - menuW)));
                     const y = Math.max(8, Math.min(e.clientY - host.top, Math.max(8, host.height - menuH)));
                     setMenu({ x, y, item: it });
@@ -418,6 +420,7 @@ export function Win11Explorer({ folder, items, emptyText = '此文件夹为空�
       {menu && (
         <motion.div
           className={styles.exMenu}
+          role="menu"
           style={{ left: menu.x, top: menu.y }}
           initial={{ opacity: 0, y: -6 }}
           animate={{ opacity: 1, y: 0 }}
@@ -425,13 +428,23 @@ export function Win11Explorer({ folder, items, emptyText = '此文件夹为空�
           onClick={(e) => e.stopPropagation()}
         >
           <div className={styles.exMenuIcons}>
-            <Scissors size={15} />
-            <Copy size={15} />
-            <PenLine size={15} />
-            <Share2 size={15} />
+            <button type="button" title="剪切" aria-label="剪切" onClick={() => setMenu(null)}>
+              <Scissors size={15} />
+            </button>
+            <button type="button" title="复制" aria-label="复制" onClick={() => setMenu(null)}>
+              <Copy size={15} />
+            </button>
+            <button type="button" title="重命名" aria-label="重命名" onClick={() => setMenu(null)}>
+              <PenLine size={15} />
+            </button>
+            <button type="button" title="共享" aria-label="共享" onClick={() => setMenu(null)}>
+              <Share2 size={15} />
+            </button>
             {onDelete && (
               <button
                 type="button"
+                className={styles.exMenuDel}
+                title="删除"
                 onClick={() => {
                   setMenu(null);
                   onDelete(menu.item);
@@ -444,29 +457,35 @@ export function Win11Explorer({ folder, items, emptyText = '此文件夹为空�
           </div>
           <button
             type="button"
+            role="menuitem"
             onClick={() => {
               setMenu(null);
               onOpen(menu.item);
             }}
           >
+            <ExternalLink size={15} className={styles.exMenuIcon} />
             <strong>{primaryVerb}</strong>
             <kbd>Enter</kbd>
           </button>
           {onProperties && (
             <button
               type="button"
+              role="menuitem"
               onClick={() => {
                 setMenu(null);
                 onProperties(menu.item);
               }}
             >
-              属性
+              <Info size={15} className={styles.exMenuIcon} />
+              <span>属性</span>
               <kbd>Alt+Enter</kbd>
             </button>
           )}
           <hr />
-          <button type="button" onClick={() => setMenu(null)}>
-            显示更多选项
+          <button type="button" role="menuitem" onClick={() => setMenu(null)}>
+            <MoreHorizontal size={15} className={styles.exMenuIcon} />
+            <span>显示更多选项</span>
+            <kbd>Shift+F10</kbd>
           </button>
         </motion.div>
       )}

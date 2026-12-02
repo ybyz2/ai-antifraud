@@ -9,7 +9,15 @@ import {
   type ReactNode,
 } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { MoreHorizontal } from 'lucide-react';
+import {
+  ChevronRight,
+  FilePlus2,
+  LayoutGrid,
+  Monitor,
+  MoreHorizontal,
+  Palette,
+  RotateCw,
+} from 'lucide-react';
 import { useProgressStore } from '../../core/progress/store';
 import { fx, unlockAudio } from '../../core/audio/sfx';
 import { fun } from '../../core/fun/store';
@@ -532,7 +540,7 @@ export function DesktopOS({
               fx.glitch();
               haptic(30);
               schedule(() => setPowerFlash(false), 900, 'power-flash');
-              fun.whisper('关机也没用，骗子不下班。还是把这局打完吧。');
+              fun.whisper('作业还没交完，先别关机。');
             }}
           />
         )}
@@ -554,11 +562,11 @@ export function DesktopOS({
                 <GlyphWifi />
                 <span>JCU-Student</span>
               </button>
-              <button type="button" data-on="false" onClick={() => fun.whisper('蓝牙耳机没连，骗子的电话倒是一个没落下。')}>
+              <button type="button" data-on="false" onClick={() => fun.whisper('未连接蓝牙设备。')}>
                 <span className={styles.btGlyph}>ᛒ</span>
                 <span>蓝牙</span>
               </button>
-              <button type="button" data-on="true" onClick={() => fun.whisper('专注模式：屏蔽一切催你转账的消息。')}>
+              <button type="button" data-on="true" onClick={() => fun.whisper('专注时段已开启，仅接收重要通知。')}>
                 <GlyphBell />
                 <span>专注</span>
               </button>
@@ -580,34 +588,41 @@ export function DesktopOS({
       {ctxMenu && (
         <div
           className={styles.ctxMenu}
+          role="menu"
           data-popup-anchor="true"
           style={{ left: ctxMenu.x, top: ctxMenu.y }}
           onPointerDown={(e) => e.stopPropagation()}
         >
           <button
             type="button"
+            role="menuitem"
             onClick={() => {
               setCtxMenu(null);
               setWiggle((w) => w + 1);
               fx.whoosh();
             }}
           >
+            <LayoutGrid size={15} className={styles.ctxIcon} />
             <span>查看</span>
-            <kbd>›</kbd>
+            <ChevronRight size={13} className={styles.ctxMeta} />
           </button>
           <button
             type="button"
+            role="menuitem"
             onClick={() => {
               setCtxMenu(null);
               setWiggle((w) => w + 1);
               fx.whoosh();
             }}
           >
+            <RotateCw size={15} className={styles.ctxIcon} />
             <span>刷新</span>
+            <kbd>F5</kbd>
           </button>
           <hr />
           <button
             type="button"
+            role="menuitem"
             onClick={() => {
               setCtxMenu(null);
               fx.pop();
@@ -615,26 +630,31 @@ export function DesktopOS({
               if (blankDocs >= 2) fun.whisper('桌面已经够乱了。');
             }}
           >
+            <FilePlus2 size={15} className={styles.ctxIcon} />
             <span>新建文本文档</span>
           </button>
           <hr />
-          <button type="button" onClick={() => openMini('settings')}>
+          <button type="button" role="menuitem" onClick={() => openMini('settings')}>
+            <Monitor size={15} className={styles.ctxIcon} />
             <span>显示设置</span>
           </button>
           <button
             type="button"
+            role="menuitem"
             onClick={() => {
               setCtxMenu(null);
               fx.tick();
               setHue((h) => (h + 70) % 360);
             }}
           >
+            <Palette size={15} className={styles.ctxIcon} />
             <span>个性化</span>
           </button>
           <hr />
-          <button type="button" onClick={() => setCtxMenu(null)}>
+          <button type="button" role="menuitem" onClick={() => setCtxMenu(null)}>
+            <MoreHorizontal size={15} className={styles.ctxIcon} />
             <span>显示更多选项</span>
-            <MoreHorizontal size={12} />
+            <kbd>Shift+F10</kbd>
           </button>
         </div>
       )}
@@ -683,7 +703,7 @@ export function DesktopOS({
           className={styles.widgetBtn}
           onClick={() => {
             fx.tick();
-            fun.whisper('16 摄氏度，多云。今天的诈骗预警指数：高。');
+            fun.whisper('16°C 多云，江城今日微风。');
           }}
           aria-label="小组件"
         >
@@ -725,7 +745,7 @@ export function DesktopOS({
             <FluentSearch size={15} />
             <span>搜索</span>
           </button>
-          <TaskIcon label="任务视图" onClick={() => fun.whisper('任务视图里只有你和骗子两个窗口。')}>
+          <TaskIcon label="任务视图" onClick={() => fun.whisper('当前桌面已打开活动窗口。')}>
             <TaskViewIcon size={22} />
           </TaskIcon>
           <TaskIcon
@@ -768,7 +788,7 @@ export function DesktopOS({
         </div>
 
         <div className={styles.taskbarTray}>
-          <button type="button" className={styles.trayBtn} aria-label="显示隐藏的图标" onClick={() => fun.whisper('托盘里藏着一个你没装过的远程协助软件？那就该警惕了。')}>
+          <button type="button" className={styles.trayBtn} aria-label="显示隐藏的图标" onClick={() => fun.whisper('通知区域暂无折叠图标。')}>
             <GlyphChevronUp />
           </button>
           <button type="button" className={styles.trayBtn} aria-label="输入法" onClick={() => fx.tick()}>

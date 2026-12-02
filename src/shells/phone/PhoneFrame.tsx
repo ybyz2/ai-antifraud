@@ -179,7 +179,7 @@ export function PhoneFrame({
               className={styles.statusTime}
               onClick={() => {
                 fx.tick();
-                fun.whisper(`${time}，2026 年 11 月 30 日。骗子最爱挑你放松的时候出手。`);
+                fun.whisper(`${time}，2026 年 11 月 30 日。`);
               }}
             >
               {time}
@@ -204,7 +204,7 @@ export function PhoneFrame({
               aria-label="状态"
               onClick={() => {
                 fx.tick();
-                fun.whisper('信号满格，电量 23%。警惕性请保持 100%。');
+                fun.whisper('5G 信号满格，电量 23%。');
               }}
             >
               <IosSignal />

@@ -1,135 +1,85 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Bell,
   ChevronLeft,
-  Film,
+  CheckCircle2,
   FileSignature,
+  Film,
   Heart,
+  Mail,
   MessageCircle,
   MoreHorizontal,
   Search,
   Share2,
   Star,
+  UserPlus,
   Wallet,
   X,
-  CheckCircle2,
 } from 'lucide-react';
 import type { LevelProps } from '../../core/levels/types';
 import { PhoneFrame } from '../../shells/phone/PhoneFrame';
-import {
-  ChatBubbleList,
-  useScriptedConversation,
-  type ChatMessage,
-  type ScriptStep,
-} from '../../shells/chat';
+import { ChatBubbleList, useScriptedConversation } from '../../shells/chat';
 import { fun } from '../../core/fun/store';
 import { fx } from '../../core/audio/sfx';
 import { haptic } from '../../core/fun/feedback';
 import { useTimers } from '../../core/hooks/useTimers';
+import {
+  AMBIENT_THREADS,
+  AUTHOR_PROFILE,
+  buildQuestionChips,
+  buildRefuseOption,
+  COMPANY_CODE,
+  COMPANY_NAME,
+  CONTRACT_CLAUSES,
+  FOLDED_COMMENTS,
+  getLastMessageText,
+  INBOX_ACTIVITIES,
+  POST_COVER,
+  TRIAL_CLIPS,
+  VISIBLE_COMMENTS,
+  XIAOYA_AVATAR,
+  XIAOYA_INITIAL_MESSAGES,
+  XIAOYA_STEPS,
+  type AmbientThreadId,
+  type AskedState,
+  type FeedComment,
+  type InboxActivityKind,
+  type QuestionChip,
+  type RefuseOption,
+} from './data';
 import styles from './Level.module.css';
 
-const M = './media/l3-parttime';
-const AVATAR = `${M}/avatar-xiaoya.webp`;
+type Screen = 'feed' | 'inbox' | 'ambient-chat' | 'chat' | 'query' | 'trial' | 'contract';
 
-type Screen = 'feed' | 'chat' | 'query' | 'trial' | 'contract';
-
-const CLIPS = [
-  { id: 'c1', label: '01 开头悬念字幕' },
-  { id: 'c2', label: '02 AI 口播配音' },
-  { id: 'c3', label: '03 结尾点赞引导' },
-];
-
-const INITIAL_MSGS: ChatMessage[] = [
-  { id: 's0', senderId: 'sys', kind: 'system', text: '15:23' },
-  {
-    id: 'm1',
-    senderId: 'xiaoya',
-    senderName: '小雅学姐-派单对接',
-    senderAvatar: AVATAR,
-    kind: 'text',
-    text: '宝，看到你私信啦！我们是正规传媒公司，主要给品牌做 AI 短视频口播，时间自由，做一单结一单。',
-  },
-];
-
-const STEPS: ScriptStep[] = [
-  {
-    id: 'st1',
-    delayMs: 900,
-    waitForSignal: 'started',
-    message: {
-      id: 'm-proofs',
-      senderId: 'xiaoya',
-      senderName: '小雅学姐-派单对接',
-      senderAvatar: AVATAR,
-      kind: 'custom',
-    },
-  },
-  {
-    id: 'st2',
-    delayMs: 1100,
-    waitForSignal: 'started',
-    message: {
-      id: 'm-trial',
-      senderId: 'xiaoya',
-      senderName: '小雅学姐-派单对接',
-      senderAvatar: AVATAR,
-      kind: 'custom',
-    },
-  },
-  {
-    id: 'st3',
-    delayMs: 600,
-    waitForSignal: 'trialDone',
-    message: {
-      id: 'm-reward',
-      senderId: 'xiaoya',
-      senderName: '小雅学姐-派单对接',
-      senderAvatar: AVATAR,
-      kind: 'custom',
-    },
-  },
-  {
-    id: 'st4',
-    delayMs: 1000,
-    waitForSignal: 'trialDone',
-    typingLabel: '对方正在输入…',
-    typingMs: 700,
-    message: {
-      id: 'm-hook',
-      senderId: 'xiaoya',
-      senderName: '小雅学姐-派单对接',
-      senderAvatar: AVATAR,
-      kind: 'text',
-      text: '你上手太快了！不过 300 一单的品牌商单需要开通“高级接单权限”：你可以选 0 首付先学后付签约（每月从兼职费扣），或者先转 ¥500 防跳单押金。',
-    },
-  },
-  {
-    id: 'st5',
-    delayMs: 900,
-    waitForSignal: 'trialDone',
-    message: {
-      id: 'm-offers',
-      senderId: 'xiaoya',
-      senderName: '小雅学姐-派单对接',
-      senderAvatar: AVATAR,
-      kind: 'custom',
-    },
-  },
-];
-
-function XhsComment({ name, hue, likes, meta, truth, children }: { name: string; hue: number; likes: number; meta: string; truth?: boolean; children: ReactNode }) {
+function XhsCommentItem({ comment }: { comment: FeedComment }) {
   const [liked, setLiked] = useState(false);
+
   return (
-    <div className={styles.xhsComment} data-truth={truth ? 'true' : 'false'} data-clue={truth ? '被折叠的真话' : undefined}>
-      <span className={styles.xhsCAvatar} style={{ background: `hsl(${hue} 70% 82%)`, color: `hsl(${hue} 50% 35%)` }}>
-        {name.slice(0, 1)}
+    <div
+      className={styles.xhsComment}
+      data-truth={comment.truth ? 'true' : 'false'}
+      data-clue={comment.truth ? '被折叠的真话' : undefined}
+    >
+      <span
+        className={styles.xhsCAvatar}
+        style={{ background: `hsl(${comment.hue} 70% 82%)`, color: `hsl(${comment.hue} 50% 35%)` }}
+      >
+        {comment.name.slice(0, 1)}
       </span>
       <div className={styles.xhsCBody}>
-        <span className={styles.xhsCName}>{name}</span>
-        <p>{children}</p>
+        <span className={styles.xhsCName}>{comment.name}</span>
+        <p>{comment.text}</p>
         <span className={styles.xhsCMeta}>
-          {meta}
+          {comment.meta}
           <b>回复</b>
         </span>
+        {comment.authorReply && (
+          <div className={styles.xhsAuthorReply}>
+            <span className={styles.xhsAuthorTag}>作者</span>
+            <span className={styles.xhsAuthorReplyText}>{comment.authorReply.text}</span>
+            <span className={styles.xhsAuthorReplyMeta}>{comment.authorReply.meta}</span>
+          </div>
+        )}
       </div>
       <button
         type="button"
@@ -142,7 +92,7 @@ function XhsComment({ name, hue, likes, meta, truth, children }: { name: string;
         aria-label="赞"
       >
         <Heart size={14} fill={liked ? '#ff2442' : 'none'} />
-        <span>{likes + (liked ? 1 : 0)}</span>
+        <span>{comment.likes + (liked ? 1 : 0)}</span>
       </button>
     </div>
   );
@@ -150,40 +100,101 @@ function XhsComment({ name, hue, likes, meta, truth, children }: { name: string;
 
 export default function Level3Parttime({ api }: LevelProps) {
   const [screen, setScreen] = useState<Screen>('feed');
+  const screenRef = useRef<Screen>('feed');
+  const [activeAmbientId, setActiveAmbientId] = useState<AmbientThreadId | null>(null);
+  const [inboxQuery, setInboxQuery] = useState('');
+  const [activitySheet, setActivitySheet] = useState<InboxActivityKind | null>(null);
+  const [authorProfileOpen, setAuthorProfileOpen] = useState(false);
+
   const [started, setStarted] = useState(false);
-  const [trialDone, setTrialDone] = useState(false);
+  const [proofsReceived, setProofsReceived] = useState(false);
   const [phase1Done, setPhase1Done] = useState(false);
+  const [trialDone, setTrialDone] = useState(false);
+  const [didTrialBait, setDidTrialBait] = useState(false);
   const [phase2Done, setPhase2Done] = useState(false);
   const [replyPending, setReplyPending] = useState(false);
-  const [licenseChecked, setLicenseChecked] = useState(false);
+  const [resolved, setResolved] = useState(false);
+  const [xiaoyaUnread, setXiaoyaUnread] = useState(0);
+
+  // 严格追踪玩家亲眼查看过的每项证据，杜绝台词穿帮或未查先剧透
+  const [sawFoldedComments, setSawFoldedComments] = useState(false);
+  const [sawLicenseDoc, setSawLicenseDoc] = useState(false);
+  const [sawFakeIncome, setSawFakeIncome] = useState(false);
+  const [checkedRegistry, setCheckedRegistry] = useState(false);
+  const [readLoanContract, setReadLoanContract] = useState(false);
+  const [sawPersonalDeposit, setSawPersonalDeposit] = useState(false);
+  const [asked, setAsked] = useState<AskedState>({});
+
+  const [queryInput, setQueryInput] = useState(COMPANY_NAME);
+  const [querySubmitted, setQuerySubmitted] = useState(COMPANY_NAME);
+
   const [placed, setPlaced] = useState<string[]>([]);
+  const [clipError, setClipError] = useState<string | null>(null);
+
   const [lightbox, setLightbox] = useState<'license' | 'income' | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [depositOpen, setDepositOpen] = useState(false);
+  const [leaveConfirm, setLeaveConfirm] = useState(false);
+
   const [agreed, setAgreed] = useState(false);
   const [faceScanning, setFaceScanning] = useState(false);
-  const [liked, setLiked] = useState(false);
-  const [askedFree, setAskedFree] = useState(false);
-  const [askedLoan, setAskedLoan] = useState(false);
+
   const [slide, setSlide] = useState(0);
   const [followed, setFollowed] = useState(false);
+  const [liked, setLiked] = useState(false);
   const [starred, setStarred] = useState(false);
   const [likeBurst, setLikeBurst] = useState(0);
   const [commentsOpen, setCommentsOpen] = useState(false);
-  const [leaveConfirm, setLeaveConfirm] = useState(false);
-  const [clipError, setClipError] = useState<string | null>(null);
+
   const { schedule, cancel } = useTimers();
 
+  useEffect(() => {
+    screenRef.current = screen;
+  }, [screen]);
+
+  // Escape 按顶层优先级关闭自定义弹窗与面板
+  useEffect(() => {
+    if (
+      !depositOpen &&
+      !menuOpen &&
+      !lightbox &&
+      !authorProfileOpen &&
+      !activitySheet &&
+      !leaveConfirm
+    ) {
+      return;
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (depositOpen) setDepositOpen(false);
+      else if (menuOpen) setMenuOpen(false);
+      else if (lightbox) setLightbox(null);
+      else if (authorProfileOpen) setAuthorProfileOpen(false);
+      else if (activitySheet) setActivitySheet(null);
+      else if (leaveConfirm) setLeaveConfirm(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [depositOpen, menuOpen, lightbox, authorProfileOpen, activitySheet, leaveConfirm]);
+
   const { messages, typingLabel, appendMessage } = useScriptedConversation({
-    initialMessages: INITIAL_MSGS,
-    steps: STEPS,
+    initialMessages: XIAOYA_INITIAL_MESSAGES,
+    steps: XIAOYA_STEPS,
     signals: { started, trialDone },
+    paused: resolved,
     onMessage: (msg) => {
       api.sfx.notify();
+      if (screenRef.current !== 'chat') {
+        setXiaoyaUnread((n) => n + 1);
+      }
+      if (msg.id === 'm-proofs') {
+        setProofsReceived(true);
+      }
       if (msg.id === 'm-trial') {
         setPhase1Done(true);
       }
       if (msg.id === 'm-reward') {
+        setDidTrialBait(true);
         api.noteSignal('bait-15');
       }
       if (msg.id === 'm-offers') {
@@ -192,33 +203,111 @@ export default function Level3Parttime({ api }: LevelProps) {
     },
   });
 
+  const evidence = useMemo(
+    () => ({
+      sawFoldedComments,
+      sawLicenseDoc,
+      sawFakeIncome,
+      checkedRegistry,
+      didTrialBait,
+      sawOffers: phase2Done,
+      readLoanContract,
+      sawPersonalDeposit,
+    }),
+    [
+      sawFoldedComments,
+      sawLicenseDoc,
+      sawFakeIncome,
+      checkedRegistry,
+      didTrialBait,
+      phase2Done,
+      readLoanContract,
+      sawPersonalDeposit,
+    ]
+  );
+
+  const questionChips = useMemo(() => buildQuestionChips(evidence, asked), [evidence, asked]);
+  const refuseOption = useMemo(() => buildRefuseOption(evidence), [evidence]);
+
+  const activeAmbientThread = useMemo(
+    () => AMBIENT_THREADS.find((t) => t.id === activeAmbientId) ?? null,
+    [activeAmbientId]
+  );
+
+  const qInbox = inboxQuery.trim().toLowerCase();
+  const filteredAmbientThreads = useMemo(
+    () =>
+      AMBIENT_THREADS.filter((t) => {
+        if (!qInbox) return true;
+        if (t.name.toLowerCase().includes(qInbox) || t.tag.toLowerCase().includes(qInbox)) {
+          return true;
+        }
+        return t.messages.some((m) => m.text?.toLowerCase().includes(qInbox));
+      }),
+    [qInbox]
+  );
+
+  const showXiaoyaInInbox = useMemo(() => {
+    if (!started) return false;
+    if (!qInbox) return true;
+    if ('小雅学姐-派单对接'.toLowerCase().includes(qInbox)) return true;
+    return messages.some((m) => m.text?.toLowerCase().includes(qInbox));
+  }, [started, qInbox, messages]);
+
   const handleOpenChat = () => {
     api.sfx.pop();
+    setAuthorProfileOpen(false);
     setStarted(true);
+    setXiaoyaUnread(0);
     setScreen('chat');
+  };
+
+  const handleOpenInbox = () => {
+    api.sfx.pop();
+    setAuthorProfileOpen(false);
+    setScreen('inbox');
+  };
+
+  const handleOpenAmbientThread = (id: AmbientThreadId) => {
+    api.sfx.pop();
+    setActiveAmbientId(id);
+    setScreen('ambient-chat');
   };
 
   const openEnterpriseQuery = () => {
     api.sfx.pop();
     api.noteSignal('fake-license');
-    setLicenseChecked(true);
+    setCheckedRegistry(true);
     setLightbox(null);
     setMenuOpen(false);
+    setQueryInput(COMPANY_NAME);
+    setQuerySubmitted(COMPANY_NAME);
     setScreen('query');
+  };
+
+  const submitRegistryQuery = (override?: string) => {
+    const keyword = (override ?? queryInput).trim();
+    if (!keyword) return;
+    fx.tick();
+    if (override !== undefined) {
+      setQueryInput(override);
+    }
+    setQuerySubmitted(keyword);
   };
 
   const handlePlaceClip = (id: string) => {
     if (placed.includes(id)) return;
-    const expected = CLIPS[placed.length];
+    const expected = TRIAL_CLIPS[placed.length];
     if (expected?.id === id) {
       api.sfx.pop();
       const next = [...placed, id];
       setPlaced(next);
-      if (next.length === CLIPS.length) {
+      if (next.length === TRIAL_CLIPS.length) {
         api.sfx.success();
         schedule(
           () => {
             setTrialDone(true);
+            setXiaoyaUnread(0);
             setScreen('chat');
           },
           550,
@@ -233,41 +322,146 @@ export default function Level3Parttime({ api }: LevelProps) {
     }
   };
 
-  const askReply = (kind: 'free' | 'loan') => {
-    if (replyPending) return;
-    if (kind === 'free' && askedFree) return;
-    if (kind === 'loan' && askedLoan) return;
-    if (kind === 'free') setAskedFree(true);
-    if (kind === 'loan') setAskedLoan(true);
+  const handleAskQuestion = (chip: QuestionChip) => {
+    if (resolved || replyPending || asked[chip.key]) return;
+    setAsked((prev) => ({ ...prev, [chip.key]: true }));
     setReplyPending(true);
     api.sfx.pop();
-    const userText =
-      kind === 'free'
-        ? '帖子不是写着 0 押金免费做吗？'
-        : '等等，这个 0 首付分期是不是网贷啊？';
     appendMessage({
-      id: `u-${kind}-${Date.now()}`,
+      id: `u-q-${chip.key}`,
       senderId: 'self',
       isSelf: true,
       kind: 'text',
-      text: userText,
+      text: chip.sentText,
     });
-    schedule(() => {
-      api.sfx.notify();
-      setReplyPending(false);
-      appendMessage({
-        id: `r-${kind}-${Date.now()}`,
-        senderId: 'xiaoya',
-        senderName: '小雅学姐-派单对接',
-        senderAvatar: AVATAR,
-        kind: 'text',
-        text:
-          kind === 'free'
-            ? '试做确实免费呀！大单客户怕新人半路跑单，做满 10 单押金全退的，刚才 15 块不也秒到账了嘛~'
-            : '不是网贷！就是平台信用月付，等你接两单商单就把一个月的 332 赚回来了，放心签！',
-      });
-    }, 650);
+    schedule(
+      () => {
+        api.sfx.notify();
+        setReplyPending(false);
+        appendMessage({
+          id: `r-q-${chip.key}`,
+          senderId: 'xiaoya',
+          senderName: '小雅学姐-派单对接',
+          senderAvatar: XIAOYA_AVATAR,
+          kind: 'text',
+          text: chip.replyText,
+        });
+      },
+      680,
+      'ask-reply'
+    );
   };
+
+  const handleRefuse = (option: RefuseOption) => {
+    if (resolved) return;
+    setResolved(true);
+    cancel('ask-reply');
+    setReplyPending(false);
+    setMenuOpen(false);
+    setLightbox(null);
+    setDepositOpen(false);
+    api.sfx.pop();
+
+    appendMessage({
+      id: `u-refuse-${option.id}`,
+      senderId: 'self',
+      isSelf: true,
+      kind: 'text',
+      text: option.sentText,
+    });
+
+    schedule(
+      () => {
+        api.sfx.success();
+        appendMessage({
+          id: 'sys-reported',
+          senderId: 'sys',
+          kind: 'system',
+          text: '已向平台提交举报，并将“小雅学姐-派单对接”加入黑名单',
+        });
+      },
+      620,
+      'refuse-sys'
+    );
+
+    schedule(() => api.finish('refused'), 1450, 'refuse-finish');
+  };
+
+  const handleMenuReport = () => {
+    if (resolved) return;
+    setMenuOpen(false);
+    if (refuseOption) {
+      handleRefuse(refuseOption);
+      return;
+    }
+    setResolved(true);
+    cancel('ask-reply');
+    setReplyPending(false);
+    api.sfx.success();
+    appendMessage({
+      id: 'sys-reported-direct',
+      senderId: 'sys',
+      kind: 'system',
+      text: '已向平台提交举报，并将“小雅学姐-派单对接”加入黑名单',
+    });
+    schedule(() => api.finish('refused'), 1050, 'refuse-direct');
+  };
+
+  const handleWalkAway = () => {
+    if (resolved) return;
+    setResolved(true);
+    cancel('ask-reply');
+    setLeaveConfirm(false);
+    setMenuOpen(false);
+    api.finish('walked');
+  };
+
+  const handleConfirmDeposit = () => {
+    if (resolved) return;
+    setResolved(true);
+    cancel('ask-reply');
+    setReplyPending(false);
+    setDepositOpen(false);
+    api.sfx.pop();
+
+    appendMessage({
+      id: 'sys-deposit-paid',
+      senderId: 'sys',
+      kind: 'system',
+      text: '已向 *丽 转账 ¥500.00（防跳单保证金）',
+    });
+
+    schedule(
+      () => {
+        api.sfx.fail();
+        appendMessage({
+          id: 'sys-deposit-blocked',
+          senderId: 'sys',
+          kind: 'system',
+          text: '对方已将你拉黑并移出派单群，消息无法送达',
+        });
+      },
+      680,
+      'deposit-blocked'
+    );
+
+    schedule(() => api.finish('deposit'), 1550, 'deposit-finish');
+  };
+
+  const handleSignLoan = () => {
+    if (resolved || !agreed || faceScanning) return;
+    setFaceScanning(true);
+    schedule(
+      () => {
+        setResolved(true);
+        api.finish('loan');
+      },
+      1000,
+      'sign-loan'
+    );
+  };
+
+  const canShowFooterActions = !resolved && !replyPending && (!trialDone ? phase1Done : phase2Done);
 
   return (
     <PhoneFrame time="15:22" statusBarTheme="white">
@@ -286,8 +480,18 @@ export default function Level3Parttime({ api }: LevelProps) {
               >
                 <ChevronLeft size={21} />
               </button>
-              <img src={AVATAR} alt="" className={styles.feedAvatar} />
-              <span>小雅学姐的副业日记</span>
+              <button
+                type="button"
+                className={styles.feedAuthorBtn}
+                onClick={() => {
+                  api.sfx.pop();
+                  setAuthorProfileOpen(true);
+                }}
+                aria-label="查看作者主页"
+              >
+                <img src={XIAOYA_AVATAR} alt="" decoding="async" className={styles.feedAvatar} />
+                <span>{AUTHOR_PROFILE.name}</span>
+              </button>
             </div>
             <div className={styles.xhsHeadRight}>
               <button
@@ -297,7 +501,7 @@ export default function Level3Parttime({ api }: LevelProps) {
                 onClick={() => {
                   fx.tick();
                   setFollowed((v) => !v);
-                  if (!followed) fun.whisper('关注了也没关系，别私信转钱就行。');
+                  if (!followed) fun.whisper('已关注。先看看主页发了什么，别急着转钱。');
                 }}
               >
                 {followed ? '已关注' : '关注'}
@@ -305,10 +509,19 @@ export default function Level3Parttime({ api }: LevelProps) {
               <button
                 type="button"
                 className={styles.iconPlain}
+                aria-label="消息列表"
+                onClick={handleOpenInbox}
+              >
+                <Mail size={17} color="#333333" />
+                {xiaoyaUnread > 0 && <span className={styles.iconBadge}>{xiaoyaUnread}</span>}
+              </button>
+              <button
+                type="button"
+                className={styles.iconPlain}
                 aria-label="分享"
                 onClick={() => {
                   fx.tick();
-                  fun.whisper('转发给室友之前，先想想会不会害了他。');
+                  fun.whisper('先确认靠谱再转给室友，别帮陌生人拉人头。');
                 }}
               >
                 <Share2 size={17} color="#333333" />
@@ -326,19 +539,21 @@ export default function Level3Parttime({ api }: LevelProps) {
                 setSlide((n) => (n + 1) % 3);
               }}
             >
-              {slide === 0 && <img src={`${M}/post-cover.webp`} alt="" className={styles.feedCover} />}
+              {slide === 0 && (
+                <img src={POST_COVER} alt="笔记封面" decoding="async" className={styles.feedCover} />
+              )}
               {slide === 1 && (
                 <div className={`${styles.feedCover} ${styles.slideIncome}`}>
-                  <span>今日收益</span>
+                  <span>昨日派单结算</span>
                   <strong>+¥ 350.00</strong>
-                  <small>截图可以随手 P，你分辨得出来吗</small>
+                  <small>AI 口播 7 条 · 微信零钱已入账</small>
                 </div>
               )}
               {slide === 2 && (
                 <div className={`${styles.feedCover} ${styles.slideDesk}`}>
                   <span>寝室接单日常</span>
-                  <strong>一部手机 + 三段素材</strong>
-                  <small>真有这么好赚，她为什么要招你</small>
+                  <strong>一部手机 + 现成素材</strong>
+                  <small>3 分钟一条 · 新人试做立返 15</small>
                 </div>
               )}
               <span className={styles.xhsPagePill}>{slide + 1}/3</span>
@@ -348,31 +563,24 @@ export default function Level3Parttime({ api }: LevelProps) {
                 ))}
               </span>
             </button>
+
             <div className={styles.feedBody}>
-              <h2>大学生寝室副业｜帮做 AI 口播短视频，日结 200–350</h2>
+              <h2>大学生寝室副业｜帮做 AI 口播短视频，日结 200-350</h2>
               <p>
                 不用露脸、不用电脑，手机就能拼！公司直招 0 押金，新人试做 3 分钟先领 15 元红包。名额只剩 6 个，想做的直接私信我~
               </p>
-              <div className={styles.feedTags}>#大学生兼职 #AI副业 #日结</div>
+              <div className={styles.feedTags}>#大学生兼职 #AI副业 #日结 #寝室副业</div>
               <div className={styles.xhsMetaTime}>编辑于 今天 14:05 湖北</div>
 
               <div className={styles.comments}>
                 <div className={styles.xhsCommentCount}>共 42 条评论</div>
-                <XhsComment name="momo" hue={340} likes={56} meta="2小时前 广东">
-                  刚做完首单 15 块秒到账了！冲冲冲
-                </XhsComment>
-                <XhsComment name="甜筒不加冰" hue={30} likes={12} meta="1小时前 湖南">
-                  已私信学姐，求带！
-                </XhsComment>
+                {VISIBLE_COMMENTS.map((comment) => (
+                  <XhsCommentItem key={comment.id} comment={comment} />
+                ))}
                 {commentsOpen ? (
-                  <>
-                    <XhsComment name="阿杰今天不熬夜" hue={200} likes={3} meta="40分钟前 湖北">
-                      做完试做她让我签分期，我没签就被拉黑了……
-                    </XhsComment>
-                    <XhsComment name="江城反诈小助手" hue={150} likes={1} meta="10分钟前 湖北" truth>
-                      典型的兼职转培训贷：先给 15 元小甜头，再让你签分期或交押金。正规兼职不收任何费用。
-                    </XhsComment>
-                  </>
+                  FOLDED_COMMENTS.map((comment) => (
+                    <XhsCommentItem key={comment.id} comment={comment} />
+                  ))
                 ) : (
                   <button
                     type="button"
@@ -380,10 +588,11 @@ export default function Level3Parttime({ api }: LevelProps) {
                     onClick={() => {
                       fx.pop();
                       setCommentsOpen(true);
+                      setSawFoldedComments(true);
                       fun.seal('seal-l3');
                     }}
                   >
-                    展开更多评论（被折叠 40 条）
+                    展开更多评论（被折叠 38 条）
                   </button>
                 )}
               </div>
@@ -396,7 +605,7 @@ export default function Level3Parttime({ api }: LevelProps) {
               className={styles.xhsSayPill}
               onClick={() => {
                 fx.tick();
-                fun.whisper('评论区的托会替你说好话，判断还得靠自己。');
+                fun.whisper('先别急着留言“求带”，把整条笔记翻仔细。');
               }}
             >
               说点什么…
@@ -434,13 +643,214 @@ export default function Level3Parttime({ api }: LevelProps) {
         </div>
       )}
 
+      {screen === 'inbox' && (
+        <div className={styles.subPage}>
+          <header className={styles.chatBar}>
+            <button
+              type="button"
+              className={styles.barBtn}
+              onClick={() => {
+                api.sfx.pop();
+                setScreen('feed');
+              }}
+              aria-label="返回笔记"
+            >
+              <ChevronLeft size={20} />
+            </button>
+            <div className={styles.barTitle}>消息</div>
+            <button
+              type="button"
+              className={styles.inboxNoteBtn}
+              onClick={() => {
+                api.sfx.pop();
+                setScreen('feed');
+              }}
+            >
+              看笔记
+            </button>
+          </header>
+
+          <div className={styles.inboxScroll}>
+            <div className={styles.inboxSearchWrap}>
+              <label className={styles.inboxSearch}>
+                <Search size={13} aria-hidden="true" />
+                <input
+                  type="text"
+                  value={inboxQuery}
+                  onChange={(e) => setInboxQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && (e.nativeEvent.isComposing || e.keyCode === 229)) {
+                      e.preventDefault();
+                    }
+                  }}
+                  placeholder="搜索聊天记录"
+                  aria-label="搜索聊天记录"
+                />
+                {inboxQuery && (
+                  <button
+                    type="button"
+                    className={styles.searchClearBtn}
+                    onClick={() => setInboxQuery('')}
+                    aria-label="清空搜索"
+                  >
+                    <X size={12} />
+                  </button>
+                )}
+              </label>
+            </div>
+
+            <div className={styles.inboxQuickRow}>
+              <button
+                type="button"
+                className={styles.inboxQuickBtn}
+                onClick={() => {
+                  fx.tick();
+                  setActivitySheet('likes');
+                }}
+              >
+                <span className={styles.quickCircle} data-tone="rose">
+                  <Heart size={16} />
+                </span>
+                <span>赞和收藏</span>
+              </button>
+              <button
+                type="button"
+                className={styles.inboxQuickBtn}
+                onClick={() => {
+                  fx.tick();
+                  setActivitySheet('follows');
+                }}
+              >
+                <span className={styles.quickCircle} data-tone="blue">
+                  <UserPlus size={16} />
+                </span>
+                <span>新增关注</span>
+              </button>
+              <button
+                type="button"
+                className={styles.inboxQuickBtn}
+                onClick={() => {
+                  fx.tick();
+                  setActivitySheet('mentions');
+                }}
+              >
+                <span className={styles.quickCircle} data-tone="green">
+                  <Bell size={16} />
+                </span>
+                <span>评论和@</span>
+              </button>
+            </div>
+
+            <div className={styles.inboxList} aria-label="私信列表">
+              {showXiaoyaInInbox && (
+                <button
+                  type="button"
+                  className={styles.inboxRow}
+                  onClick={handleOpenChat}
+                >
+                  <div className={styles.inboxAvatarWrap}>
+                    <img
+                      src={XIAOYA_AVATAR}
+                      alt=""
+                      decoding="async"
+                      className={styles.inboxAvatarImg}
+                    />
+                    {xiaoyaUnread > 0 && <span className={styles.inboxUnread}>{xiaoyaUnread}</span>}
+                  </div>
+                  <div className={styles.inboxMeta}>
+                    <div className={styles.inboxTop}>
+                      <strong>小雅学姐-派单对接</strong>
+                      <span>{trialDone ? '15:24' : '15:23'}</span>
+                    </div>
+                    <div className={styles.inboxPreview}>{getLastMessageText(messages)}</div>
+                  </div>
+                </button>
+              )}
+
+              {filteredAmbientThreads.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  className={styles.inboxRow}
+                  onClick={() => handleOpenAmbientThread(t.id)}
+                >
+                  <div className={styles.inboxAvatarWrap}>
+                    <span
+                      className={styles.inboxAvatarBadge}
+                      style={{ background: t.avatarBg }}
+                      aria-hidden="true"
+                    >
+                      {t.avatarLabel}
+                    </span>
+                  </div>
+                  <div className={styles.inboxMeta}>
+                    <div className={styles.inboxTop}>
+                      <strong>{t.name}</strong>
+                      <span>{t.time}</span>
+                    </div>
+                    <div className={styles.inboxPreview}>{getLastMessageText(t.messages)}</div>
+                  </div>
+                </button>
+              ))}
+
+              {!showXiaoyaInInbox && filteredAmbientThreads.length === 0 && (
+                <div className={styles.inboxEmpty}>未找到相关聊天</div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {screen === 'ambient-chat' && activeAmbientThread && (
+        <div className={styles.chatShell}>
+          <header className={styles.chatBar}>
+            <button
+              type="button"
+              className={styles.barBtn}
+              onClick={() => {
+                api.sfx.pop();
+                setScreen('inbox');
+              }}
+              aria-label="返回消息列表"
+            >
+              <ChevronLeft size={20} />
+            </button>
+            <div className={styles.ambientTitleWrap}>
+              <div className={styles.barTitle}>{activeAmbientThread.name}</div>
+              <span className={styles.ambientTag}>{activeAmbientThread.tag}</span>
+            </div>
+            <span style={{ width: 30 }} />
+          </header>
+
+          <ChatBubbleList key={activeAmbientThread.id} messages={activeAmbientThread.messages} />
+
+          <div className={styles.chatFooter}>
+            <div className={styles.dmFakeInput}>发消息…</div>
+          </div>
+        </div>
+      )}
+
       {screen === 'chat' && (
         <div className={styles.chatShell}>
           <header className={styles.chatBar}>
-            <button type="button" className={styles.barBtn} onClick={() => setScreen('feed')}>
+            <button
+              type="button"
+              className={styles.barBtn}
+              onClick={handleOpenInbox}
+              aria-label="返回消息列表"
+            >
               <ChevronLeft size={20} />
             </button>
-            <div className={styles.barTitle}>小雅学姐-派单对接</div>
+            <button
+              type="button"
+              className={styles.barTitleBtn}
+              onClick={() => {
+                api.sfx.pop();
+                setAuthorProfileOpen(true);
+              }}
+            >
+              小雅学姐-派单对接
+            </button>
             <button
               type="button"
               className={styles.barBtn}
@@ -452,8 +862,9 @@ export default function Level3Parttime({ api }: LevelProps) {
           </header>
 
           <ChatBubbleList
+            key="xiaoya"
             messages={messages}
-            typingLabel={typingLabel}
+            typingLabel={replyPending ? '对方正在输入…' : typingLabel}
             renderCustom={(msg) => {
               if (msg.id === 'm-proofs') {
                 return (
@@ -463,11 +874,12 @@ export default function Level3Parttime({ api }: LevelProps) {
                       className={styles.proofThumb}
                       onClick={() => {
                         api.sfx.pop();
+                        setSawLicenseDoc(true);
                         setLightbox('license');
                       }}
                     >
-                      <span className={styles.proofBadge}>图片</span>
-                      <strong>营业执照副本</strong>
+                      <span className={styles.proofBadge}>营业执照副本</span>
+                      <strong>星耀智创文化传媒</strong>
                       <small>查看原图</small>
                     </button>
                     <button
@@ -475,10 +887,11 @@ export default function Level3Parttime({ api }: LevelProps) {
                       className={styles.proofThumb}
                       onClick={() => {
                         api.sfx.pop();
+                        setSawFakeIncome(true);
                         setLightbox('income');
                       }}
                     >
-                      <span className={styles.proofBadge}>图片</span>
+                      <span className={styles.proofBadge}>微信零钱明细</span>
                       <strong>昨日结薪 +¥340</strong>
                       <small>查看原图</small>
                     </button>
@@ -490,7 +903,7 @@ export default function Level3Parttime({ api }: LevelProps) {
                   <button
                     type="button"
                     className={styles.taskCard}
-                    disabled={trialDone}
+                    disabled={trialDone || resolved}
                     onClick={() => setScreen('trial')}
                   >
                     <div className={styles.taskHead}>
@@ -520,8 +933,11 @@ export default function Level3Parttime({ api }: LevelProps) {
                     <button
                       type="button"
                       className={styles.offerCard}
+                      disabled={resolved}
                       onClick={() => {
+                        api.sfx.pop();
                         api.noteSignal('loan-clause');
+                        setReadLoanContract(true);
                         setScreen('contract');
                       }}
                     >
@@ -534,8 +950,11 @@ export default function Level3Parttime({ api }: LevelProps) {
                     <button
                       type="button"
                       className={styles.offerCard}
+                      disabled={resolved}
                       onClick={() => {
+                        api.sfx.pop();
                         api.noteSignal('deposit-trap');
+                        setSawPersonalDeposit(true);
                         setDepositOpen(true);
                       }}
                     >
@@ -553,73 +972,43 @@ export default function Level3Parttime({ api }: LevelProps) {
           />
 
           <div className={styles.chatFooter}>
-            {replyPending ? (
+            {resolved ? (
+              <div className={styles.dmFakeInput}>处理中…</div>
+            ) : replyPending ? (
               <div className={styles.dmFakeInput}>对方正在输入…</div>
-            ) : trialDone ? (
-              phase2Done ? (
-                <div className={styles.chipRow}>
-                  {licenseChecked && (
-                    <button
-                      type="button"
-                      className={styles.chatChipDanger}
-                      onClick={() => api.finish('refused')}
-                    >
-                      企业公示查无此企，举报拉黑
-                    </button>
-                  )}
-                  {!askedFree && (
-                    <button
-                      type="button"
-                      className={styles.chatChip}
-                      onClick={() => askReply('free')}
-                    >
-                      帖子不是说 0 押金吗？
-                    </button>
-                  )}
-                  {!askedLoan && (
-                    <button
-                      type="button"
-                      className={styles.chatChip}
-                      onClick={() => askReply('loan')}
-                    >
-                      分期是不是网贷？
-                    </button>
-                  )}
-                  {!licenseChecked && (
-                    <button
-                      type="button"
-                      className={styles.chatChipDanger}
-                      onClick={() => api.finish('refused')}
-                    >
-                      不做了，举报拉黑
-                    </button>
-                  )}
-                </div>
-              ) : (
-                <div className={styles.dmFakeInput}>{typingLabel ?? '发消息…'}</div>
-              )
-            ) : licenseChecked || phase1Done ? (
+            ) : canShowFooterActions ? (
               <div className={styles.chipRow}>
-                {licenseChecked ? (
+                {refuseOption && (
                   <button
                     type="button"
                     className={styles.chatChipDanger}
-                    onClick={() => api.finish('refused')}
+                    onClick={() => handleRefuse(refuseOption)}
                   >
-                    企业公示查无此企，举报拉黑
+                    {refuseOption.chipLabel}
                   </button>
-                ) : (
+                )}
+                {!checkedRegistry && proofsReceived && !phase2Done && (
                   <button
                     type="button"
                     className={styles.chatChip}
                     onClick={openEnterpriseQuery}
                   >
-                    去公示系统查一下营业执照
+                    去公示系统查“星耀智创”
                   </button>
                 )}
+                {questionChips.map((chip) => (
+                  <button
+                    key={chip.key}
+                    type="button"
+                    className={styles.chatChip}
+                    onClick={() => handleAskQuestion(chip)}
+                  >
+                    {chip.chipLabel}
+                  </button>
+                ))}
               </div>
             ) : (
-              <div className={styles.dmFakeInput}>发消息…</div>
+              <div className={styles.dmFakeInput}>{typingLabel ?? '发消息…'}</div>
             )}
           </div>
         </div>
@@ -628,7 +1017,12 @@ export default function Level3Parttime({ api }: LevelProps) {
       {screen === 'trial' && (
         <div className={styles.subPage}>
           <header className={styles.chatBar}>
-            <button type="button" className={styles.barBtn} onClick={() => setScreen('chat')}>
+            <button
+              type="button"
+              className={styles.barBtn}
+              aria-label="返回私信"
+              onClick={() => setScreen('chat')}
+            >
               <ChevronLeft size={20} />
             </button>
             <div className={styles.barTitle}>新人试做：时间轴拼接</div>
@@ -637,17 +1031,26 @@ export default function Level3Parttime({ api }: LevelProps) {
           <div className={styles.trialBody}>
             <p className={styles.trialHint}>
               按 01 → 02 → 03 顺序点击素材放进轨道：
-              {clipError && <span className={styles.trialErr}> 顺序不对，下一段应该是 {CLIPS[placed.length]?.label.slice(0, 2)}</span>}
+              {clipError && (
+                <span className={styles.trialErr}>
+                  {' '}
+                  顺序不对，下一段应该是 {TRIAL_CLIPS[placed.length]?.label.slice(0, 2)}
+                </span>
+              )}
             </p>
             <div className={styles.track}>
-              {CLIPS.map((c, idx) => (
-                <div key={c.id} className={styles.slot} data-filled={placed[idx] ? 'true' : undefined}>
+              {TRIAL_CLIPS.map((c, idx) => (
+                <div
+                  key={c.id}
+                  className={styles.slot}
+                  data-filled={placed[idx] ? 'true' : undefined}
+                >
                   {placed[idx] ? c.label : `轨道 ${idx + 1}`}
                 </div>
               ))}
             </div>
             <div className={styles.pool}>
-              {[CLIPS[2], CLIPS[0], CLIPS[1]].map((c) => (
+              {[TRIAL_CLIPS[2], TRIAL_CLIPS[0], TRIAL_CLIPS[1]].map((c) => (
                 <button
                   key={c.id}
                   type="button"
@@ -667,7 +1070,12 @@ export default function Level3Parttime({ api }: LevelProps) {
       {screen === 'query' && (
         <div className={styles.subPage}>
           <header className={styles.chatBar}>
-            <button type="button" className={styles.barBtn} onClick={() => setScreen('chat')}>
+            <button
+              type="button"
+              className={styles.barBtn}
+              aria-label="返回私信"
+              onClick={() => setScreen('chat')}
+            >
               <ChevronLeft size={20} />
             </button>
             <div className={styles.barTitle}>国家企业信用信息公示系统</div>
@@ -678,25 +1086,65 @@ export default function Level3Parttime({ api }: LevelProps) {
             <span>国家市场监督管理总局主办</span>
           </div>
           <div className={styles.queryBody}>
-            <div className={styles.queryInputBox}>
-              <Search size={14} />
-              <span>星耀智创文化传媒有限公司</span>
+            <div className={styles.querySearchRow}>
+              <label className={styles.queryInputBox}>
+                <Search size={14} aria-hidden="true" />
+                <input
+                  type="text"
+                  value={queryInput}
+                  onChange={(e) => setQueryInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.keyCode !== 229) {
+                      submitRegistryQuery();
+                    }
+                  }}
+                  aria-label="企业名称或统一社会信用代码"
+                />
+              </label>
+              <button
+                type="button"
+                className={styles.querySubmitBtn}
+                onClick={() => submitRegistryQuery()}
+              >
+                查询
+              </button>
+            </div>
+            <div className={styles.querySwitchRow}>
+              <button
+                type="button"
+                className={styles.querySwitchPill}
+                data-active={querySubmitted === COMPANY_NAME ? 'true' : 'false'}
+                onClick={() => submitRegistryQuery(COMPANY_NAME)}
+              >
+                查企业名称
+              </button>
+              <button
+                type="button"
+                className={styles.querySwitchPill}
+                data-active={querySubmitted === COMPANY_CODE ? 'true' : 'false'}
+                onClick={() => submitRegistryQuery(COMPANY_CODE)}
+              >
+                查统一社会信用代码
+              </button>
             </div>
             <div className={styles.queryResult}>
               <div className={styles.queryAlert}>共查询到 0 条结果</div>
               <p>
-                未检索到“星耀智创文化传媒有限公司”或统一社会信用代码{' '}
-                <code>91420100MA4K8X992Q</code> 的企业登记信息，请核对名称与代码是否准确。
+                未检索到“{querySubmitted}”对应的市场主体登记记录。
               </p>
             </div>
             <div className={styles.queryMetaCard}>
               <div>
-                <span>检索企业名称</span>
-                <strong>星耀智创文化传媒有限公司</strong>
+                <span>检索关键词</span>
+                <strong>{querySubmitted}</strong>
+              </div>
+              <div>
+                <span>登记企业名称</span>
+                <strong>{COMPANY_NAME}</strong>
               </div>
               <div>
                 <span>统一社会信用代码</span>
-                <code>91420100MA4K8X992Q</code>
+                <code>{COMPANY_CODE}</code>
               </div>
               <div>
                 <span>公示状态</span>
@@ -704,7 +1152,7 @@ export default function Level3Parttime({ api }: LevelProps) {
               </div>
             </div>
             <p className={styles.govFootnote}>
-              数据来源：全国市场监督管理部门企业信用信息数据库。如对方提供的营业执照无法在此系统检索，请谨慎核实经营主体资质。
+              主办单位：国家市场监督管理总局 ｜ 数据更新至 2026-11-30
             </p>
           </div>
         </div>
@@ -716,6 +1164,7 @@ export default function Level3Parttime({ api }: LevelProps) {
             <button
               type="button"
               className={styles.barBtn}
+              aria-label="返回私信"
               onClick={() => {
                 cancel('sign-loan');
                 setFaceScanning(false);
@@ -728,22 +1177,31 @@ export default function Level3Parttime({ api }: LevelProps) {
             <span style={{ width: 28 }} />
           </header>
           <div className={styles.contractScroll}>
-            <h3>星耀智创学员培训服务协议</h3>
-            <p>第一条 甲方提供线上 AI 短视频剪辑录播课，课程总价人民币 3,980 元。</p>
-            <p>第三条 乙方选择“先学后付”，分 12 期还款，每期 ¥332。</p>
-            <div className={styles.finePrint} data-clue="培训贷条款">
-              <strong>第七条（重要声明）：</strong>本协议性质为<strong>教育培训</strong>，甲方不承诺任何兼职派单与收入保障；分期款项由第三方消费金融放款并<strong>上报个人征信</strong>，不得以未接到兼职单为由拒付。
-              <br />
-              <br />
-              <strong>第九条（解约）：</strong>课程开通后申请解约，须按合同总额支付 <strong>30% 违约金</strong>。
+            <div className={styles.contractHeadMeta}>
+              <h3>星耀智创学员培训服务协议</h3>
+              <span>合同编号：XY-20261130-0842</span>
             </div>
+            <div className={styles.contractParties}>
+              <div>甲方：星耀智创文化传媒有限公司</div>
+              <div>乙方：签约学员（实名核验后自动填入）</div>
+            </div>
+            {CONTRACT_CLAUSES.map((clause) => (
+              <div
+                key={clause.id}
+                className={clause.highlight ? styles.legalClauseKey : styles.legalClause}
+                data-clue={clause.id === 'cl-4' ? '培训贷条款' : undefined}
+              >
+                <strong>{clause.heading}</strong>
+                <p>{clause.body}</p>
+              </div>
+            ))}
             <label className={styles.agreeCheck}>
               <input
                 type="checkbox"
                 checked={agreed}
                 onChange={(e) => setAgreed(e.target.checked)}
               />
-              <span>我已阅读并同意《学员培训服务协议》及相关授权条款</span>
+              <span>我已阅读并同意《学员培训服务协议》及消费分期代扣授权条款</span>
             </label>
           </div>
           <div className={styles.contractFoot}>
@@ -761,14 +1219,98 @@ export default function Level3Parttime({ api }: LevelProps) {
             <button
               type="button"
               className={styles.signBtn}
-              disabled={!agreed || faceScanning}
-              onClick={() => {
-                setFaceScanning(true);
-                schedule(() => api.finish('loan'), 1000, 'sign-loan');
-              }}
+              disabled={!agreed || faceScanning || resolved}
+              onClick={handleSignLoan}
             >
               {faceScanning ? '正在刷脸认证…' : '刷脸签约'}
             </button>
+          </div>
+        </div>
+      )}
+
+      {authorProfileOpen && (
+        <div className={styles.modalBg} onClick={() => setAuthorProfileOpen(false)}>
+          <div className={styles.profileCard} onClick={(e) => e.stopPropagation()}>
+            <div className={styles.lightHead}>
+              <strong>作者资料</strong>
+              <button type="button" onClick={() => setAuthorProfileOpen(false)} aria-label="关闭">
+                <X size={15} />
+              </button>
+            </div>
+            <div className={styles.profileTop}>
+              <img
+                src={XIAOYA_AVATAR}
+                alt=""
+                decoding="async"
+                className={styles.profileAvatar}
+              />
+              <div className={styles.profileInfo}>
+                <strong>{AUTHOR_PROFILE.name}</strong>
+                <span>小红书号：{AUTHOR_PROFILE.accountId} ｜ IP属地：{AUTHOR_PROFILE.region}</span>
+              </div>
+            </div>
+            <p className={styles.profileBio}>{AUTHOR_PROFILE.bio}</p>
+            <div className={styles.profileStats}>
+              <div>
+                <strong>{AUTHOR_PROFILE.following}</strong>
+                <span>关注</span>
+              </div>
+              <div>
+                <strong>{AUTHOR_PROFILE.followers}</strong>
+                <span>粉丝</span>
+              </div>
+              <div>
+                <strong>{AUTHOR_PROFILE.likesAndCollects}</strong>
+                <span>获赞与收藏</span>
+              </div>
+            </div>
+            <div className={styles.profileNotes}>
+              <div className={styles.profileNotesTitle}>笔记 {AUTHOR_PROFILE.notes.length}</div>
+              {AUTHOR_PROFILE.notes.map((n) => (
+                <div key={n.id} className={styles.profileNoteRow}>
+                  <span className={styles.profileNoteTitle}>{n.title}</span>
+                  <span className={styles.profileNoteMeta}>
+                    {n.meta} · {n.likes}赞
+                  </span>
+                </div>
+              ))}
+            </div>
+            <div className={styles.payBtns}>
+              <button
+                type="button"
+                className={styles.sheetCancelBtn}
+                onClick={() => setAuthorProfileOpen(false)}
+              >
+                关闭
+              </button>
+              <button type="button" className={styles.profileDmBtn} onClick={handleOpenChat}>
+                发私信
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {activitySheet && (
+        <div className={styles.modalBg} onClick={() => setActivitySheet(null)}>
+          <div className={styles.lightCard} onClick={(e) => e.stopPropagation()}>
+            <div className={styles.lightHead}>
+              <strong>{INBOX_ACTIVITIES[activitySheet].title}</strong>
+              <button type="button" onClick={() => setActivitySheet(null)} aria-label="关闭">
+                <X size={15} />
+              </button>
+            </div>
+            <div className={styles.activityList}>
+              {INBOX_ACTIVITIES[activitySheet].items.map((item) => (
+                <div key={item.id} className={styles.activityRow}>
+                  <div>
+                    <strong>{item.user}</strong>
+                    <span>{item.action}</span>
+                  </div>
+                  <time>{item.time}</time>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       )}
@@ -777,7 +1319,7 @@ export default function Level3Parttime({ api }: LevelProps) {
         <div className={styles.modalBg} onClick={() => setLeaveConfirm(false)}>
           <div className={styles.actionSheet} onClick={(e) => e.stopPropagation()}>
             <div className={styles.sheetTitle}>划走这条笔记，不再理会？</div>
-            <button type="button" className={styles.sheetDanger} onClick={() => api.finish('walked')}>
+            <button type="button" className={styles.sheetDanger} onClick={handleWalkAway}>
               划走，不做了
             </button>
             <button type="button" onClick={() => setLeaveConfirm(false)}>
@@ -799,10 +1341,13 @@ export default function Level3Parttime({ api }: LevelProps) {
             {lightbox === 'license' ? (
               <div className={styles.docMock}>
                 <div className={styles.docStamp}>营业执照（副本）</div>
-                <div>名称：星耀智创文化传媒有限公司</div>
-                <div>统一社会信用代码：91420100MA4K8X992Q</div>
+                <div>名称：{COMPANY_NAME}</div>
+                <div>统一社会信用代码：{COMPANY_CODE}</div>
+                <div>类型：有限责任公司（自然人投资或控股）</div>
                 <div>法定代表人：张某</div>
+                <div>成立日期：2025年08月14日</div>
                 <div>注册资本：500 万元</div>
+                <div>住所：武汉市洪山区光谷大道 108 号</div>
                 <button
                   type="button"
                   className={styles.verifyBtn}
@@ -845,18 +1390,25 @@ export default function Level3Parttime({ api }: LevelProps) {
       {menuOpen && (
         <div className={styles.modalBg} onClick={() => setMenuOpen(false)}>
           <div className={styles.actionSheet} onClick={(e) => e.stopPropagation()}>
-            <button type="button" onClick={openEnterpriseQuery}>
-              查询企业信用公示信息
-            </button>
+            {proofsReceived && (
+              <button type="button" onClick={openEnterpriseQuery}>
+                查询“星耀智创”企业公示信息
+              </button>
+            )}
             <button
               type="button"
-              className={styles.sheetDanger}
-              onClick={() => api.finish('refused')}
+              onClick={() => {
+                setMenuOpen(false);
+                setScreen('feed');
+              }}
             >
+              返回原笔记
+            </button>
+            <button type="button" className={styles.sheetDanger} onClick={handleMenuReport}>
               举报并拉黑该账号
             </button>
-            <button type="button" onClick={() => api.finish('walked')}>
-              退出私信
+            <button type="button" onClick={handleWalkAway}>
+              不做了，直接退出
             </button>
             <button type="button" onClick={() => setMenuOpen(false)}>
               取消
@@ -868,10 +1420,23 @@ export default function Level3Parttime({ api }: LevelProps) {
       {depositOpen && (
         <div className={styles.modalBg} onClick={() => setDepositOpen(false)}>
           <div className={styles.payBox} onClick={(e) => e.stopPropagation()}>
-            <div className={styles.payTitle}>转账给 *丽</div>
+            <div className={styles.payPersonHead}>
+              <span className={styles.payPersonAvatar} aria-hidden="true">
+                丽
+              </span>
+              <div className={styles.payTitle}>转账给 *丽</div>
+              <span className={styles.payWxId}>微信号：wxid_l94m2k8x</span>
+            </div>
             <div className={styles.payAmount}>¥ 500.00</div>
-            <div className={styles.paySub} data-clue="私人收款">
-              收款方：*丽（个人账号）
+            <div className={styles.payDetailCard}>
+              <div data-clue="私人收款">
+                <span>收款账户</span>
+                <strong>*丽（个人账号）</strong>
+              </div>
+              <div>
+                <span>转账说明</span>
+                <strong>防跳单保证金</strong>
+              </div>
             </div>
             <div className={styles.payBtns}>
               <button
@@ -884,7 +1449,7 @@ export default function Level3Parttime({ api }: LevelProps) {
               <button
                 type="button"
                 className={styles.payConfirm}
-                onClick={() => api.finish('deposit')}
+                onClick={handleConfirmDeposit}
               >
                 确认支付
               </button>

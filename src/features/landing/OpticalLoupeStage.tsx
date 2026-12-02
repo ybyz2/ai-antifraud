@@ -73,7 +73,7 @@ const ArtifactGrid = memo(function ArtifactGrid({ xray }: { xray: boolean }) {
               </div>
               <span className={styles.xrayStamp}>银狐木马</span>
             </div>
-            <div className={styles.xrayMono}>cdn-lingxi-nw.hl.cn</div>
+            <div className={styles.xrayMono}>lingximc.net</div>
             <div className={styles.xrayMono}>ipc_core.dll 空闲劫持</div>
           </div>
         )}

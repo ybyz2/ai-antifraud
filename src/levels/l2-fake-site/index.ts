@@ -12,9 +12,9 @@ const level: LevelDefinition = {
   signals: [
     {
       id: 'ad-domain',
-      label: '识破广告域名 cdn-lingxi-nw.hl.cn',
-      tip: '搜索结果最上面带广告角标的，谁都能花钱买。官网域名要看主域名本身，lingxi.ai 之外多出来的后缀都可疑。',
-      hint: '仔细看看搜索结果里的网址。',
+      label: '识破仿冒域名 lingximc.net',
+      tip: '搜索结果排在第一条不等于官网。核对网址要看主域名本身，lingxi.ai 之外多出来字母或换后缀的域名都可疑。',
+      hint: '仔细核对搜索结果与地址栏里的网址。',
     },
     {
       id: 'dv-cert',
@@ -62,7 +62,7 @@ const level: LevelDefinition = {
   getArtifact: (outcome) => ({
     type: 'domains',
     goodDomain: 'lingxi.ai (OV)',
-    badDomain: 'cdn-lingxi-nw.hl.cn (DV)',
+    badDomain: 'lingximc.net (DV)',
     value:
       outcome.kind !== 'scammed' ? '未运行假安装包，系统安全' : '银狐远控木马，微信已被封',
   }),

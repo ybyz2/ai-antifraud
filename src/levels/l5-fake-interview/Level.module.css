@@ -2,6 +2,7 @@
 
 /* ── QQ 邮箱 ───────── */
 .qm {
+  position: relative;
   height: 100%;
   min-height: 0;
   display: grid;
@@ -98,17 +99,20 @@
 }
 
 .qmList {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   background: #fff;
   border-left: 1px solid #eceef1;
   border-right: 1px solid #eceef1;
-  overflow-y: auto;
 }
 
 .qmListHead {
-  padding: 16px 16px 10px;
+  padding: 14px 16px 8px;
   display: flex;
   align-items: baseline;
   justify-content: space-between;
+  flex-shrink: 0;
 }
 
 .qmListHead strong {
@@ -117,6 +121,57 @@
 
 .qmListHead span {
   font-size: 12px;
+  color: #8f959e;
+}
+
+.qmSearch {
+  margin: 0 12px 10px;
+  padding: 0 10px;
+  height: 30px;
+  border-radius: 6px;
+  background: #f5f6f8;
+  border: 1px solid #e7eaef;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #8f959e;
+  flex-shrink: 0;
+}
+
+.qmSearch input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  font-size: 12.5px;
+  color: #1f2329;
+  outline: none;
+}
+
+.qmSearchClear {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #8f959e;
+}
+
+.qmSearchClear:hover {
+  background: #e2e6ec;
+  color: #3a3f47;
+}
+
+.qmListScroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.qmEmpty {
+  padding: 28px 16px;
+  text-align: center;
+  font-size: 12.5px;
   color: #8f959e;
 }
 
@@ -255,6 +310,28 @@
   background: #ffe2df;
 }
 
+.qmMobileBack {
+  display: none;
+  align-items: center;
+  gap: 2px;
+  height: 28px;
+  padding: 0 8px 0 4px;
+  border-radius: 6px;
+  background: #f2f4f7;
+  color: #1f2329;
+  font-size: 12.5px;
+}
+
+.qmBanner {
+  margin-top: 12px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: #f5f6f8;
+  border: 1px solid #e6e8ec;
+  font-size: 12.5px;
+  color: #646a73;
+}
+
 .qmSubject {
   margin: 20px 0 14px;
   font-size: 20px;
@@ -303,11 +380,16 @@
   margin-top: 12px;
   padding: 12px 14px;
   border-radius: 8px;
-  background: #fff8ec;
-  border: 1px solid #ffe2b3;
+  background: #f7f8fa;
+  border: 1px solid #e5e8ed;
   display: grid;
   gap: 8px;
   font-size: 12.5px;
+}
+
+.qmHeader[data-warn='true'] {
+  background: #fff8ec;
+  border-color: #ffe2b3;
 }
 
 .qmHeader div {
@@ -323,9 +405,11 @@
 .qmHeader code {
   font-family: var(--font-mono);
   font-size: 12px;
+  color: #1f2329;
+  word-break: break-all;
 }
 
-.qmHeader strong {
+.qmHeader code[data-fail='true'] {
   color: #c2410c;
   font-weight: 600;
 }
@@ -339,6 +423,116 @@
   background: #1772f6;
   color: #fff;
   font-size: 12.5px;
+}
+
+.qmVerify:hover {
+  background: #0f63dc;
+}
+
+.qmCareersLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: #eef4ff;
+  color: #1772f6;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.qmCareersLink:hover {
+  background: #dce9ff;
+}
+
+.qmAttach {
+  margin: 14px 0 16px;
+  padding: 10px 14px;
+  max-width: 360px;
+  border-radius: 8px;
+  border: 1px solid #e5e8ed;
+  background: #f8f9fb;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.qmAttach strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.qmAttach span {
+  font-size: 11.5px;
+  color: #8f959e;
+}
+
+.qmModalBackdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(15, 23, 42, 0.32);
+}
+
+.qmReportModal {
+  width: min(380px, 100%);
+  padding: 20px 22px;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.22);
+}
+
+.qmReportModal h3 {
+  margin: 0 0 10px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.qmReportModal p {
+  margin: 0 0 18px;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: #4e5561;
+}
+
+.qmReportModal code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #f2f4f7;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: #1f2329;
+}
+
+.qmReportActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.qmReportActions button {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 6px;
+  background: #f2f4f7;
+  color: #3a3f47;
+  font-size: 13px;
+}
+
+.qmReportActions .qmReportConfirm {
+  background: #d83931;
+  color: #fff;
+  font-weight: 600;
+}
+
+.qmReportActions .qmReportConfirm:hover {
+  background: #c02c25;
 }
 
 .qmBody {
@@ -424,10 +618,68 @@
   padding-bottom: 4px;
 }
 
+.careersWrap {
+  max-width: 760px;
+  margin: 24px auto;
+  padding: 0 16px 28px;
+  display: grid;
+  gap: 18px;
+}
+
+.careersStatusCard {
+  padding: 24px 28px;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 8px 30px rgba(11, 31, 68, 0.08);
+  color: #1f2329;
+}
+
+.careersStatusHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.careersStatusHead h2 {
+  margin: 10px 0 0;
+  font-size: 20px;
+}
+
+.careersStageBadge {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #b45309;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.careersMetaGrid {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid #eef0f3;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 20px;
+  font-size: 13.5px;
+}
+
+.careersMetaGrid span {
+  display: block;
+  font-size: 12px;
+  color: #8f959e;
+  margin-bottom: 2px;
+}
+
+.careersMetaGrid strong {
+  font-weight: 500;
+  color: #1f2329;
+}
+
 .careersPage {
-  max-width: 720px;
-  margin: 28px auto;
-  padding: 28px 32px;
+  padding: 24px 28px;
   background: #fff;
   border-radius: 12px;
   box-shadow: 0 8px 30px rgba(11, 31, 68, 0.08);
@@ -445,9 +697,16 @@
   font-size: 12px;
 }
 
-.careersPage h2 {
-  margin: 12px 0;
-  font-size: 22px;
+.careersPage h3 {
+  margin: 0 0 10px;
+  font-size: 16px;
+}
+
+.careersPage ul {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 6px;
 }
 
 .careersPage code {
@@ -495,6 +754,10 @@
   color: #c9cbd0;
 }
 
+.tmInfoWrap {
+  position: relative;
+}
+
 .tmInfo {
   height: 24px;
   padding: 0 8px;
@@ -504,6 +767,66 @@
   gap: 5px;
   color: #e8e9eb;
   font-size: 12px;
+}
+
+.tmInfoPopover {
+  position: absolute;
+  top: 32px;
+  left: 0;
+  z-index: 12;
+  width: 284px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: rgba(30, 31, 36, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+  color: #e8e9eb;
+}
+
+.tmInfoHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 13px;
+}
+
+.tmInfoHead button {
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  display: grid;
+  place-items: center;
+  color: #9a9ca3;
+}
+
+.tmInfoHead button:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.tmInfoList {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: 6px 8px;
+  font-size: 12px;
+}
+
+.tmInfoList dt {
+  color: #8a8d95;
+}
+
+.tmInfoList dd {
+  margin: 0;
+  color: #e8e9eb;
+}
+
+.tmInfoList dd[data-warn='true'] {
+  color: #ffb74d;
 }
 
 .tmInfo:hover,
@@ -582,9 +905,9 @@
 .tmStats {
   position: absolute;
   top: 10px;
-  right: 10px;
+  left: 10px;
   z-index: 5;
-  width: 230px;
+  width: 248px;
   padding: 12px;
   border-radius: 8px;
   background: rgba(30, 31, 36, 0.94);
@@ -662,67 +985,6 @@
 
 @keyframes ctaPulse {
   50% { box-shadow: 0 10px 30px rgba(0, 82, 217, 0.45), 0 0 0 8px rgba(0, 82, 217, 0.18); }
-}
-
-.tmSelf {
-  position: absolute;
-  top: 20px;
-  right: 20px;
-  z-index: 4;
-  width: 200px;
-  aspect-ratio: 16 / 9;
-  border-radius: 6px;
-  overflow: hidden;
-  background: #2a2b31;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  display: grid;
-  place-items: center;
-}
-
-.tmSelfCam {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(40% 60% at 50% 70%, #3b3530 0 45%, transparent 46%),
-    radial-gradient(14% 22% at 50% 38%, #c9a88a 0 95%, transparent 100%),
-    linear-gradient(180deg, #4a4f5a, #2c2f36);
-  filter: blur(1.5px) brightness(0.9);
-}
-
-.tmSelfAvatar {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: #4a78c2;
-  color: #fff;
-  font-size: 16px;
-}
-
-.tmSelfName {
-  position: absolute;
-  left: 6px;
-  bottom: 6px;
-  padding: 2px 6px;
-  border-radius: 4px;
-  background: rgba(0, 0, 0, 0.5);
-  font-size: 11px;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.tmSpeakingRing {
-  position: absolute;
-  inset: 0;
-  border: 2px solid #2ba245;
-  border-radius: 6px;
-  animation: ring 1.2s ease-in-out infinite;
-}
-
-@keyframes ring {
-  50% { border-color: rgba(43, 162, 69, 0.35); }
 }
 
 .tmSide {
@@ -820,6 +1082,15 @@
   color: #6f727a;
 }
 
+.tmSysMsg {
+  align-self: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 11px;
+  color: #8a8d95;
+}
+
 .tmMsg {
   display: flex;
   flex-direction: column;
@@ -899,6 +1170,22 @@
 .tmQuick button:hover {
   background: rgba(0, 82, 217, 0.3);
   transform: translateY(-1px);
+}
+
+.tmQuick .tmConfrontBtn {
+  height: auto;
+  min-height: 28px;
+  padding: 4px 10px;
+  text-align: left;
+  line-height: 1.35;
+  background: rgba(240, 77, 77, 0.16);
+  border-color: rgba(240, 77, 77, 0.55);
+  color: #ffb3b3;
+}
+
+.tmQuick .tmConfrontBtn:hover {
+  background: rgba(240, 77, 77, 0.3);
+  color: #fff;
 }
 
 .tmInput {
@@ -1191,6 +1478,18 @@
   .qmList {
     display: none;
   }
+  .qm[data-mobile-list='true'] .qmList {
+    display: flex;
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+  }
+  .qmMobileBack {
+    display: inline-flex;
+  }
+  .careersMetaGrid {
+    grid-template-columns: 1fr;
+  }
   .qmRead {
     padding: 0 16px 20px;
   }
@@ -1210,9 +1509,6 @@
   .qmMeetCard button {
     white-space: nowrap;
     flex-shrink: 0;
-  }
-  .tmSelf {
-    width: 120px;
   }
   .tmBtn {
     min-width: 50px;

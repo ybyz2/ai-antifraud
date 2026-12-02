@@ -5,6 +5,7 @@ interface Options {
   initialMessages: ChatMessage[];
   steps: ScriptStep[];
   signals?: Record<string, boolean>;
+  paused?: boolean;
   onMessage?: (msg: ChatMessage) => void;
 }
 
@@ -12,6 +13,7 @@ export function useScriptedConversation({
   initialMessages,
   steps,
   signals = {},
+  paused = false,
   onMessage,
 }: Options) {
   const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
@@ -32,7 +34,7 @@ export function useScriptedConversation({
   const signalReady = !waitSignalKey || Boolean(signals[waitSignalKey]);
 
   useEffect(() => {
-    if (!currentStep || !signalReady) return;
+    if (paused || !currentStep || !signalReady) return;
 
     let innerTimer: number | null = null;
     const outerTimer = window.setTimeout(() => {
@@ -64,7 +66,7 @@ export function useScriptedConversation({
       if (innerTimer !== null) window.clearTimeout(innerTimer);
       setTypingLabel(null);
     };
-  }, [currentStep, signalReady]);
+  }, [currentStep, paused, signalReady]);
 
   return {
     messages,

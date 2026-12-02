@@ -622,7 +622,17 @@
   height: 100%;
   background: linear-gradient(90deg, var(--gold), var(--signal));
   transform-origin: left;
-  animation: sweep 2200ms linear both;
+  transform: scaleX(0);
+}
+
+.transitionBar[data-phase='typing'] i {
+  opacity: 0.45;
+  transform: scaleX(0.18);
+  transition: transform 320ms var(--ease-out);
+}
+
+.transitionBar[data-phase='hold'] i {
+  animation: sweep 2800ms linear both;
 }
 
 @keyframes sweep {
@@ -701,13 +711,25 @@
 }
 
 .introCaret {
-  display: inline-block;
+  position: relative;
+  display: inline;
+  pointer-events: none;
+}
+
+.introCaret::after {
+  content: '';
+  position: absolute;
+  left: 1px;
+  top: 0.12em;
+  bottom: 0.12em;
   width: 2px;
-  height: 1em;
-  margin-left: 3px;
-  vertical-align: -0.12em;
   background: var(--signal);
   animation: caretBlink 1s steps(1) infinite;
+}
+
+.typeGhost {
+  visibility: hidden;
+  user-select: none;
 }
 
 @keyframes caretBlink {

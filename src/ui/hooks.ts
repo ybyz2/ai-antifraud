@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 
 /** Eased number counter */
 export function useCountUp(target: number, { duration = 1400, delay = 0 } = {}): number {
@@ -24,7 +24,7 @@ export function useMagnetic<T extends HTMLElement>(strength = 0.28): RefObject<T
   const ref = useRef<T | null>(null);
   useEffect(() => {
     const el = ref.current;
-    if (!el || !window.matchMedia('(pointer: fine)').matches) return;
+    if (!el || !window.matchMedia?.('(pointer: fine)')?.matches) return;
     let raf = 0;
     const pos = { x: 0, y: 0, tx: 0, ty: 0 };
     const loop = () => {
@@ -76,25 +76,66 @@ export function useClock(): string {
   return now;
 }
 
-/** 打字机效果：逐字显示文本。文本变化时请给组件换 key 以重新开始。 */
-export function useTypewriter(text: string, { speed = 42, delay = 0 } = {}): string {
-  const [count, setCount] = useState(0);
+export interface TypewriterState {
+  shown: string;
+  rest: string;
+  done: boolean;
+  finish: () => void;
+}
+
+/**
+ * 零重排打字机状态：同时返回已显现与隐藏占位段，以及一键补全函数，
+ * 避免吐字过程中单行/双行跳变，并支持两段式“先补全再跳过”。
+ */
+export function useTypewriterState(text: string, { speed = 42, delay = 0 } = {}): TypewriterState {
+  const chars = useMemo(() => Array.from(text), [text]);
+  const [state, setState] = useState<{ text: string; count: number }>(() => ({ text, count: 0 }));
+  const timersRef = useRef({ start: 0, interval: 0 });
+
+  const count = state.text === text ? Math.min(state.count, chars.length) : 0;
+  const done = count >= chars.length;
+
+  const finish = useCallback(() => {
+    window.clearTimeout(timersRef.current.start);
+    window.clearInterval(timersRef.current.interval);
+    setState({ text, count: chars.length });
+  }, [text, chars.length]);
+
   useEffect(() => {
     let i = 0;
-    let timer = 0;
+    const timers = timersRef.current;
     const start = window.setTimeout(() => {
-      timer = window.setInterval(() => {
+      timers.interval = window.setInterval(() => {
         i += 1;
-        setCount(i);
-        if (i >= text.length) window.clearInterval(timer);
+        setState((prev) => {
+          const cur = prev.text === text ? prev.count : 0;
+          if (cur >= chars.length) {
+            window.clearInterval(timers.interval);
+            return prev;
+          }
+          return { text, count: Math.min(chars.length, Math.max(cur, i)) };
+        });
+        if (i >= chars.length) window.clearInterval(timers.interval);
       }, speed);
     }, delay);
+    timers.start = start;
     return () => {
       window.clearTimeout(start);
-      window.clearInterval(timer);
+      window.clearInterval(timers.interval);
     };
-  }, [text, speed, delay]);
-  return text.slice(0, count);
+  }, [text, chars.length, speed, delay]);
+
+  return {
+    shown: chars.slice(0, count).join(''),
+    rest: chars.slice(count).join(''),
+    done,
+    finish,
+  };
+}
+
+/** 打字机效果：逐字显示文本。 */
+export function useTypewriter(text: string, opts: { speed?: number; delay?: number } = {}): string {
+  return useTypewriterState(text, opts).shown;
 }
 
 /** 卡片 3D 倾斜：把指针位置写入 --rx/--ry/--mx/--my */
