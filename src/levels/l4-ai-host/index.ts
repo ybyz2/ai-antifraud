@@ -9,6 +9,7 @@ const level: LevelDefinition = {
   device: 'phone',
   backdrop: 'media/l4-ai-host/backdrop.webp',
   openingLine: '直播间里主播拍着一台 RGB 小主机：插电联网自动卖大模型 Token，30 天回本。',
+  openingLines: ['直播间里主播拍着一台 RGB 小主机：', '插电联网自动卖大模型 Token，30 天回本。'],
   signals: [
     {
       id: 'specs-vague',
@@ -77,6 +78,7 @@ const level: LevelDefinition = {
         : `${outcome.loss ?? '-¥2,780'} 买回白牌旧机`,
   }),
   transition: '不信这些野路子躺赚了，你决定老老实实投份大厂远程实习，邮箱里正好躺着一封面试邀请。',
+  transitionLines: ['不信这些野路子躺赚了，你决定老老实实投份', '大厂远程实习，邮箱里正好躺着一封面试邀请。'],
   caseIds: ['case-ai-host', 'variant-ai-compute-scam'],
   preload: [
     'media/l4-ai-host/host-portrait.webp',

@@ -9,6 +9,7 @@ const level: LevelDefinition = {
   device: 'desktop',
   backdrop: 'media/l1-class-group/backdrop.webp',
   openingLine: '晚上九点，电脑微信右下角弹出一条班级群 @所有人 的缴费通知。',
+  openingLines: ['晚上九点，电脑微信右下角', '弹出一条班级群 @所有人 的缴费通知。'],
   signals: [
     {
       id: 'dup-teacher',
@@ -71,6 +72,7 @@ const level: LevelDefinition = {
           : '¥268 转至 *辉',
   }),
   transition: '群里的闹剧刚平息，你转回浏览器，准备把作业要用的 AI 工具装上。',
+  transitionLines: ['群里的闹剧刚平息，你转回浏览器，', '准备把作业要用的 AI 工具装上。'],
   caseIds: ['case-class-group'],
   preload: [
     'media/l1-class-group/avatar-teacher.webp',

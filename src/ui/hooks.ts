@@ -79,13 +79,14 @@ export function useClock(): string {
 export interface TypewriterState {
   shown: string;
   rest: string;
+  count: number;
   done: boolean;
   finish: () => void;
 }
 
 /**
- * 零重排打字机状态：同时返回已显现与隐藏占位段，以及一键补全函数，
- * 避免吐字过程中单行/双行跳变，并支持两段式“先补全再跳过”。
+ * 打字机状态：同时返回已显现字符数、已显现与隐藏占位段，以及一键补全函数。
+ * 分行由调用方按预置行数组固定，不依赖浏览器实时换行。
  */
 export function useTypewriterState(text: string, { speed = 42, delay = 0 } = {}): TypewriterState {
   const chars = useMemo(() => Array.from(text), [text]);
@@ -128,6 +129,7 @@ export function useTypewriterState(text: string, { speed = 42, delay = 0 } = {})
   return {
     shown: chars.slice(0, count).join(''),
     rest: chars.slice(count).join(''),
+    count,
     done,
     finish,
   };

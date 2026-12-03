@@ -9,6 +9,7 @@ const level: LevelDefinition = {
   device: 'phone',
   backdrop: 'media/l7-deepfake-call/backdrop.webp',
   openingLine: '刚放下手机，“爸爸”的微信突然弹来一通视频通话。',
+  openingLines: ['刚放下手机，“爸爸”的微信', '突然弹来一通视频通话。'],
   signals: [
     {
       id: 'face-glitch',
@@ -77,6 +78,7 @@ const level: LevelDefinition = {
           : '¥5,000 转至李强',
   }),
   transition: '七个瞬间全部经历完了。来看看你的防骗直觉报告。',
+  transitionLines: ['七个瞬间全部经历完了。', '来看看你的防骗直觉报告。'],
   caseIds: ['case-deepfake-call', 'official-tools'],
   preload: [
     'media/l7-deepfake-call/dad-portrait.webp',

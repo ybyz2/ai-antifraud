@@ -133,8 +133,9 @@ describe('第 2 幕 第一条搜索结果：氛围页、下载文件夹、事实
     fireEvent.keyDown(input, { key: 'Enter', keyCode: 229 });
     expect(api.finish).not.toHaveBeenCalled();
 
-    // 正常按 Enter 发送 -> 先展示真实“深度思考中…”耗时，再输出贴合问题的回复并完成官方结局
+    // 正常按 Enter 发送 -> 输入框立即清空，先展示真实“深度思考中…”耗时，再输出贴合问题的回复并完成官方结局
     fireEvent.keyDown(input, { key: 'Enter', keyCode: 13 });
+    expect((input as HTMLTextAreaElement).value).toBe('');
     expect(screen.getByText('深度思考中…')).toBeTruthy();
     expect(screen.queryByText(/明确迭代循环终止条件并先判空栈/)).toBeNull();
 

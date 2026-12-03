@@ -9,6 +9,7 @@ const level: LevelDefinition = {
   device: 'phone',
   backdrop: 'media/l6-voice-clone/backdrop.webp',
   openingLine: '一个顶着室友陈宇头像的新微信号请求加好友：“旧号被封了，加一下急事”。',
+  openingLines: ['一个顶着室友陈宇头像的新微信号请求加好友：', '“旧号被封了，加一下急事”。'],
   signals: [
     {
       id: 'new-acct',
@@ -65,6 +66,7 @@ const level: LevelDefinition = {
     value: outcome.kind !== 'scammed' ? '真陈宇在图书馆' : '¥3,000 转至周海涛',
   }),
   transition: '声音能靠几秒样本克隆，那要是直接打来视频电话呢？手机突然响了。',
+  transitionLines: ['声音能靠几秒样本克隆，', '那要是直接打来视频电话呢？手机突然响了。'],
   caseIds: ['case-voice-clone'],
   preload: [
     'media/l6-voice-clone/avatar-chenyu.webp',

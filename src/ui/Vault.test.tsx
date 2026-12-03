@@ -43,4 +43,16 @@ describe('Vault 原生模态 dialog', () => {
     fireEvent.click(screen.getByRole('button', { name: '关闭收藏柜' }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it('原生 showModal 不可用时回退到 open 属性，收藏柜仍然可见可关闭', () => {
+    (HTMLDialogElement.prototype as unknown as { showModal?: typeof HTMLDialogElement.prototype.showModal }).showModal =
+      undefined;
+    const onClose = vi.fn();
+    render(<Vault onClose={onClose} />);
+
+    const dialog = document.querySelector('dialog');
+    expect(dialog?.hasAttribute('open')).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: '关闭收藏柜' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
 });

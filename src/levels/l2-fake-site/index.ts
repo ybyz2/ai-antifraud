@@ -9,6 +9,7 @@ const level: LevelDefinition = {
   device: 'desktop',
   backdrop: 'media/l2-fake-site/wallpaper.webp',
   openingLine: '写实验报告要用热门模型灵析 AI，你在浏览器里搜了一下。',
+  openingLines: ['写实验报告要用热门模型灵析 AI，', '你在浏览器里搜了一下。'],
   signals: [
     {
       id: 'ad-domain',
@@ -67,6 +68,7 @@ const level: LevelDefinition = {
       outcome.kind !== 'scammed' ? '未运行假安装包，系统安全' : '银狐远控木马，微信已被封',
   }),
   transition: '作业收尾，刷手机歇一会儿时，一条日结三百的兼职笔记划进了屏幕。',
+  transitionLines: ['作业收尾，刷手机歇一会儿时，', '一条日结三百的兼职笔记划进了屏幕。'],
   caseIds: ['case-fake-site'],
   load: () => import('./Level'),
 };

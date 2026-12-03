@@ -9,6 +9,7 @@ const level: LevelDefinition = {
   device: 'desktop',
   backdrop: 'media/l5-fake-interview/backdrop.webp',
   openingLine: '邮箱收到一封“星海科技 AI 产品远程实习”的复试邀请，日薪 600，今天面完就能入职。',
+  openingLines: ['邮箱收到一封“星海科技 AI 产品远程实习”', '的复试邀请，日薪 600，今天面完就能入职。'],
   signals: [
     {
       id: 'mail-domain',
@@ -74,6 +75,7 @@ const level: LevelDefinition = {
     state: outcome.kind !== 'scammed' ? '未泄露' : '全屏已暴露',
   }),
   transition: '陌生渠道的坑都绕开了。晚上十点，手机里突然跳出室友的语音求助。',
+  transitionLines: ['陌生渠道的坑都绕开了。晚上十点，', '手机里突然跳出室友的语音求助。'],
   caseIds: ['case-fake-interview'],
   preload: [
     'media/l5-fake-interview/interviewer-portrait.webp',

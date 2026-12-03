@@ -9,6 +9,7 @@ const level: LevelDefinition = {
   device: 'phone',
   backdrop: 'media/l3-parttime/backdrop.webp',
   openingLine: '刷到一条“大学生寝室做 AI 口播剪辑，日结 200-350，0 押金”的笔记。',
+  openingLines: ['刷到一条“大学生寝室做 AI 口播剪辑，', '日结 200-350，0 押金”的笔记。'],
   signals: [
     {
       id: 'fake-license',
@@ -78,6 +79,7 @@ const level: LevelDefinition = {
           : outcome.loss ?? '分期已生效',
   }),
   transition: '小兼职的水太深，你关掉私信，却刷进一个号称“插电联网就能卖 AI 算力”的直播间。',
+  transitionLines: ['小兼职的水太深，你关掉私信，却刷进一个', '号称“插电联网就能卖 AI 算力”的直播间。'],
   caseIds: ['case-parttime', 'variant-training-loan', 'variant-ai-forged-proofs'],
   preload: [
     'media/l3-parttime/avatar-xiaoya.webp',

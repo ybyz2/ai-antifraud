@@ -370,6 +370,8 @@ export default function Level2FakeSite({ api }: LevelProps) {
     finishedRef.current = true;
     cancel('auto-abort');
     setNotifications([]);
+    // 发送后清空输入框，问题只保留在对话记录里
+    setPromptText('');
     const reply = buildOfficialAiReply(trimmed);
     setSentExchange({
       prompt: trimmed,

@@ -1,7 +1,8 @@
-import { RotateCcw } from 'lucide-react';
+import { RotateCcw, Trophy } from 'lucide-react';
 import { getAllLevels, getLevelById } from './registry';
 import { isLevelUnlocked, useProgressStore } from '../progress/store';
 import { unlockAudio } from '../audio/sfx';
+import { useFunStore } from '../fun/store';
 import { SoundToggle } from '../../ui/SoundToggle';
 import { useIrisNavigate } from '../../ui/transition';
 import styles from './Hud.module.css';
@@ -18,6 +19,7 @@ export function Hud({ currentLevelId, playing = false, onReplay }: HudProps) {
   const current = getLevelById(currentLevelId);
   const results = useProgressStore((s) => s.results);
   const override = useProgressStore((s) => s.casesUnlockedOverride);
+  const setVaultOpen = useFunStore((s) => s.setVaultOpen);
 
   return (
     <header className={styles.hud}>
@@ -74,6 +76,19 @@ export function Hud({ currentLevelId, playing = false, onReplay }: HudProps) {
       </nav>
 
       <div className={styles.right}>
+        <button
+          type="button"
+          className={styles.iconBtn}
+          onClick={() => {
+            unlockAudio();
+            setVaultOpen(true);
+          }}
+          aria-label="打开收藏柜"
+          title="收藏柜"
+        >
+          <Trophy size={14} aria-hidden="true" />
+        </button>
+
         {playing && onReplay && (
           <button
             type="button"

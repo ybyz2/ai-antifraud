@@ -251,7 +251,7 @@ function LevelHostInner({ levelId }: { levelId: string | undefined }) {
         )}
 
         {phase === 'transition' && (
-          <TransitionCurtain text={level.transition} onDone={handleTransitionDone} />
+          <TransitionCurtain text={level.transition} lines={level.transitionLines} onDone={handleTransitionDone} />
         )}
       </main>
     </div>

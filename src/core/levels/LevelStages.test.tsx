@@ -79,6 +79,26 @@ describe('LevelStages 零重排打字机与两段式中间幕交互', () => {
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
+  it('TransitionCurtain：按预置分行渲染为固定块级行，吐字过程中不改变行数', () => {
+    const onDone = vi.fn();
+    const lines = ['小兼职的水太深，你关掉私信，却刷进一个', '号称“插电联网就能卖 AI 算力”的直播间。'];
+    render(<TransitionCurtain text={lines.join('')} lines={lines} onDone={onDone} />);
+
+    const readLines = () =>
+      Array.from(document.querySelectorAll('[data-type-line]')).map((el) =>
+        (el.textContent ?? '').replace(/\u2060/g, '')
+      );
+
+    // 一行一个块级节点，未吐出的字用隐藏占位，因此从一开始两行内容就是完整的
+    expect(readLines()).toEqual(lines);
+
+    act(() => {
+      vi.advanceTimersByTime(350);
+    });
+    expect(readLines()).toEqual(lines);
+    expect(document.querySelectorAll('[data-type-line]').length).toBe(2);
+  });
+
   it('LevelIntro：按回车先补全开场白再进入，点“进入”按钮可直接开始', () => {
     const onStart = vi.fn();
     render(<LevelIntro level={MOCK_LEVEL} onStart={onStart} />);

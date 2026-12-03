@@ -76,7 +76,7 @@
   font-size: clamp(15px, 1.35vw, 17px);
   line-height: 1.8;
   color: var(--ink-2);
-  text-wrap: balance;
+  text-wrap: wrap;
   animation: rise 700ms var(--ease-out) 130ms both;
 }
 
@@ -604,7 +604,7 @@
   line-height: 1.75;
   letter-spacing: 0.05em;
   text-align: center;
-  text-wrap: balance;
+  text-wrap: wrap;
   color: var(--ink);
 }
 
@@ -725,6 +725,10 @@
   width: 2px;
   background: var(--signal);
   animation: caretBlink 1s steps(1) infinite;
+}
+
+.typeLine {
+  display: block;
 }
 
 .typeGhost {

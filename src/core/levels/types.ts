@@ -102,10 +102,14 @@ export interface LevelDefinition {
   device: 'desktop' | 'phone';
   backdrop: string;
   openingLine: string;
+  /** 开场白固定分行（每项一行）：预先写死换行位置，打字过程中不会在单行/双行之间跳动 */
+  openingLines?: readonly string[];
   signals: SignalDef[];
   outcomes: Record<string, OutcomeDef>;
   getArtifact: (outcome: OutcomeDef) => DebriefArtifact;
   transition: string;
+  /** 幕间过渡语固定分行（每项一行）：逐幕单独写死，避免吐字时换行位置来回跳 */
+  transitionLines?: readonly [string, string];
   caseIds: string[];
   preload?: string[];
   load: () => Promise<{ default: ComponentType<LevelProps> }>;

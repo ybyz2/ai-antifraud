@@ -41,6 +41,17 @@ describe('AI 幻局 7 关与核心契约校验', () => {
     }
   });
 
+  it('七幕开场白与幕间过渡都配置了写死的分行', () => {
+    for (const lvl of levels) {
+      expect(lvl.openingLines, `${lvl.id} openingLines`).toBeDefined();
+      expect(lvl.openingLines?.join('')).toBe(lvl.openingLine);
+      expect(lvl.transitionLines, `${lvl.id} transitionLines`).toBeDefined();
+      expect(lvl.transitionLines?.join('')).toBe(lvl.transition);
+      expect(lvl.openingLines?.every((line) => line.length > 0)).toBe(true);
+      expect(lvl.transitionLines?.every((line) => line.length > 0)).toBe(true);
+    }
+  });
+
   it('全部关卡与档案文案不含禁用标点符号', () => {
     for (const lvl of levels) {
       expect(lvl.title).not.toMatch(FORBIDDEN_PUNCT);

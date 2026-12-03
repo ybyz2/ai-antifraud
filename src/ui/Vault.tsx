@@ -35,9 +35,15 @@ export function Vault({ onClose }: { onClose: () => void }) {
 
     fx.whoosh();
     if (!dialog.open) {
-      if (typeof dialog.showModal === 'function') {
-        dialog.showModal();
-      } else {
+      // 原生 showModal 不可用或被浏览器内嵌环境拦截时，退回普通 open 属性；
+      // CSS 会把 [open] 固定到视口正中，保证任何环境都能看见收藏柜。
+      try {
+        if (typeof dialog.showModal === 'function') {
+          dialog.showModal();
+        } else {
+          dialog.setAttribute('open', '');
+        }
+      } catch {
         dialog.setAttribute('open', '');
       }
     }
@@ -45,29 +51,57 @@ export function Vault({ onClose }: { onClose: () => void }) {
     const handleClose = () => onCloseRef.current();
     dialog.addEventListener('close', handleClose);
 
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      if (dialog.open) {
+        if (typeof dialog.close === 'function') dialog.close();
+        else dialog.removeAttribute('open');
+      }
+      onCloseRef.current();
+    };
+    window.addEventListener('keydown', onKey);
+
+    const root = document.documentElement;
+    const prevOverflow = root.style.overflow;
+    root.style.overflow = 'hidden';
+
     // 针对尚未原生支持 <dialog closedby="any"> 的浏览器（如 Safari）提供点击外部关闭回退
     let removeLightDismiss: (() => void) | undefined;
-    if (!('closedBy' in HTMLDialogElement.prototype)) {
+    const supportsClosedBy = typeof HTMLDialogElement !== 'undefined' && 'closedBy' in HTMLDialogElement.prototype;
+    if (!supportsClosedBy) {
       let pressedOutside = false;
       const onDown = (e: PointerEvent) => {
         pressedOutside = isOutsideRect(e, dialog);
       };
       const onUp = (e: PointerEvent) => {
-        if (pressedOutside && isOutsideRect(e, dialog)) dialog.close();
+        if (pressedOutside && isOutsideRect(e, dialog)) {
+          if (typeof dialog.close === 'function') dialog.close();
+          else onCloseRef.current();
+        }
         pressedOutside = false;
       };
       dialog.addEventListener('pointerdown', onDown);
       dialog.addEventListener('pointerup', onUp);
+      document.addEventListener('pointerdown', onDown, true);
+      document.addEventListener('pointerup', onUp, true);
       removeLightDismiss = () => {
         dialog.removeEventListener('pointerdown', onDown);
         dialog.removeEventListener('pointerup', onUp);
+        document.removeEventListener('pointerdown', onDown, true);
+        document.removeEventListener('pointerup', onUp, true);
       };
     }
 
     return () => {
+      window.removeEventListener('keydown', onKey);
+      root.style.overflow = prevOverflow;
       dialog.removeEventListener('close', handleClose);
       removeLightDismiss?.();
-      if (dialog.open) dialog.close();
+      if (dialog.open) {
+        if (typeof dialog.close === 'function') dialog.close();
+        else dialog.removeAttribute('open');
+      }
     };
   }, []);
 

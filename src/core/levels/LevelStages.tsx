@@ -29,6 +29,36 @@ function formatElapsed(ms: number): string {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
+interface TypewriterLine {
+  shown: string;
+  rest: string;
+  end: number;
+}
+
+/**
+ * 按预置行数组打字：每行是独立的块级节点，换行位置由数据写死，
+ * 不随吐字进度重新折行。未出现的文字用 visibility:hidden 占位，行高始终稳定。
+ */
+function useTypewriterLines(lines: readonly string[], opts: { speed?: number; delay?: number } = {}) {
+  const { count, done, finish } = useTypewriterState(lines.join(''), opts);
+  const { segments } = lines.reduce<{ segments: TypewriterLine[]; offset: number }>(
+    (acc, line) => {
+      const chars = Array.from(line);
+      const visible = Math.max(0, Math.min(chars.length, count - acc.offset));
+      const end = acc.offset + chars.length;
+      acc.segments.push({
+        shown: chars.slice(0, visible).join(''),
+        rest: chars.slice(visible).join(''),
+        end,
+      });
+      return { segments: acc.segments, offset: end };
+    },
+    { segments: [], offset: 0 }
+  );
+  const caretLine = done ? -1 : segments.findIndex((segment) => count <= segment.end);
+  return { segments, caretLine, done, finish };
+}
+
 interface LevelIntroProps {
   level: LevelDefinition;
   onStart: () => void;
@@ -36,7 +66,8 @@ interface LevelIntroProps {
 
 export function LevelIntro({ level, onStart }: LevelIntroProps) {
   const magnetRef = useMagnetic<HTMLSpanElement>(0.26);
-  const { shown, rest, done, finish } = useTypewriterState(level.openingLine, { speed: 34, delay: 460 });
+  const openingLines = level.openingLines ?? [level.openingLine];
+  const { segments, caretLine, done, finish } = useTypewriterLines(openingLines, { speed: 34, delay: 460 });
   const [hh, mm] = level.sceneTime.split(':');
 
   useEffect(() => {
@@ -92,17 +123,21 @@ export function LevelIntro({ level, onStart }: LevelIntroProps) {
             }
           }}
         >
-          <span aria-hidden="true">{shown}</span>
-          {!done && (
-            <span className={styles.introCaret} aria-hidden="true">
-              {'\u2060'}
+          {segments.map((segment, i) => (
+            <span key={i} className={styles.typeLine} data-type-line={i} aria-hidden="true">
+              <span>{segment.shown}</span>
+              {!done && caretLine === i && (
+                <span className={styles.introCaret} aria-hidden="true">
+                  {'\u2060'}
+                </span>
+              )}
+              {segment.rest && (
+                <span className={styles.typeGhost} aria-hidden="true">
+                  {segment.rest}
+                </span>
+              )}
             </span>
-          )}
-          {rest && (
-            <span className={styles.typeGhost} aria-hidden="true">
-              {rest}
-            </span>
-          )}
+          ))}
         </p>
 
         <div className={styles.introActions}>
@@ -406,13 +441,15 @@ export function OutcomeDebrief({
 
 interface TransitionCurtainProps {
   text: string;
+  /** 预先写死的分行文本（每项一行），逐幕单独配置 */
+  lines?: readonly string[];
   onDone: () => void;
 }
 
 const TRANSITION_HOLD_MS = 2800;
 
-export function TransitionCurtain({ text, onDone }: TransitionCurtainProps) {
-  const { shown, rest, done, finish } = useTypewriterState(text, { speed: 34, delay: 220 });
+export function TransitionCurtain({ text, lines, onDone }: TransitionCurtainProps) {
+  const { segments, caretLine, done, finish } = useTypewriterLines(lines ?? [text], { speed: 34, delay: 220 });
   const doneCalledRef = useRef(false);
 
   const complete = useCallback(() => {
@@ -462,9 +499,13 @@ export function TransitionCurtain({ text, onDone }: TransitionCurtainProps) {
     >
       <div className={styles.transitionInner}>
         <span className={styles.transitionLine} aria-hidden="true">
-          <span>{shown}</span>
-          {!done && <span className={styles.introCaret}>{'\u2060'}</span>}
-          {rest && <span className={styles.typeGhost}>{rest}</span>}
+          {segments.map((segment, i) => (
+            <span key={i} className={styles.typeLine} data-type-line={i}>
+              <span>{segment.shown}</span>
+              {!done && caretLine === i && <span className={styles.introCaret}>{'\u2060'}</span>}
+              {segment.rest && <span className={styles.typeGhost}>{segment.rest}</span>}
+            </span>
+          ))}
         </span>
         <span className={styles.transitionBar} data-phase={done ? 'hold' : 'typing'} aria-hidden="true">
           <i key={done ? 'hold' : 'typing'} style={done ? { animationDuration: `${TRANSITION_HOLD_MS}ms` } : undefined} />
